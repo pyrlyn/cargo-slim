@@ -1,0 +1,3 @@
+# Toolchain used to build nightly D2 Cargo and in the winning benchmark.
+[toolchain]
+channel = "nightly-2026-11-24"

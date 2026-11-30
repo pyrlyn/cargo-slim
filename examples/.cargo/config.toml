@@ -1,0 +1,12 @@
+# Example Cargo config for the D2 winner.
+# Incremental compilation is off because D2 rollbacks restore artifacts and do
+# not invoke rustc, so the incremental cache is dead weight on disk.
+# Equivalent environment variable: CARGO_INCREMENTAL=0
+#
+# debug = 0 cannot be set here; put it in Cargo.toml (see examples/Cargo.toml)
+# or set CARGO_PROFILE_DEV_DEBUG=0.
+#
+# Do not enable Cranelift. Codegen stays LLVM; Cranelift was measured and rejected.
+
+[build]
+incremental = false

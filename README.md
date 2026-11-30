@@ -1,1 +1,145 @@
 # cargo-slim
+
+Patched Cargo with content-hash fingerprints and a hard-linked generation store (D2). This
+repository packages the **winning** configuration from the cargo-slim research: the nightly D2
+Cargo build with `incremental = false` and `debug = 0`. Code generation stays LLVM; Cranelift is
+not used.
+
+Full measurements and discarded alternatives: [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18).
+
+## What D2 is
+
+D2 is **not** a compilation backend. rustc still generates code with LLVM unless you opt into
+Cranelift separately (this repository does not).
+
+D2 is a patch to Cargo itself (`patches/slim-d2-nightly.patch`, and `patches/slim-d2.patch` for
+Cargo 1.100):
+
+- Fingerprints are hashes of source **contents**, not file mtimes.
+- A generation store keeps earlier compile outputs per unit, hard-linked with `target/` (the live
+  generation therefore costs no extra disk).
+- When a file returns to content Cargo has already compiled (a revert), D2 restores the stored
+  artifacts and does **not** run rustc.
+
+Compared with stock Cargo, a revert is a restore rather than a recompile, the binary after rollback
+is byte-identical (stock is not, on macOS), and the edit/revert cycle is about 2× faster. D2 alone
+barely shrinks `target/`; the size win in the winner comes from nightly plus `incremental = false`
+and `debug = 0`.
+
+`d2nn` in the research notes is this same D2 patch, ported to nightly Cargo and run with nightly
+rustc (`-Zembed-metadata=no`, which requires Cargo itself to be built with
+`CFG_RELEASE_CHANNEL=nightly`).
+
+The store is off unless both `CARGO_SLIM_D=1` and `CARGO_SLIM_D_STORE=<dir>` are set. In the
+research benches, `D=1` was a shorthand that expanded to those two variables.
+
+## Results (M3 Max, macOS, nightly-2026-11-24)
+
+Size is the peak of `target/` plus the D store. Time is seconds per edit+revert cycle (20 cycles).
+Tests were green and the binary after rollback was byte-identical.
+
+| Variant | Workspace | Toggle (81 tests) |
+| --- | --- | --- |
+| **Winner: nightly D2 + incremental=off + debug=0** | **32.05 MB / 1.27 s** | **2.31 MB / 0.318 s** |
+| Stock Cargo 1.100 | 49.86 MB / 2.772 s | 10.16 MB / 0.834 s |
+| D2 on nightly, default profile | 39.28 MB / 1.306 s | 4.83 MB / 0.322 s |
+| D2 + Cranelift + inc=off + debug=0 | 33.89 MB / 1.290 s | 2.53 MB / 0.319 s |
+| Cranelift + inc=off + debug=0, no D2 | 26.31 MB / 1.695 s | 1.20 MB / 0.632 s |
+
+### Cranelift: skip it
+
+The fastest Cranelift configuration is the same winner settings on top of D2: 1.29 s and 33.9 MB
+in the workspace — about 2% slower and 6% larger than the winner. Without D2, Cranelift is the
+smallest on disk (26.3 MB) but 34% slower (1.695 s). LLVM with the same settings is equal or
+slightly better; codegen is not the bottleneck on these fixtures. A Cranelift settings sweep
+(opt-level, LLVM for deps, `debug = "line-tables-only"`, CGU=16) stayed within noise around 2.8 s;
+CGU=1 was 2.71 s. On macOS Cranelift forces `panic=abort`, so a panicking test kills the whole test
+binary.
+
+### Why incremental is off
+
+With D2 a revert never runs rustc, so the incremental cache is dead weight. The same winner with
+incremental turned on was 35.95 MB in the workspace versus 32.05 MB, and 4.46 MB versus 2.31 MB on
+the toggle fixture. Cycle time stayed within run-to-run noise.
+
+## Build the patched Cargo
+
+The winner uses the **nightly** patch against rust-lang/cargo commit `ae8f06eb4`.
+
+```sh
+export PATH=/opt/homebrew/bin:$HOME/.cargo/bin:$PATH
+# apply patches/slim-d2-nightly.patch to a Cargo checkout at ae8f06eb4, then:
+CFG_RELEASE_CHANNEL=nightly cargo +nightly-2026-11-24 build --release
+# the binary is target/release/cargo
+```
+
+Or run the helper (it clones that revision if needed, applies the patch, and copies the binary
+out). Point `--src` at a dedicated checkout, not an existing dirty tree:
+
+```sh
+python3 scripts/build_patched_cargo.py --src ~/Grok/cargo-slim-src --out ~/Grok/cargo-slim-bin/cargo
+```
+
+For Cargo 1.100, pass `--channel 1.100` (applies `patches/slim-d2.patch` to a `rust-1.100.0`
+checkout and builds with `cargo +1.100.0`).
+
+The toolchain pin is in `rust-toolchain.toml`: `nightly-2026-11-24`.
+
+## Enable the winner in a project
+
+Use the **patched** `cargo` binary, then turn the store on and apply the profile settings. A stock
+Cargo ignores these environment variables.
+
+```sh
+export CARGO_SLIM_D=1
+export CARGO_SLIM_D_STORE="$HOME/Grok/cargo-slim-store"   # any dedicated directory
+```
+
+Both must be set; otherwise the patch is a no-op and Cargo behaves as stock.
+
+Copy the profile snippet from `examples/Cargo.toml`:
+
+```toml
+[profile.dev]
+incremental = false
+debug = 0
+```
+
+`examples/.cargo/config.toml` sets `[build] incremental = false` as the equivalent of
+`CARGO_INCREMENTAL=0`. You can also set `CARGO_INCREMENTAL=0` and `CARGO_PROFILE_DEV_DEBUG=0` in
+the environment. Do not enable Cranelift (`codegen-backend`).
+
+Optional store knobs (the defaults are those of the winner):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CARGO_SLIM_D_STORE_MAX_BYTES` | 64000000 | Budget for store-unique bytes (generations not hard-linked from `target/`) |
+| `CARGO_SLIM_D_UNIT_KEEP` | 4 | Max generations kept per unit if the byte budget has not already evicted them |
+| `CARGO_SLIM_D_FRESH_OUT` | off | `1` wipes a unit's out dir before recompile (upstream Cargo 1.101 behaviour) |
+| `CARGO_SLIM_D_LINK` | on | `0` copies into the store instead of hard-linking |
+| `CARGO_SLIM_D_STAMP_OUT` | off | `1` stamps restored files with the current time (D prototype behaviour) |
+
+## Disable
+
+Unset `CARGO_SLIM_D` (or set it to anything other than `1`), or invoke an unpatched Cargo. The store
+directory can be left in place and reused later.
+
+## Limitations
+
+- The nightly patch applies to rust-lang/cargo commit `ae8f06eb4` only. The 1.100 patch applies to
+  a `rust-1.100.0` tree.
+- Numbers were measured on an M3 Max running macOS. Other platforms are untested here.
+- This is a research patch, not an upstream Cargo feature.
+- The original research, benches, and discarded approaches (B, C, bounded-store variants, Cranelift
+  sweep) live in [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18) and
+  [pyrlyn/tools#17](https://github.com/pyrlyn/tools/pull/17).
+
+## License
+
+Original material in this repository (documentation, examples, and scripts) is licensed under the
+GNU General Public License v3.0, the same license as [pyrlyn/tools](https://github.com/pyrlyn/tools).
+See `LICENSE`.
+
+`patches/slim-d2-nightly.patch` and `patches/slim-d2.patch` are modifications of
+[rust-lang/cargo](https://github.com/rust-lang/cargo), which is dual-licensed Apache-2.0 OR MIT.
+Those patch files remain under that license.

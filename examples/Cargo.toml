@@ -1,0 +1,12 @@
+# Profile snippet for the D2 winner. Copy the [profile.dev] table into your
+# crate's Cargo.toml. This file is a snippet, not a crate.
+#
+# Equivalent environment variables:
+#   CARGO_INCREMENTAL=0
+#   CARGO_PROFILE_DEV_DEBUG=0
+#
+# Do not set codegen-backend = "cranelift". Codegen stays LLVM.
+
+[profile.dev]
+incremental = false
+debug = 0
