@@ -151,6 +151,14 @@ idle fixture releases its own verified disposable donor, then restores
 and checks reuse. See the [measured lifecycle and failure tests](docs/scratch-lifecycle-2026-12-03.md).
 It is not a production cache eviction CLI or an active 200 MB solution.
 
+The [same pinned stock Tokio three-suite lifecycle](docs/stock-tokio-owned-lifecycle-2026-12-03.md)
+now demonstrates an actual owned idle store of 136.98 MB logical /
+147.72 MB allocated, including manifest and journal, and successful
+restore/edit/revert. Active artifacts still exceed 400 MB and the
+whole scratch includes copied inputs. Run the separate bounded
+`scripts/bench_tokio_lifecycle.py` only with its own scratch factory;
+never pass an existing user target.
+
 See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
 scenarios, opt-in optimization choices, and the cache integrity plan.
 

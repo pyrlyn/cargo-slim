@@ -176,7 +176,8 @@ later builds, so a subsequent failure cannot erase those verified results.
 The corrected run above completed all four phases, including the
 full archive checkpoint and cross-session continuity evidence.
 Production compaction, locking, eviction, debugger parity and the
-active 200 MB goal remain open. Next compare a read-only artifact
-deduplication estimate and debugger-referenced object inventory on
-the same workload, then explore a verified on-demand archive lifecycle
-without claiming that idle archive size is the active working set.
+active 200 MB goal remain open. Subsequent [owned stock subset lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md)
+measured actual archive-only state in disposable scratch. Continue
+read-only artifact deduplication/debugger reference inventory for
+active-size savings without claiming that idle size is the live
+working set.

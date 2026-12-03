@@ -159,6 +159,12 @@ only the selected profile's debug field, not the options above.
   Default donor retained; explicit tiny fixture idle store/state 580.6 KB
   from 1.48 MB live+state, then same-path reuse and debug-map comparison.
   This does not establish production restart/eviction or active-size savings.
+- [x] Scale the owned lifecycle to the [pinned stock Tokio three-suite subset](stock-tokio-owned-lifecycle-2026-12-03.md):
+  actual idle archive+manifest+journal/state 136.98 MB logical /
+  147.72 MB allocated, own verified donor released, then full debug
+  restore, 596 test executions and 600 work products reused into new
+  sessions on each edit/revert. Active artifacts remain >400 MB,
+  whole scratch with copied inputs >200 MB; no production release/resume.
 - [ ] For an opt-in storage lifecycle, restore into a fresh staging generation
   before rustc needs the exact layout, then atomically publish under exclusive
   ownership where filesystem/platform semantics permit. Fail closed if any

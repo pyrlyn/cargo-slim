@@ -181,11 +181,12 @@ not a live breakpoint/variable check.
 ## Next constraints
 
 The earlier stock Tokio subset had a 136.35 MB verified full-artifact
-zstd archive but still materialized 433.45 MB active. This new lifecycle
-demonstrates actual archive-only parking **only on a tiny disposable
-fixture**; it has not released the Tokio donor and does not transfer
-that result to a user's project. Active-working-set 200 MB remains
-unproven. Before any real opt-in cache lifecycle, prove process restart
+zstd archive but still materialized 433.45 MB active. This report demonstrates actual archive-only parking **on a tiny
+disposable fixture**. The subsequent
+[owned stock Tokio subset lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md)
+scaled that controlled release, but neither experiment transfers a
+removal authorization to a user's project. Active-working-set 200 MB
+remains unproven. Before any real opt-in cache lifecycle, prove process restart
 and concurrent lock ownership, complete debugger parity, corrupt-store
 recovery, bounded production materialization and safe user-authorized
 ownership policy. For active size, continue immutable artifact

@@ -204,6 +204,32 @@ class ScratchLifecycleTests(unittest.TestCase):
             self.assertEqual(result.strip(), "lock-held")
             self.assertEqual(owner.journal()["state"], "LIVE")
 
+    def test_monitored_child_samples_and_restores_live_state(self):
+        with life.ScratchLifecycle.owned() as owner:
+            populate(owner)
+            samples = []
+            result, _, _ = owner.run_child(
+                [sys.executable, "-c", "print('completed')"],
+                cwd=owner.root, env=os.environ.copy(), monitor=lambda active: samples.append(active),
+            )
+            self.assertEqual(result.strip(), "completed")
+            self.assertEqual(samples[-1], False)
+            self.assertEqual(owner.journal()["state"], "LIVE")
+
+    def test_monitor_timeout_poll_preserves_child_output(self):
+        with life.ScratchLifecycle.owned() as owner:
+            populate(owner)
+            samples = []
+            result, _, _ = owner.run_child(
+                [sys.executable, "-c", "import time; print('first',flush=True); time.sleep(2.1); print('last')"],
+                cwd=owner.root, env=os.environ.copy(), timeout=10,
+                monitor=lambda active: samples.append(active),
+            )
+            self.assertEqual(result.splitlines(), ["first", "last"])
+            self.assertIn(True, samples)
+            self.assertEqual(samples[-1], False)
+            self.assertEqual(owner.journal()["state"], "LIVE")
+
     def test_unverified_child_state_refuses_park_and_recovery(self):
         with life.ScratchLifecycle.owned() as owner:
             populate(owner)

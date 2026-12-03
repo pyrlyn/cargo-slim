@@ -174,7 +174,8 @@ class ScratchLifecycle:
             raise RuntimeError(f"unexpected lifecycle state: {value['state']}")
         return value
 
-    def run_child(self, command: list[str], *, cwd: Path, env: dict, timeout: int = 60) -> tuple[str, str, float]:
+    def run_child(self, command: list[str], *, cwd: Path, env: dict, timeout: int = 60,
+                  monitor=None) -> tuple[str, str, float]:
         value = self.require_quiescent(LIVE_STATES)
         self.assert_direct_dir(self.active)
         if not cwd.resolve().is_relative_to(self.root):
@@ -189,7 +190,19 @@ class ScratchLifecycle:
             proc = subprocess.Popen(command, cwd=cwd, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                     pass_fds=(self.lock.fileno(),), start_new_session=True)
-            stdout, stderr = proc.communicate(timeout=timeout)
+            if monitor is None:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            else:
+                while True:
+                    remaining = timeout - (time.perf_counter() - start)
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(command, timeout)
+                    try:
+                        stdout, stderr = proc.communicate(timeout=min(2, remaining))
+                        break
+                    except subprocess.TimeoutExpired:
+                        monitor(True)
+                monitor(False)
             elapsed = time.perf_counter() - start
             if proc.returncode:
                 raise RuntimeError(f"scratch child failed ({proc.returncode}): {stderr[-2000:]}")
