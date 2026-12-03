@@ -10,6 +10,12 @@ import bench_tokio_dynamic as dynamic
 
 
 class DynamicTokioTests(unittest.TestCase):
+    def test_dynamic_probe_at_most_one_clean_executable(self):
+        probes = [(phase, test) for phase in dynamic.bench.PHASES for test in dynamic.tokio.TESTS
+                  if dynamic.should_probe_direct("prefer-dynamic", phase, test)]
+        self.assertEqual(probes, [("clean", "sync_mutex")])
+        self.assertTrue(dynamic.should_probe_direct("baseline", "revert", "sync_mpsc"))
+
     def test_parse_dylib_output(self):
         text = "binary:\n  @rpath/libstd-x.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
         self.assertEqual(dynamic.dylib_names(text), ["@rpath/libstd-x.dylib"])

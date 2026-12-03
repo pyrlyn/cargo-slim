@@ -259,3 +259,9 @@ artifact size; prefer-dynamic shifts storage into an external runtime
 dependency and failed unassisted direct launch. Preserve defaults; consider
 larger matched tests only with runtime dependency/debugger parity and
 real-workload evidence.
+
+The [pinned stock Tokio dynamic-linking comparison](stock-tokio-dynamic-2026-12-03.md)
+found only 1.34% local active space saving (0.99% including one measured external
+stock libstd), unchanged incremental payload, direct runtime failure without
+loader configuration, and no reliable speed evidence. Do not prioritize this
+flag or change defaults in the active 200 MB effort.

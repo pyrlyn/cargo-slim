@@ -74,7 +74,7 @@ experiment would compare stock baseline and selected explicit variants
 with actual direct execution, linkage and debugger checks before considering
 any option for routine use.
 
-### Pinned Tokio follow-up harness (ready; no real result yet)
+### Pinned Tokio follow-up harness
 
 `scripts/bench_tokio_dynamic.py` runs the pinned three synchronization
 integration suites in sequential, separately generated scratch workspaces,
@@ -99,6 +99,6 @@ nice -n 15 python3 scripts/bench_tokio_dynamic.py \
 
 A durable optional JSONL checkpoint records each successfully verified phase.
 No existing target or source working tree is touched; all writes and eventual
-cleanup are scoped to temporary scratch. The parser/inventory tests are
-verified; the composed stock workload still requires the shared compiler
-slot. No recommendation to enable dynamic linking by default.
+cleanup are scoped to temporary scratch. The composed stock workload is now complete; see
+[paired measured results](stock-tokio-dynamic-2026-12-03.md).
+No recommendation to enable dynamic linking by default.

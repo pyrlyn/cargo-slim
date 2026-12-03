@@ -68,6 +68,13 @@ def linkage(executables: dict[str, Path], base: Path, libdir: Path) -> dict:
             "complete_non_system_inventory": not unresolved}
 
 
+def should_probe_direct(mode: str, phase: str, test: str) -> bool:
+    # A known failed dynamic loader can abort and generate OS crash reports.
+    # Probe one representative clean executable only, then use explicit
+    # runtime loader handling for all dynamic tests; don't repeat failures.
+    return mode == "baseline" or (phase == "clean" and test == "sync_mutex")
+
+
 def direct_probe(executable: Path, base: Path, env: dict) -> dict:
     # Listing tests probes the dynamic loader with practically no runtime
     # work; actual tests run separately with the explicit loader if necessary.
@@ -131,12 +138,11 @@ def run_mode(mode: str, source: Path, lockfile: Path, registry: Path, pin: str, 
             deps = linkage(executables, base, libdir)
             probes, summaries = {}, {}
             for name, exe in sorted(executables.items()):
-                probes[name] = direct_probe(exe, base, env)
-                test_env = env
-                if not probes[name]["direct_test_list_ok"]:
-                    if mode != "prefer-dynamic":
-                        raise RuntimeError("baseline failed direct loader probe")
-                    test_env = {**env, "DYLD_LIBRARY_PATH": str(libdir)}
+                probes[name] = (direct_probe(exe, base, env) if should_probe_direct(mode, phase, name)
+                                else {"direct_test_list_ok": None, "reason": "avoid repeated dynamic loader aborts"})
+                if mode == "baseline" and not probes[name]["direct_test_list_ok"]:
+                    raise RuntimeError("baseline failed direct loader probe")
+                test_env = {**env, "DYLD_LIBRARY_PATH": str(libdir)} if mode == "prefer-dynamic" else env
                 stdout, _, _ = tokio.bounded_run([str(exe), "--test-threads=1"], base=base, env=test_env,
                                                 label=phase + "-" + name, timeout_s=90,
                                                 max_bytes=budget, peaks=peaks)
