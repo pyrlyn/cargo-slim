@@ -56,7 +56,7 @@ state and peak bytes.
   median, scatter, load, wall and CPU time, peak RSS and peak storage. Record
   test selection, exit codes, output parity and cache-hit/miss counts each run.
 - [ ] Count logical bytes, allocated blocks and unique inodes across
-  `target/` plus all additional build/cache storage. File kind breakdown:
+  Cargo target-dir **and** build-dir (which may be distinct since Cargo 1.100) plus all additional build/cache storage. File kind breakdown:
   executables, object files, rlib/rmeta, dynamic libraries, debug sidecars,
   Cargo fingerprints/build-script outputs, rustc incremental graphs/query
   caches/work products. Reconcile hard links and identify clone/reflink
@@ -106,6 +106,13 @@ only the selected profile's debug field, not the options above.
 
 ## P3 — Lossless incremental cache representation (stock-first)
 
+- [x] Scratch-only [complete-session archive/restore experiment](stock-session-archive-2026-12-03.md):
+  stock Cargo 1.100 split target-dir/build-dir, preserve finalized directory and
+  sibling lock names, all artifact bytes/modes/mtimes/hardlinks, verify fresh
+  stage and same-path reuse on unchanged/edit/revert. Real work-product inode
+  and content continuity matched untouched control; production locking,
+  debugger parity and portability remain unproven.
+
 - [x] Add a read-only probe for completed rustc incremental binary files.
   Whole-file gzip/xz streams are restored through a decoder and verified by
   size and SHA-256. Count each inode once and refuse an input that changes
@@ -117,7 +124,10 @@ only the selected profile's debug field, not the options above.
   shifted payload fixtures, dictionary reuse by toolchain/cache kind, and
   repeated generations. Record codec CPU/RSS and decoder costs.
 - [ ] Determine exactly when Cargo invokes rustc with `-Cincremental=<path>`
-  and what files are live/closed. The stock path can use an opt-in Cargo
+  and what files are live/closed. Preserve exact finalized session basename
+  (including timestamp/hash) and sibling lock file name, along with all
+  object/metadata work products and hardlink topology. A lock pathname
+  does not establish quiescence or serialize a held OS lock. The stock path can use an opt-in Cargo
   entry wrapper and, only where justified, a composable rustc wrapper.
   Never parse names alone as semantic proof of rustc reuse and never assume
   that an external Cargo process participates in our lock.

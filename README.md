@@ -42,12 +42,17 @@ Cargo settings are made. For other Cargo commands use `inherit`.
 ### Read-only incremental storage probe
 
 After an ordinary build is fully finished and no process is writing the
-target, measure whole-file gzip/xz compression and verify each decoded file's
+artifacts, measure whole-file gzip/xz compression and verify each decoded file's
 SHA-256 without replacing any artifacts:
 
 ```sh
 python3 scripts/probe_incremental.py target/debug/incremental --codec gzip-5 --codec xz-1
 ```
+
+On Cargo 1.100+, intermediate artifacts may be under a separate build-dir;
+point the probe at the actual `<build-dir>/debug/incremental` if distinct.
+The probe is not a restore tool: it excludes finalized directory names,
+sibling lock files, object and metadata work products.
 
 The result counts the named rustc binary cache files once per inode and reports
 compressed payload bytes, compress/hash and restore/hash timings, and per-kind
@@ -67,8 +72,25 @@ modes across clean, warm, edit and exact revert with incremental compilation
 enabled, verifies every executable checksum, checks Cargo freshness, and
 counts target bytes without modifying any existing source or cache.
 It selects only an already installed toolchain and runs one offline Cargo job.
+Pass `--separate-build-dir` to measure both artifact roots (hardlink-aware
+union) on Cargo versions supporting the setting.
 See the [first stock microfixture baseline](docs/stock-microfixture-2026-12-03.md).
 The fixture is not a representative application or a peak-disk measurement.
+
+### Scratch-only full session archive experiment
+
+```sh
+python3 scripts/bench_session_archive.py --toolchain 1.100.0 --functions 16
+```
+
+The experiment archives both complete, **closed** fixture artifact directories
+into a ZIP, preserves exact finalized session and sibling lock names, verifies
+modes, mtimes, file hashes and internal hardlinks, then restores to a fresh
+staging directory. It retains the original scratch artifacts and publishes
+the verified trees at their original scratch paths before testing incremental
+reuse. No user cache paths are accepted; there is no generic restore command.
+See the [measured session archive contract](docs/stock-session-archive-2026-12-03.md).
+Python 3.11+ is required for this experiment.
 
 See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
 scenarios, opt-in optimization choices, and the cache integrity plan.

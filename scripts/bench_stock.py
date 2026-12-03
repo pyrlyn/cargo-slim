@@ -80,26 +80,31 @@ def create_workspace(root: Path, functions: int) -> Path:
     return source
 
 
-def target_snapshot(root: Path) -> dict:
+def artifact_snapshot(roots: list[Path]) -> dict:
     seen: set[tuple[int, int]] = set()
     logical = 0
     allocated: int | None = 0
-    for directory, dirs, names in os.walk(root, followlinks=False):
-        dirs[:] = [name for name in dirs if not (Path(directory) / name).is_symlink()]
-        for name in names:
-            info = (Path(directory) / name).lstat()
-            if not stat.S_ISREG(info.st_mode):
-                continue
-            identity = (info.st_dev, info.st_ino)
-            if identity in seen:
-                continue
-            seen.add(identity)
-            logical += info.st_size
-            if allocated is not None:
-                allocated = allocated + info.st_blocks * 512 if hasattr(info, "st_blocks") else None
+    for root in roots:
+        for directory, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = [name for name in dirs if not (Path(directory) / name).is_symlink()]
+            for name in names:
+                info = (Path(directory) / name).lstat()
+                if not stat.S_ISREG(info.st_mode):
+                    continue
+                identity = (info.st_dev, info.st_ino)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                logical += info.st_size
+                if allocated is not None:
+                    allocated = allocated + info.st_blocks * 512 if hasattr(info, "st_blocks") else None
     return {
         "logical_bytes": logical, "allocated_bytes": allocated, "unique_regular_files": len(seen),
     }
+
+
+def target_snapshot(root: Path) -> dict:
+    return artifact_snapshot([root])
 
 
 def incremental_snapshot(root: Path) -> dict:
@@ -160,12 +165,18 @@ def installed_toolchain(pin: str, cwd: Path) -> tuple[Path, Path]:
     return programs[0], programs[1]
 
 
-def sample(base: Path, mode: str, functions: int, cargo: Path, rustc: Path, do_probe: bool) -> dict:
+def sample(base: Path, mode: str, functions: int, cargo: Path, rustc: Path, do_probe: bool,
+           separate_build_dir: bool = False) -> dict:
     workspace = base / "workspace"
     source = create_workspace(workspace, functions)
     initial = source.read_bytes()
     target = base / "target"
     env = clean_environment(base / "cargo-home", target, rustc)
+    build = base / "build" if separate_build_dir else target
+    if separate_build_dir:
+        env["CARGO_BUILD_BUILD_DIR"] = str(build)
+    incremental = build / "debug" / "incremental"
+    roots = [target, build] if separate_build_dir else [target]
     run([str(cargo), "generate-lockfile", "--offline"], cwd=workspace, env=env)
     rows = []
     for phase in PHASES:
@@ -196,16 +207,24 @@ def sample(base: Path, mode: str, functions: int, cargo: Path, rustc: Path, do_p
         output = run([str(executables[0])], cwd=workspace, env=env).stdout.strip()
         if output != str(expected):
             raise RuntimeError(f"wrong checksum in {mode}/{phase}: {output}, expected {expected}")
+        if not incremental.is_dir():
+            raise RuntimeError("Cargo did not create the expected incremental directory")
+        directory_sizes = {"target": target_snapshot(target), "build": target_snapshot(build)}
+        union_size = artifact_snapshot(roots)
         rows.append({
             "phase": phase, "wall_s": wall, "checksum": expected,
             "compiled_units": sum(not unit["fresh"] for unit in units),
             "fresh_units": sum(unit["fresh"] for unit in units),
-            "target": target_snapshot(target),
-            "incremental_bin": incremental_snapshot(target / "debug" / "incremental"),
+            # Legacy field name: total files across *both* roots, deduplicating
+            # hardlinks that cross from the build-dir to the target-dir.
+            "target": union_size,
+            "artifact_union": union_size,
+            "artifact_dirs": directory_sizes,
+            "incremental_bin": incremental_snapshot(incremental),
         })
     report = {"mode": mode, "phases": rows}
     if do_probe:
-        result = probe_incremental.probe(target / "debug" / "incremental", ["gzip-5", "xz-1"])
+        result = probe_incremental.probe(incremental, ["gzip-5", "xz-1"])
         # Aggregate only; avoid fixture-specific temporary paths in published reports.
         report["stock_incremental_probe_after_revert"] = [
             {"codec": row["codec"], "by_kind": row["by_kind"]} for row in result["results"]
@@ -236,7 +255,7 @@ def load() -> list[float] | None:
     return list(os.getloadavg()) if hasattr(os, "getloadavg") else None
 
 
-def benchmark(pin: str, repeats: int, functions: int) -> dict:
+def benchmark(pin: str, repeats: int, functions: int, separate_build_dir: bool = False) -> dict:
     with tempfile.TemporaryDirectory(prefix="cargo-slim-stock-bench-") as temp:
         base = Path(temp)
         cargo, rustc = installed_toolchain(pin, base)
@@ -251,7 +270,8 @@ def benchmark(pin: str, repeats: int, functions: int) -> dict:
                 # A bounded scratch workspace per measurement, removed only by
                 # this TemporaryDirectory context; path lengths remain constant.
                 with tempfile.TemporaryDirectory(prefix=f"r{repeat:02d}m{index:02d}-", dir=base) as scratch:
-                    item = sample(Path(scratch), mode, functions, cargo, rustc, repeat == 0 and mode == "full")
+                    item = sample(Path(scratch), mode, functions, cargo, rustc, repeat == 0 and mode == "full",
+                                  separate_build_dir)
                     samples.append({"repeat": repeat + 1, **item})
         return {
             "scope": "dependency-free two-member stock Cargo workspace; not real-app or peak disk measurements",
@@ -260,7 +280,7 @@ def benchmark(pin: str, repeats: int, functions: int) -> dict:
             "toolchain": {"cargo": cargo_version, "rustc": rustc_version},
             "configuration": {"repeats": repeats, "functions": functions, "jobs": 1,
                               "incremental": True, "inherit_debug": 2,
-                              "offline": True, "locked": True,
+                              "offline": True, "locked": True, "separate_build_dir": separate_build_dir,
                               "phases": list(PHASES), "mode_order": "rotated",
                               "start_load": start_load, "end_load": load()},
             "medians": summarize(samples),
@@ -273,8 +293,10 @@ def main() -> None:
     parser.add_argument("--toolchain", required=True, help="already installed Rust toolchain, e.g. 1.100.0")
     parser.add_argument("--repeats", type=int, choices=range(1, 11), default=3)
     parser.add_argument("--functions", type=int, choices=range(8, 257), default=64)
+    parser.add_argument("--separate-build-dir", action="store_true",
+                        help="set separate stock Cargo build-dir and count both artifact directories")
     args = parser.parse_args()
-    print(json.dumps(benchmark(args.toolchain, args.repeats, args.functions), indent=2))
+    print(json.dumps(benchmark(args.toolchain, args.repeats, args.functions, args.separate_build_dir), indent=2))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,10 @@
 
 Reads an existing incremental directory, never edits it. Requires a quiescent
 build. Temporary streams are anonymous/short-lived, not persistent cache packs.
-No Cargo patch or non-standard Python dependency is needed.
+No Cargo patch or non-standard Python dependency is needed. This measures only
+three named .bin files, not a complete restorable session: object/metadata
+files, exact session directory names and sibling lock files must also survive.
+It intentionally provides no restore/materialization command.
 """
 from __future__ import annotations
 
@@ -130,7 +133,8 @@ def probe(root: Path, codecs: list[str]) -> dict:
     return {
         "mode": "independent whole-file streams; SHA-256 verified",
         "scope": sorted(NAMES),
-        "excludes": "persistent manifest/index, filesystem overhead, live materialization, objects, links, other cache files",
+        "excludes": "persistent manifest/index, filesystem overhead, live materialization, objects/metadata, links, session directories, sibling lock files, other cache files",
+        "restore_supported": False,
         "results": results,
     }
 
