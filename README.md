@@ -99,8 +99,10 @@ artifact archives and same-path restoration in the same isolated fixture.
 Use a new `--checkpoint /path/to/progress.jsonl` to retain validated phases
 if a later build fails. ZIP zstd is selected only when supported by the
 already installed Python, otherwise deflate is used. See the
-[full stock archive experiment](docs/stock-tokio-archive-2026-12-03.md);
-archive-only bytes do not establish a reduced active target.
+[full stock archive experiment](docs/stock-tokio-archive-2026-12-03.md):
+136.35 MB zstd archive from 433.45 MB of live artifacts, exact same-path
+restoration and tested incremental reuse. Archive-only bytes do not
+establish a reduced active target.
 
 ### Scratch-only full session archive experiment
 

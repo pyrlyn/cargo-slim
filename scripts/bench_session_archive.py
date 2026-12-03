@@ -262,8 +262,8 @@ def expected_checksum(functions: int, offset: int) -> int:
     return value
 
 
-def product_paths(root: Path) -> dict[tuple[str, str, int, int], Path]:
-    products = {}
+def product_locations(root: Path) -> dict[tuple[str, str, int, int], list[Path]]:
+    products: dict[tuple[str, str, int, int], list[Path]] = {}
     for session in finalized_sessions(root)["sessions"]:
         directory = root / session
         for path in directory.iterdir():
@@ -272,32 +272,39 @@ def product_paths(root: Path) -> dict[tuple[str, str, int, int], Path]:
             if not stat.S_ISREG(path.lstat().st_mode):
                 raise ValueError("special work product")
             info = path.stat()
-            # Multiple finalized sessions can share one object inode. Count
-            # the unique crate/name/inode rather than failing or double counting.
+            # A unique crate/name/inode may have multiple finalized session
+            # aliases. Keep every location so a newly added session is
+            # distinguished from an unchanged session, regardless of order.
             key = (directory.parent.name, path.name, info.st_dev, info.st_ino)
-            products[key] = path
+            products.setdefault(key, []).append(path)
     return products
+
+
+def product_paths(root: Path) -> dict[tuple[str, str, int, int], Path]:
+    return {key: paths[0] for key, paths in product_locations(root).items()}
 
 
 def product_witnesses(root: Path, stack: ExitStack) -> dict:
     """Hold read-only product descriptors to avoid false inode-number reuse."""
     witnesses = {}
-    for key, path in product_paths(root).items():
-        file = stack.enter_context(path.open("rb"))
+    for key, paths in product_locations(root).items():
+        file = stack.enter_context(paths[0].open("rb"))
         info = os.fstat(file.fileno())
-        witnesses[key] = (info.st_dev, info.st_ino, hashlib.file_digest(file, "sha256").hexdigest(), path.parent.name)
+        witnesses[key] = (info.st_dev, info.st_ino, hashlib.file_digest(file, "sha256").hexdigest(),
+                          frozenset(path.parent.name for path in paths))
     return witnesses
 
 
 def continuity(previous: dict, root: Path) -> dict:
-    current = product_paths(root)
+    current = product_locations(root)
     retained = []
     retained_new_session = []
-    for key, path in current.items():
+    for key, paths in current.items():
+        path = paths[0]
         st = path.stat()
         if key in previous and (st.st_dev, st.st_ino, digest(path)) == previous[key][:3]:
             retained.append(key)
-            if path.parent.name != previous[key][3]:
+            if {item.parent.name for item in paths} - previous[key][3]:
                 retained_new_session.append(key)
     return {"before": len(previous), "after": len(current), "retained_inode_and_content": len(retained),
             "retained_by_crate": dict(Counter(key[0].split("-", 1)[0] for key in retained)),

@@ -122,11 +122,13 @@ only the selected profile's debug field, not the options above.
   size and SHA-256. Count each inode once and refuse an input that changes
   while probing. This is a compression feasibility measurement, not a
   production cache or a claim that live storage is compressed.
-- [ ] Validate the [full pinned stock Tokio subset archive/restore](stock-tokio-archive-2026-12-03.md)
-  with actual container bytes, alias-aware incremental attribution,
-  materialized peak and same-path edit/revert work-product continuity.
-  The initial attempt reached verified restoration and warm tests but was
-  interrupted by a corrected active size-monitor race; exact final report pending.
+- [x] Validate the [full artifact archive/restore for the pinned stock Tokio subset](stock-tokio-archive-2026-12-03.md):
+  actual deflate/zstd container bytes, alias-aware full incremental attribution,
+  materialized footprints and same-path edit/revert work-product continuity.
+  Archive-only zstd 136.35 MB; materialized 433.45 MB, no active 200 MB claim.
+  600 prior work products carried into new sessions on each changed phase,
+  all selected tests passed and the Mach-O debug map matched byte-for-byte.
+  Production lifecycle and full debugger parity remain open.
 - [ ] Repeat on stock-toolchain builds, compare whole-file gzip and xz and
   optionally existing zstd/lz4 tools (do not introduce a new dependency
   without approval). Study section-relative and content-defined chunking,

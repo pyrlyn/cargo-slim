@@ -112,6 +112,10 @@ class SessionArchiveTest(unittest.TestCase):
                 result = session.continuity(prior, root)
             self.assertEqual(result["retained_inode_and_content"], 1)
             self.assertEqual(result["retained_into_different_session"], 1)
+            with ExitStack() as stack:
+                same = session.product_witnesses(root, stack)
+                unchanged = session.continuity(same, root)
+            self.assertEqual(unchanged["retained_into_different_session"], 0)
 
     def test_refuses_unfinalized_or_missing_lock(self):
         with tempfile.TemporaryDirectory() as temp:
