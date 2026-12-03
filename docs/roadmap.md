@@ -1,5 +1,9 @@
 # Cargo Slim: stock Cargo build speed and storage roadmap
 
+The [consolidated technical decision and prioritized next backlog](technical-decision-2026-12-03.md)
+is the current stopping point and decision guide. This longer roadmap retains
+experiment history and broader candidate ideas.
+
 ## Purpose and constraints
 
 Make ordinary Rust projects faster to build and smaller on disk. The primary path must

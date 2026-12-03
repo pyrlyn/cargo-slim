@@ -15,6 +15,11 @@ D2 winner below remains an optional, expressly selected configuration, not a
 default for this track. Preserve incremental compilation and existing debug
 settings unless the user selects otherwise.
 
+**Current decision:** owned stock Tokio idle archive+state is below 200 MB;
+active artifacts remain about 433 MB. See the
+[technical decision and prioritized backlog](docs/technical-decision-2026-12-03.md)
+for evidence, limitations and acceptance gates before any production lifecycle.
+
 ### Control debug information per invocation
 
 `scripts/cargo_slim.py` forwards to `cargo` on PATH (or an explicit executable
