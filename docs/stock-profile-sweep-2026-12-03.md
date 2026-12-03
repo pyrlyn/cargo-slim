@@ -73,3 +73,32 @@ active full-debug Tokio remains around 433 MB. The next useful larger
 experiment would compare stock baseline and selected explicit variants
 with actual direct execution, linkage and debugger checks before considering
 any option for routine use.
+
+### Pinned Tokio follow-up harness (ready; no real result yet)
+
+`scripts/bench_tokio_dynamic.py` runs the pinned three synchronization
+integration suites in sequential, separately generated scratch workspaces,
+baseline then prefer-dynamic (reverse order available for later replication).
+Each has one clean build followed by warm/edit/revert, full debug and
+incremental flags checked on actual Tokio compiler commands, all selected
+test counts checked. It records active artifact union and complete incremental
+tree, direct loader probes, explicit runtime-only toolchain loader path if
+necessary, direct and recursive stock toolchain dylib inventory using
+`otool -L`, and deduplicated external library bytes. System libraries are
+reported separately; unresolved non-system dependencies prevent any
+complete-runtime-size conclusion. The reported active+external byte total
+is not a deployable bundle or a debug-parity claim. Mach-O debug maps are
+observed, not compared as equivalent across flags.
+
+```sh
+nice -n 15 python3 scripts/bench_tokio_dynamic.py \
+  --source-repo /path/to/read-only/tokio-checkout \
+  --registry ~/.cargo/registry --toolchain 1.100.0 \
+  --jobs 1 --max-bytes 3000000000 --checkpoint /new/report.jsonl
+```
+
+A durable optional JSONL checkpoint records each successfully verified phase.
+No existing target or source working tree is touched; all writes and eventual
+cleanup are scoped to temporary scratch. The parser/inventory tests are
+verified; the composed stock workload still requires the shared compiler
+slot. No recommendation to enable dynamic linking by default.
