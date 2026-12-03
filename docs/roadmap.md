@@ -280,3 +280,8 @@ explicit new-empty-root initialization, persistent external capability,
 and independent read-only status/blocked plans. Production mutation,
 workspace enrollment and Cargo integration remain disabled pending the
 listed adoption gates.
+
+The preview now also emits fixed managed Cargo build/run command and environment
+templates under the bound roles, rejecting arbitrary path/config/program
+arguments and ambient overrides. Actual managed execution remains disabled
+pending toolchain/home/source enrollment and child ownership/quiescence gates.

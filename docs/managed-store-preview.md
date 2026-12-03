@@ -47,7 +47,7 @@ means the dry-run observation succeeded, not permission to mutate anything.
 
 ## What this verifies and what it does not
 
-Seven fixture tests use separate interpreter invocations to demonstrate
+Ten fixture tests use separate interpreter invocations to demonstrate
 new-only creation, private persistent capability, read-only observation,
 blocked dry-runs, independent lock refusal, path/marker/nonce/lock and
 directory replacement checks, and sentinel preservation. This does not
@@ -64,3 +64,39 @@ coordination, crash/recovery and exact-path/debug parity requirements are
 met. No existing user target is eligible. See
 [scratch restart evidence](scratch-restart-2026-12-03.md) and
 [roadmap](roadmap.md).
+
+## Managed Cargo build/run dry-run preview
+
+```sh
+python3 scripts/managed_store.py plan build --capability "$base/cap.json"
+python3 scripts/managed_store.py plan run --capability "$base/cap.json" --profile release --debug full
+```
+
+These are still plan commands, not execution. They validate the same
+persistent capability and exclusive cooperative lock, then emit a redacted
+symbolic argv, working directory and environment bound to the owned
+source/build/target roles. `--profile` allows only dev/release and
+`--debug` allows only inherit/full/off/line-tables-only; the inherited
+default emits no debug override and neither mode changes incremental.
+Every plan is blocked because no real source, Cargo home, validated installed
+toolchain or generation is enrolled. A future Cargo home must itself be
+private and explicitly bound; the placeholder is not a created directory.
+No ambient Cargo/compiler/toolchain/loader environment is inherited; recognized
+override names are reported without values and keep the preview blocked.
+
+Unknown arguments, manifest/target/config path overrides, custom profiles
+and arbitrary program arguments following `--` are rejected. The preview
+does not invoke Cargo, rustc, rustup, resolve an ambient executable, run a
+program, install anything, or even create an artifact. Tests exercise the
+CLI in independent processes and verify that injected environment values
+and external file paths aren't echoed or used.
+
+A future execution mode would need a separately authorized fixture
+enrollment (not arbitrary workspace adoption), verified absolute stock
+Cargo/rustc binaries, private offline Cargo home and dependency snapshot,
+explicit allowlisted configuration, lock held through all child descendants,
+durable child intent/result journal, and tests that actual compiler args,
+runtime behavior and artifacts never escape bound paths. Cargo build scripts,
+procedural macros and `cargo run` can execute project code with the caller's
+privileges; this preview is not a sandbox. Do not enable actual managed
+execution for untrusted or noncooperating projects. Park/restore remain blocked.

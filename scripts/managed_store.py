@@ -24,6 +24,11 @@ except ImportError:
 VERSION = 1
 LIMIT = 16_384
 STATE = "INITIALIZED_EMPTY"
+CARGO_OPERATIONS = ("build", "run")
+PROFILES = ("dev", "release")
+DEBUG_MODES = ("inherit", "full", "off", "line-tables-only")
+DEBUG_VALUES = {"full": 2, "off": 0, "line-tables-only": "line-tables-only"}
+
 DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
 FILE_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
 
@@ -198,26 +203,71 @@ def status(cap_path: Path) -> dict:
                 "cargo_enabled": False, "park_enabled": False, "restore_enabled": False}
 
 
-def plan(cap_path: Path, operation: str) -> dict:
-    if operation not in {"park", "restore"}:
+def conflicting_environment_names(environ) -> list[str]:
+    # Never print values. The preview doesn't inherit these overrides and
+    # cannot authorize execution when they could alter paths, compiler,
+    # wrappers, configuration, runtime loader or codegen flags.
+    exact = {"CARGO", "RUSTC", "RUSTDOC", "RUSTFLAGS", "RUSTDOCFLAGS",
+             "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "BASH_ENV", "ENV"}
+    return sorted(key for key in environ if key in exact or key.startswith(
+        ("CARGO_", "RUSTC_", "RUSTDOC_", "RUSTUP_", "DYLD_", "LD_")))
+
+
+def cargo_preview(operation: str, profile: str, debug: str, environ) -> dict:
+    if operation not in CARGO_OPERATIONS or profile not in PROFILES or debug not in DEBUG_MODES:
+        raise ValueError("unsupported managed Cargo preview")
+    # Symbolic placeholders intentionally never render absolute paths or
+    # resolve ambient PATH. A later implementation must construct absolute
+    # arguments from the validated capability inside the held lock.
+    argv = ["<verified-stock-cargo>", operation, "--offline", "--locked",
+            "--manifest-path", "<owned-source>/Cargo.toml", "--profile", profile]
+    if debug != "inherit":
+        argv.extend(("--config", f"profile.{profile}.debug={json.dumps(DEBUG_VALUES[debug])}"))
+    return {"argv_template": argv, "working_directory": "<owned-source>",
+            "environment_template": {"CARGO_TARGET_DIR": "<owned-target>",
+                                     "CARGO_BUILD_BUILD_DIR": "<owned-build>",
+                                     "CARGO_HOME": "<future-private-managed-home>",
+                                     "CARGO_NET_OFFLINE": "true",
+                                     "RUSTC": "<verified-stock-rustc>"},
+            "profile": profile, "debug": debug,
+            "incremental_override": False, "ambient_environment_inherited": False,
+            "rejected_environment_names": conflicting_environment_names(environ),
+            "lock_required_through_child_exit": True,
+            "executed": False}
+
+
+def plan(cap_path: Path, operation: str, *, profile: str | None = None,
+         debug: str | None = None, environ=None) -> dict:
+    if operation not in {"park", "restore", *CARGO_OPERATIONS}:
         raise ValueError("unknown operation")
+    if operation not in CARGO_OPERATIONS and (profile is not None or debug is not None):
+        raise ValueError("profile/debug only accepted for managed Cargo preview")
     observed = status(cap_path)
     reason = ("unexpected content; no adoption or modification" if observed["state"] != STATE
               else "preview only: no enrolled Cargo generation or production lifecycle")
-    return {"operation": operation, "status": "blocked", "reason": reason,
-            "observed": observed, "writes": False, "deletes": False}
+    result = {"operation": operation, "status": "blocked", "reason": reason,
+              "observed": observed, "writes": False, "deletes": False}
+    if operation in CARGO_OPERATIONS:
+        preview = cargo_preview(operation, profile or "dev", debug or "inherit",
+                                 os.environ if environ is None else environ)
+        result["cargo_preview"] = preview
+        if preview["rejected_environment_names"] and observed["state"] == STATE:
+            result["reason"] = "untrusted ambient Cargo/compiler/loader override; no execution"
+    return result
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("init", "status", "plan"):
-        child = sub.add_parser(command)
+        child = sub.add_parser(command, allow_abbrev=False)
         child.add_argument("--capability", type=Path, required=True)
         if command == "init":
             child.add_argument("--root", type=Path, required=True)
         if command == "plan":
-            child.add_argument("operation", choices=("park", "restore"))
+            child.add_argument("operation", choices=("park", "restore", *CARGO_OPERATIONS))
+            child.add_argument("--profile", choices=PROFILES)
+            child.add_argument("--debug", choices=DEBUG_MODES)
     args = parser.parse_args()
     try:
         if args.command == "init":
@@ -225,7 +275,7 @@ def main() -> int:
         elif args.command == "status":
             result = status(args.capability)
         else:
-            result = plan(args.capability, args.operation)
+            result = plan(args.capability, args.operation, profile=args.profile, debug=args.debug)
     except (ValueError, RuntimeError, OSError, KeyError, TypeError):
         # Do not print credentials, path values or arbitrary file contents.
         print(json.dumps({"status": "refused", "reason": "path, ownership, lock or record check failed"}))

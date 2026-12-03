@@ -116,6 +116,65 @@ class ManagedStoreTests(unittest.TestCase):
             self.assertEqual(self.cli("plan", "restore", "--capability", cap)[1]["status"], "blocked")
             self.assertEqual(artifact.read_bytes(), b"no read or modification")
 
+    def test_managed_build_run_preview_no_environment_or_path_leak(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, cap = self.setup_paths(temp)
+            managed.init(root, cap)
+            before = (root / "journal.json").read_bytes()
+            for op in ("build", "run"):
+                result, report = self.cli("plan", op, "--capability", cap,
+                                          "--profile", "release", "--debug", "full")
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(report["status"], "blocked")
+                preview = report["cargo_preview"]
+                self.assertFalse(preview["executed"])
+                self.assertFalse(preview["ambient_environment_inherited"])
+                self.assertTrue(preview["lock_required_through_child_exit"])
+                self.assertIn("profile.release.debug=2", preview["argv_template"])
+                self.assertEqual(preview["environment_template"]["CARGO_TARGET_DIR"], "<owned-target>")
+                self.assertEqual(preview["environment_template"]["CARGO_BUILD_BUILD_DIR"], "<owned-build>")
+                self.assertNotIn(str(root), result.stdout)
+            report = managed.plan(cap, "build", environ={})
+            self.assertNotIn("--config", report["cargo_preview"]["argv_template"])
+            self.assertFalse(report["cargo_preview"]["incremental_override"])
+            self.assertEqual((root / "journal.json").read_bytes(), before)
+            self.assertEqual(list((root / "source").iterdir()), [])
+
+    def test_external_environment_override_names_only_and_no_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, cap = self.setup_paths(temp)
+            managed.init(root, cap)
+            sentinel = root.parent / "external"
+            sentinel.write_bytes(b"untouched")
+            env = {**os.environ, "CARGO_TARGET_DIR": str(sentinel), "RUSTC_WRAPPER": "secret-value",
+                   "DYLD_LIBRARY_PATH": "other-secret", "RUSTFLAGS": "-C secret-flag"}
+            result = subprocess.run([sys.executable, str(SCRIPTS / "managed_store.py"), "plan", "run",
+                                     "--capability", str(cap)], env=env, capture_output=True,
+                                    text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            rejected = report["cargo_preview"]["rejected_environment_names"]
+            self.assertTrue({"CARGO_TARGET_DIR", "RUSTC_WRAPPER", "DYLD_LIBRARY_PATH", "RUSTFLAGS"} <= set(rejected))
+            self.assertFalse(report["cargo_preview"]["executed"])
+            self.assertNotIn(str(sentinel), result.stdout)
+            self.assertNotIn("secret-value", result.stdout)
+            self.assertEqual(sentinel.read_bytes(), b"untouched")
+
+    def test_arbitrary_cargo_arguments_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, cap = self.setup_paths(temp)
+            managed.init(root, cap)
+            for args in (("--target-dir", "/foreign"), ("--manifest-path", "/foreign/Cargo.toml"),
+                         ("--config", "build.target-dir='/foreign'"), ("--", "/foreign"),
+                         ("--profile", "custom"), ("--debug", "malformed")):
+                result = subprocess.run([sys.executable, str(SCRIPTS / "managed_store.py"),
+                                         "plan", "run", "--capability", str(cap), *args],
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2)
+            result, report = self.cli("plan", "park", "--capability", cap, "--debug", "full")
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(report["status"], "refused")
+
     def test_wrong_nonce_journal_and_replaced_lock_refused(self):
         with tempfile.TemporaryDirectory() as temp:
             root, cap = self.setup_paths(temp)

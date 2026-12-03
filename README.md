@@ -42,7 +42,7 @@ Cargo settings are made. For other Cargo commands use `inherit`.
 ### Managed-store interface preview
 
 Experimental `scripts/managed_store.py` exposes explicit init/status/plan for
-new empty private roots only; both park and restore are blocked dry-runs.
+new empty private roots only; park, restore, build and run are blocked dry-runs.
 It does not enroll real workspaces, invoke Cargo or delete/modify user caches.
 See the [preview and safety contract](docs/managed-store-preview.md).
 
