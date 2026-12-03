@@ -25,6 +25,7 @@ import sys
 import tempfile
 
 import bench_stock as bench
+import bench_session_archive as archive
 import scratch_lifecycle as life
 import scratch_restart as restart
 
@@ -186,12 +187,32 @@ def validate_outputs(units: list[dict], root: Path) -> None:
                 raise RuntimeError("compiler artifact path escapes managed roots")
 
 
+def probe_actual_child_lock(owner: life.ScratchLifecycle, proc: subprocess.Popen) -> bool:
+    # A separate interpreter opens the same inode with an independent FD
+    # while the actual Cargo process is running. No inherited lock in the
+    # observer. This proves cooperative controller exclusion, not Cargo's
+    # behavior after the controller itself dies.
+    if proc.poll() is not None:
+        raise RuntimeError("Cargo process ended before lock observation")
+    script = (
+        "import fcntl,sys; f=open(sys.argv[1],'rb'); "
+        "\ntry: fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)"
+        "\nexcept BlockingIOError: sys.exit(0)"
+        "\nelse: sys.exit(3)"
+    )
+    result = subprocess.run([sys.executable, "-c", script, str(owner.lock_path)],
+                            capture_output=True, text=True, timeout=5, close_fds=True)
+    if result.returncode != 0 or proc.poll() is not None:
+        raise RuntimeError("independent live Cargo lock observation failed")
+    return True
+
+
 def execute_phase(cap: dict, phase: str) -> dict:
     if phase not in PHASES:
         raise ValueError("unsupported fixture operation")
     owner = restart.reopen_fixture(cap["owner"], life._FACTORY)
     try:
-        journal = owner.require_quiescent({"LIVE"})
+        journal = owner.require_quiescent(life.LIVE_STATES)
         if journal.get("fixture_next_phase") != phase:
             raise RuntimeError("fixture phase out of order")
         dirs = fixture_dirs(owner.root)
@@ -212,7 +233,16 @@ def execute_phase(cap: dict, phase: str) -> dict:
             main.write_bytes(source(42))
         env = fixed_env(owner.root, rustc)
         command = command_for(phase, cargo, owner.root)
-        out, err, wall = owner.run_child(command, cwd=dirs["source"], env=env, timeout=60)
+        observed_lock = None
+        def started(proc):
+            nonlocal observed_lock
+            observed_lock = probe_actual_child_lock(owner, proc)
+        incremental = dirs["build"] / "debug/incremental"
+        with ExitStack() as stack:
+            prior = archive.product_witnesses(incremental, stack) if cap.get("observe_products") and phase in {"edit", "revert"} else None
+            out, err, wall = owner.run_child(command, cwd=dirs["source"], env=env, timeout=60,
+                                             on_started=started if phase == "clean" and cap.get("observe_live_cargo_lock") else None)
+            continuity = archive.continuity(prior, incremental) if prior is not None else None
         units = bench.artifacts(out)
         if len(units) != 1 or units[0]["target"]["name"] != "managed_fixture":
             raise RuntimeError("unexpected fixture artifacts")
@@ -235,18 +265,26 @@ def execute_phase(cap: dict, phase: str) -> dict:
                 raise RuntimeError("managed fixture checksum mismatch")
         verify_source_paths(owner.root)
         next_index = PHASES.index(phase) + 1
-        owner.write_journal("LIVE", fixture_next_phase=PHASES[next_index] if next_index < len(PHASES) else "complete")
+        fields = {"fixture_next_phase": PHASES[next_index] if next_index < len(PHASES) else "complete"}
+        clean_manifest_sha256 = None
+        if phase == "clean" and cap.get("observe_products"):
+            clean_manifest_sha256 = life.hash_bytes(archive.manifest_bytes(archive.inventory(owner.active)))
+            fields["fixture_clean_manifest_sha256"] = clean_manifest_sha256
+        owner.write_journal("LIVE", **fields)
         return {"phase": phase, "compiled": not unit["fresh"], "wall_s": wall,
                 "full_debug_incremental_flags_observed": rustc_observed,
                 "checksum": checksum, "test_passed": phase == "test",
                 "artifact_paths_within_bound_roots": True,
+                "independent_lock_refused_while_actual_cargo_running": observed_lock,
+                "work_product_continuity": continuity,
+                "clean_manifest_sha256": clean_manifest_sha256,
                 "artifact_union": bench.artifact_snapshot([dirs["build"], dirs["target"]]),
                 "journal_state": owner.journal()["state"]}
     except BaseException:
         # A verified fixture that fails a validation must not be treated as
         # a usable next-phase generation. Existing unverified child journal
         # state is left intact.
-        if owner.journal()["state"] == "LIVE":
+        if owner.journal()["state"] in life.LIVE_STATES:
             owner.write_journal("CHILD_FAILED", fixture_validation_failed=True)
         raise
     finally:

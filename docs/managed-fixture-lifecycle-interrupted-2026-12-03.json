@@ -1,0 +1,374 @@
+{
+  "scope": "same generated synthetic stock fixture, independent park/restore controllers; no user root or production adoption",
+  "toolchain": {
+    "release": "1.100.0",
+    "cargo_sha256": "ad0566b5b484db86c6787b2c77d96c753c31193b23f36d121a334ecadaf6c788",
+    "rustc_sha256": "574f8ce13814c332aa5e63445f68ce7fee7c506f802d6135194731d2ae8370ad",
+    "cargo_version": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc_version": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "interrupt_after_publish": true,
+  "phases": [
+    {
+      "phase": "clean",
+      "compiled": true,
+      "wall_s": 0.2901588749955408,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "independent_lock_refused_while_actual_cargo_running": true,
+      "work_product_continuity": null,
+      "clean_manifest_sha256": "1b3f4e2b973f09b4c5d7cda4fbce8146a4bde11c4902be0cc26f6f9047f1f047",
+      "artifact_union": {
+        "logical_bytes": 1088731,
+        "allocated_bytes": 1150976,
+        "unique_regular_files": 24
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "warm",
+      "compiled": false,
+      "wall_s": 0.01492912499816157,
+      "full_debug_incremental_flags_observed": null,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "independent_lock_refused_while_actual_cargo_running": null,
+      "work_product_continuity": null,
+      "clean_manifest_sha256": null,
+      "artifact_union": {
+        "logical_bytes": 1088731,
+        "allocated_bytes": 1150976,
+        "unique_regular_files": 24
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "edit",
+      "compiled": true,
+      "wall_s": 0.11204654202447273,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 43,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "independent_lock_refused_while_actual_cargo_running": null,
+      "work_product_continuity": {
+        "before": 7,
+        "after": 7,
+        "retained_inode_and_content": 6,
+        "retained_by_crate": {
+          "managed_fixture": 6
+        },
+        "retained_into_different_session": 6,
+        "retained_into_different_session_by_crate": {
+          "managed_fixture": 6
+        }
+      },
+      "clean_manifest_sha256": null,
+      "artifact_union": {
+        "logical_bytes": 1108535,
+        "allocated_bytes": 1171456,
+        "unique_regular_files": 25
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "revert",
+      "compiled": true,
+      "wall_s": 0.12685520900413394,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "independent_lock_refused_while_actual_cargo_running": null,
+      "work_product_continuity": {
+        "before": 7,
+        "after": 7,
+        "retained_inode_and_content": 6,
+        "retained_by_crate": {
+          "managed_fixture": 6
+        },
+        "retained_into_different_session": 6,
+        "retained_into_different_session_by_crate": {
+          "managed_fixture": 6
+        }
+      },
+      "clean_manifest_sha256": null,
+      "artifact_union": {
+        "logical_bytes": 1114383,
+        "allocated_bytes": 1179648,
+        "unique_regular_files": 26
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "test",
+      "compiled": true,
+      "wall_s": 0.35957016699831,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": null,
+      "test_passed": true,
+      "artifact_paths_within_bound_roots": true,
+      "independent_lock_refused_while_actual_cargo_running": null,
+      "work_product_continuity": null,
+      "clean_manifest_sha256": null,
+      "artifact_union": {
+        "logical_bytes": 2714282,
+        "allocated_bytes": 2850816,
+        "unique_regular_files": 58
+      },
+      "journal_state": "LIVE"
+    }
+  ],
+  "park": {
+    "park": {
+      "codec": "zstd-3",
+      "pack_verify_sync_s": 0.017725707992212847,
+      "verification_stage_sync_s": 0.052673583006253466,
+      "archive": {
+        "all_logical_bytes": 1088731,
+        "all_packed_member_bytes": 431166,
+        "incremental_logical_bytes": 133026,
+        "incremental_packed_member_bytes": 64739,
+        "incremental_bin_logical_bytes": 100386,
+        "incremental_bin_packed_member_bytes": 49482,
+        "archive_bytes": 439233,
+        "archive_allocated_bytes": 442368,
+        "manifest_and_container_bytes": 8067
+      },
+      "manifest_entries": 44,
+      "snapshots": {
+        "live": {
+          "state": "LIVE",
+          "parts": {
+            "active": {
+              "logical_bytes": 1088731,
+              "allocated_bytes": 1150976,
+              "unique_regular_files": 24
+            },
+            "donor": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "verify-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "restore-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "store": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            }
+          },
+          "artifact_store_live_donor_stage_and_state": {
+            "logical_bytes": 1089089,
+            "allocated_bytes": 1159168,
+            "unique_regular_files": 27
+          },
+          "whole_scratch": {
+            "logical_bytes": 1146775,
+            "allocated_bytes": 1228800,
+            "unique_regular_files": 33
+          }
+        },
+        "archive_with_verified_stage_and_original": {
+          "state": "VERIFICATION_STAGE_READY",
+          "parts": {
+            "active": {
+              "logical_bytes": 1088731,
+              "allocated_bytes": 1150976,
+              "unique_regular_files": 24
+            },
+            "donor": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "verify-stage": {
+              "logical_bytes": 1088731,
+              "allocated_bytes": 1150976,
+              "unique_regular_files": 24
+            },
+            "restore-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "store": {
+              "logical_bytes": 448522,
+              "allocated_bytes": 454656,
+              "unique_regular_files": 2
+            }
+          },
+          "artifact_store_live_donor_stage_and_state": {
+            "logical_bytes": 2626570,
+            "allocated_bytes": 2764800,
+            "unique_regular_files": 53
+          },
+          "whole_scratch": {
+            "logical_bytes": 2684256,
+            "allocated_bytes": 2834432,
+            "unique_regular_files": 59
+          }
+        },
+        "parked_with_donor": {
+          "state": "PARKED_WITH_DONOR",
+          "parts": {
+            "active": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "donor": {
+              "logical_bytes": 1088731,
+              "allocated_bytes": 1150976,
+              "unique_regular_files": 24
+            },
+            "verify-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "restore-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "store": {
+              "logical_bytes": 448522,
+              "allocated_bytes": 454656,
+              "unique_regular_files": 2
+            }
+          },
+          "artifact_store_live_donor_stage_and_state": {
+            "logical_bytes": 1537832,
+            "allocated_bytes": 1613824,
+            "unique_regular_files": 29
+          },
+          "whole_scratch": {
+            "logical_bytes": 1595518,
+            "allocated_bytes": 1683456,
+            "unique_regular_files": 35
+          }
+        },
+        "parked_archive_only": {
+          "state": "PARKED",
+          "parts": {
+            "active": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "donor": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "verify-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "restore-stage": {
+              "logical_bytes": 0,
+              "allocated_bytes": 0,
+              "unique_regular_files": 0
+            },
+            "store": {
+              "logical_bytes": 448522,
+              "allocated_bytes": 454656,
+              "unique_regular_files": 2
+            }
+          },
+          "artifact_store_live_donor_stage_and_state": {
+            "logical_bytes": 449090,
+            "allocated_bytes": 462848,
+            "unique_regular_files": 5
+          },
+          "whole_scratch": {
+            "logical_bytes": 506776,
+            "allocated_bytes": 532480,
+            "unique_regular_files": 11
+          }
+        }
+      }
+    },
+    "debug_map_before": {
+      "sha256": "ea6689cf9f372a4be6d766acf64906f3c916f133b739fc95274560e379b92508",
+      "lines": 614,
+      "object_filename_entries": 11
+    },
+    "manifest_sha256": "1b3f4e2b973f09b4c5d7cda4fbce8146a4bde11c4902be0cc26f6f9047f1f047",
+    "state": "PARKED",
+    "worker_wall_s": 0.29722858397872187
+  },
+  "interrupted_worker": {
+    "exit_code": 75,
+    "worker_wall_s": 0.18593862498528324
+  },
+  "restore": {
+    "recover_s": 0.009256874996935949,
+    "recovered_after_interruption": true,
+    "restore": null,
+    "manifest_sha256": "1b3f4e2b973f09b4c5d7cda4fbce8146a4bde11c4902be0cc26f6f9047f1f047",
+    "full_manifest_match": true,
+    "debug_map_after": {
+      "sha256": "ea6689cf9f372a4be6d766acf64906f3c916f133b739fc95274560e379b92508",
+      "lines": 614,
+      "object_filename_entries": 11
+    },
+    "state": "LIVE_RESTORED",
+    "footprint": {
+      "state": "LIVE_RESTORED",
+      "parts": {
+        "active": {
+          "logical_bytes": 1088731,
+          "allocated_bytes": 1150976,
+          "unique_regular_files": 24
+        },
+        "donor": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "verify-stage": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "restore-stage": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "store": {
+          "logical_bytes": 448522,
+          "allocated_bytes": 454656,
+          "unique_regular_files": 2
+        }
+      },
+      "artifact_store_live_donor_stage_and_state": {
+        "logical_bytes": 1537828,
+        "allocated_bytes": 1613824,
+        "unique_regular_files": 29
+      },
+      "whole_scratch": {
+        "logical_bytes": 1595514,
+        "allocated_bytes": 1683456,
+        "unique_regular_files": 35
+      }
+    },
+    "worker_wall_s": 0.1782086250022985
+  },
+  "final_independent_lock_and_journal_verified": true,
+  "actual_cargo_descendant_lock_after_controller_death_proven": false
+}

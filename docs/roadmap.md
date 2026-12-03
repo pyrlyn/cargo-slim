@@ -295,3 +295,9 @@ five actual stock build/test phases across independent processes, exact
 artifact roots and source/toolchain/home binding, no ambient override,
 controlled orphan lock test and fail-closed journal. Still no real project
 enrollment or production park/restore.
+
+[Combined factory-owned lifecycle gate](managed-fixture-lifecycle-2026-12-03.md):
+normal and interrupted independent-controller clean/park/restore/warm/
+edit/revert/test with exact full manifest, live Cargo lock observation,
+actual work-product reuse and identical selected debug maps. Production
+execution/enrollment/release remain blocked on the remaining gates.

@@ -177,7 +177,7 @@ class ScratchLifecycle:
         return value
 
     def run_child(self, command: list[str], *, cwd: Path, env: dict, timeout: int = 60,
-                  monitor=None) -> tuple[str, str, float]:
+                  monitor=None, on_started=None) -> tuple[str, str, float]:
         value = self.require_quiescent(LIVE_STATES)
         self.assert_direct_dir(self.active)
         if not cwd.resolve().is_relative_to(self.root):
@@ -192,6 +192,8 @@ class ScratchLifecycle:
             proc = subprocess.Popen(command, cwd=cwd, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                     pass_fds=(self.lock.fileno(),), start_new_session=True)
+            if on_started is not None:
+                on_started(proc)
             if monitor is None:
                 stdout, stderr = proc.communicate(timeout=timeout)
             else:
@@ -297,7 +299,8 @@ class ScratchLifecycle:
         if failpoint:
             failpoint(name)
 
-    def park(self, *, release_donor: bool = False, failpoint=None) -> dict:
+    def park(self, *, release_donor: bool = False, failpoint=None,
+             expected_manifest_sha256: str | None = None) -> dict:
         self.require_quiescent({"LIVE"})
         self.assert_direct_dir(self.active)
         self.assert_direct_dir(self.store)
@@ -309,8 +312,12 @@ class ScratchLifecycle:
         name, level = ("zstd-3", 3) if codec != zipfile.ZIP_DEFLATED else ("deflate-5", 5)
         start = time.perf_counter()
         expected = archive.pack(self.active, self.archive_path, compression=codec, level=level)
-        archive.verify_payloads(self.archive_path, expected)
         manifest = archive.manifest_bytes(expected)
+        if expected_manifest_sha256 is not None and hash_bytes(manifest) != expected_manifest_sha256:
+            # A caller may bind a separately verified closed generation.
+            # Reject any change before staging, rename or donor release.
+            raise RuntimeError("packed manifest differs from previously verified generation")
+        archive.verify_payloads(self.archive_path, expected)
         write_new(self.manifest_path, manifest)
         sync_file(self.archive_path)
         fsync_dir(self.store)

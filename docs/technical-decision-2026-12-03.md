@@ -97,6 +97,14 @@ This is not a sandbox for arbitrary build scripts, proc macros or run code;
 no adoption of untrusted or noncooperating projects.
 
 **Gate 2: opt-in park/restore only for such owned generations.**
+A [combined factory-only lifecycle](managed-fixture-lifecycle-2026-12-03.md)
+now verifies native Cargo exclusion while running, separate archive and
+restore controllers, clean-to-published manifest identity, actual process
+exit after publish and independently verified recovery, warm/edit/revert
+and work-product reuse. This is one tiny generated fixture; actual Cargo
+descendant lock survival after controller death remains unproven.
+
+
 [Independent process recovery](scratch-restart-2026-12-03.md) verifies
 fresh locks and two real process-exit boundaries, not persistent production
 crash/power-loss safety. Require a durable independent authorization
