@@ -189,6 +189,15 @@ only the selected profile's debug field, not the options above.
 
 ## P5 — Safe, explicit cleanup and linking
 
+- [x] Initial [read-only artifact inventory](artifact-inventory-2026-12-03.md):
+  split-root hardlink-aware size accounting, exact whole-file payload
+  duplicates, protected incremental/Cargo state, selected Mach-O object
+  and archive-member debug-map references, bounded thin Mach-O64 whole
+  section equality. Native tiny app had copied final outputs; a separate
+  mixed-backend test-only target had negligible exact-file redundancy.
+  A representative stock application and stock Tokio scan remain needed;
+  no removal classification or active-storage saving is claimed.
+
 - [ ] Read-only inventory classifies candidates by known Cargo unit/version,
   actual debug references and last successful generation. Show bytes and
   reasons before any optional prune. Never treat unknown files or a live

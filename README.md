@@ -119,6 +119,23 @@ reuse. No user cache paths are accepted; there is no generic restore command.
 See the [measured session archive contract](docs/stock-session-archive-2026-12-03.md).
 Python 3.11+ is required for this experiment.
 
+### Read-only artifact/reference inventory
+
+```sh
+python3 scripts/artifact_inventory.py --target-dir /path/to/target \
+  --build-dir /path/to/build --debug-binary /path/to/target/debug/app
+```
+
+For quiescent artifact roots, count unique inodes across both directories,
+inspect explicitly selected Mach-O debug maps and incremental sessions,
+and estimate bounded whole-file and whole-section payload redundancy.
+The [measured inventory](docs/artifact-inventory-2026-12-03.md) found
+copied final outputs in a tiny native application but little exact-file
+redundancy in a separate mixed-backend test-only target. It never marks
+objects safe to delete, replace or hardlink; section and file estimates
+are non-additive. Reproduce the tiny native fixture with
+`python3 scripts/bench_inventory_stock.py --toolchain 1.100.0`.
+
 See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
 scenarios, opt-in optimization choices, and the cache integrity plan.
 
