@@ -152,6 +152,13 @@ only the selected profile's debug field, not the options above.
   stale and mismatched generations, concurrent lock ownership, interrupted
   builds, and toolchain/profile/target changes. A cache rejection falls back
   to stock compilation without touching last-known-good data.
+- [x] Scratch-only [owned lifecycle prototype](scratch-lifecycle-2026-12-03.md):
+  private factory root, cooperative exclusive lock inherited by child,
+  fsynced journal/archive/manifest, verified stage and single-directory
+  publication containing build+target, exception/rollback/corruption tests.
+  Default donor retained; explicit tiny fixture idle store/state 580.6 KB
+  from 1.48 MB live+state, then same-path reuse and debug-map comparison.
+  This does not establish production restart/eviction or active-size savings.
 - [ ] For an opt-in storage lifecycle, restore into a fresh staging generation
   before rustc needs the exact layout, then atomically publish under exclusive
   ownership where filesystem/platform semantics permit. Fail closed if any

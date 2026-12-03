@@ -136,6 +136,21 @@ objects safe to delete, replace or hardlink; section and file estimates
 are non-additive. Reproduce the tiny native fixture with
 `python3 scripts/bench_inventory_stock.py --toolchain 1.100.0`.
 
+### Owned scratch lifecycle prototype
+
+```sh
+python3 scripts/scratch_lifecycle.py --toolchain 1.100.0
+python3 scripts/scratch_lifecycle.py --toolchain 1.100.0 --demonstrate-idle
+```
+
+This POSIX-only fixture never accepts arbitrary source/target/archive paths.
+It uses an owned private temporary root, cooperative exclusive lock,
+durable journal, exact verified archive and a single generation-directory
+rename for both roots. The default retains the donor; only the explicit
+idle fixture releases its own verified disposable donor, then restores
+and checks reuse. See the [measured lifecycle and failure tests](docs/scratch-lifecycle-2026-12-03.md).
+It is not a production cache eviction CLI or an active 200 MB solution.
+
 See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
 scenarios, opt-in optimization choices, and the cache integrity plan.
 
