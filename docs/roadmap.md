@@ -307,3 +307,9 @@ watcher closes its own FD, actual Cargo and generated build.rs remain live
 after the controller exits, independent lock refused and script observes
 the exact inherited descriptor. Verified normal child completion and
 fixture-only recovery; not general production quiescence.
+
+[Persistent generated-fixture CLI](managed-fixture-store-2026-12-03.md):
+actual independently locked build/warm/test with a persistent capability,
+exact pinned stock identity and fixed source/arguments/paths, verified
+foreign sentinel under ambient escape attempts. Real-workspace enrollment
+and production park/release/delete remain disabled.

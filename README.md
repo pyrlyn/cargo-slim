@@ -50,6 +50,10 @@ Experimental `scripts/managed_store.py` exposes explicit init/status/plan for
 new empty private roots only; park, restore, build and run are blocked dry-runs.
 It does not enroll real workspaces, invoke Cargo or delete/modify user caches.
 See the [preview and safety contract](docs/managed-store-preview.md).
+The separate [generated-fixture build/test CLI](docs/managed-fixture-store-2026-12-03.md)
+can execute only the immutable, tool-created dependency-free example with
+a persistent private capability. No real-workspace enrollment or cache
+park/release is enabled.
 
 ### Read-only incremental storage probe
 

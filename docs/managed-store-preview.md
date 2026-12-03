@@ -105,3 +105,8 @@ The [separate factory-owned execution gate](managed-fixture-execution-2026-12-03
 now runs one generated synthetic package with verified native binaries and
 independent locks. It deliberately does not extend this preview to execute
 anything in an initialized managed-store or user workspace.
+
+The separate [persistent generated-fixture-only build/test CLI](managed-fixture-store-2026-12-03.md)
+does execute the exact tool-generated dependency-free package. It uses a
+distinct capability kind and never activates execution for this empty
+preview, an existing user target or a real workspace.

@@ -77,8 +77,11 @@ the P2 research instead. Existing standard Cargo behavior stays untouched.
 A first [factory-owned execution milestone](managed-fixture-execution-2026-12-03.md)
 now verifies five actual stock phases in independent interpreters with
 bound paths/toolchain/home, fixed command/env and durable child state.
-Controlled child lock-after-controller-exit and refusal pass; real Cargo
-orphan descendants and production enrollment remain unverified.
+Controlled child lock-after-controller-exit and refusal pass. A [persistent
+fixture-only CLI](managed-fixture-store-2026-12-03.md) now permits real
+build/test across independently opened exact private generated-source roots,
+but rejects real-workspace enrollment. Production execution/orphan handling
+remain separate gates.
 
 
 Current [preview](managed-store-preview.md) only initializes new empty
