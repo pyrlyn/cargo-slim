@@ -16,6 +16,7 @@ import shutil
 import sys
 
 import bench_session_archive as archive
+import bench_restore_matched as matched
 import bench_stock as bench
 import bench_tokio_stock as tokio
 import scratch_lifecycle as life
@@ -111,7 +112,11 @@ def idle_goal(park: dict) -> dict:
 
 
 def benchmark(source_repo: Path, lockfile: Path, registry: Path, pin: str, budget: int,
-              jobs: int, demonstrate_idle: bool, checkpoint=None) -> dict:
+              jobs: int, demonstrate_idle: bool, checkpoint=None, matched_repeats: int = 0) -> dict:
+    if matched_repeats and not demonstrate_idle:
+        raise ValueError("matched comparison requires own disposable donor release")
+    if matched_repeats:
+        matched.schedule(matched_repeats)
     with life.ScratchLifecycle.owned() as owner:
         root = owner.root
         cargo, rustc = bench.installed_toolchain(pin, root)
@@ -132,7 +137,7 @@ def benchmark(source_repo: Path, lockfile: Path, registry: Path, pin: str, budge
         guard = ScratchGuard(owner, budget)
         guard(False)
         phases = []
-        park_report = restore_report = debug_report = goal = None
+        park_report = restore_report = debug_report = goal = comparison = None
         start_load = bench.load()
         for phase in bench.PHASES:
             if phase == "edit":
@@ -206,10 +211,14 @@ def benchmark(source_repo: Path, lockfile: Path, registry: Path, pin: str, budge
                 goal = idle_goal(park_report)
                 tokio.write_checkpoint(checkpoint, "park", {"report": park_report, "idle_goal": goal})
                 print("stock Tokio lifecycle: restore and publish", file=sys.stderr, flush=True)
-                restore_report = owner.restore()
-                guard.record(restore_report["staged"])
-                guard.record(restore_report["published"])
-                tokio.write_checkpoint(checkpoint, "restore", restore_report)
+                if matched_repeats:
+                    comparison = matched.compare(owner, matched_repeats, budget, guard,
+                                                 lambda row: tokio.write_checkpoint(checkpoint, "matched_restore", row))
+                else:
+                    restore_report = owner.restore()
+                    guard.record(restore_report["staged"])
+                    guard.record(restore_report["published"])
+                    tokio.write_checkpoint(checkpoint, "restore", restore_report)
                 after = debug_snapshot(owner, executables["sync_mutex"], workspace, env, guard)
                 if before != after:
                     raise RuntimeError("Mach-O debug map changed after owned lifecycle")
@@ -233,7 +242,7 @@ def benchmark(source_repo: Path, lockfile: Path, registry: Path, pin: str, budge
                               "max_scratch_bytes": budget, "peak_polling_interval_s": 2,
                               "start_load": start_load, "end_load": bench.load()},
             "registry_input_snapshot": registry_size, "park": park_report, "idle_goal": goal,
-            "restore": restore_report, "debug_map": debug_report, "phases": phases,
+            "restore": restore_report, "matched_restore": comparison, "debug_map": debug_report, "phases": phases,
             "final_footprint": final_footprint, "observed_peaks": guard.peaks,
         }
 
@@ -248,14 +257,18 @@ def main() -> None:
     parser.add_argument("--max-bytes", type=int, default=4_000_000_000)
     parser.add_argument("--demonstrate-idle", action="store_true",
                         help="release only our own manifest-verified disposable donor")
+    parser.add_argument("--matched-repeats", type=int, choices=(1, 2, 3), default=0,
+                        help="compare both restore modes from one archive; retain all private generations")
     parser.add_argument("--checkpoint", type=Path, help="new exclusive JSONL output for validated phases")
     args = parser.parse_args()
+    if args.matched_repeats and not args.demonstrate_idle:
+        parser.error("matched comparison requires --demonstrate-idle for own disposable donor")
     if not 500_000_000 <= args.max_bytes <= 5_000_000_000:
         parser.error("scratch budget must be 500 MB..5 GB")
     with ExitStack() as stack:
         checkpoint = stack.enter_context(args.checkpoint.open("x", encoding="utf-8")) if args.checkpoint else None
         result = benchmark(args.source_repo.resolve(), args.lockfile.resolve(), args.registry.resolve(),
-                           args.toolchain, args.max_bytes, args.jobs, args.demonstrate_idle, checkpoint)
+                           args.toolchain, args.max_bytes, args.jobs, args.demonstrate_idle, checkpoint, args.matched_repeats)
         tokio.write_checkpoint(checkpoint, "complete", {"phases": len(result["phases"]),
                                                         "observed_peaks": result["observed_peaks"]})
         print(json.dumps(result, indent=2))

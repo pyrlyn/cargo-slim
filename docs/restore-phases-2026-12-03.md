@@ -82,3 +82,39 @@ This is process interruption, not independent restart or power loss.
    outweigh restoration overhead; keep active generations live for iterative
    edits. Evaluate buffered/batched I/O and compression levels independently.
    No less verification or weaker durability merely to win a benchmark.
+
+## Matched stock Tokio comparison harness (prepared; pending run)
+
+The Tokio lifecycle harness now accepts `--matched-repeats 2` together with
+`--demonstrate-idle`, restoration from one verified archive. A single
+clean native build creates that archive, then four alternating restores
+(baseline, optimized, optimized, baseline) publish to exactly the original
+private build/target paths. Every complete materialization is independently
+checked against the same trusted manifest (contents, modes, times, paths,
+hardlinks); the archive identity is rechecked each time. Except the final
+active generation, each is retained in a distinct sibling in the same private
+scratch; no repeated build or deletion between timing trials. The existing
+unchanged/edit/revert and debugger-map checks run against the final active
+generation, not every retained copy. This experiment does not claim that
+interrupted comparison journals can be adopted after process restart.
+
+Use the same read-only local source checkout, bundled lock and cached registry
+inputs as the earlier native Tokio experiment:
+
+```sh
+nice -n 15 python3 scripts/bench_tokio_lifecycle.py \
+  --source-repo /path/to/read-only/tokio-checkout \
+  --registry ~/.cargo/registry --toolchain 1.100.0 \
+  --jobs 1 --max-bytes 3000000000 --demonstrate-idle \
+  --matched-repeats 2 --checkpoint /new/report.jsonl
+```
+
+The report includes per-trial phase/wall/CPU timings, process peak RSS (cumulative,
+not per trial), artifact generation/store union and observed stable whole-scratch
+logical/allocated peaks. Reservations estimate all retained copies with margin,
+not a hard filesystem quota. Footprint-reporting walks grow with retained copies;
+the timing phases and ABBA order help distinguish this effect from sync time,
+but a single machine run is still conditional on load and filesystem caches.
+The default unpaired lifecycle is unmodified. Only the small unit fixture has
+been verified so far; the real stock workload is queued for the shared
+compiler slot.
