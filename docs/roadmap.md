@@ -1,0 +1,199 @@
+# Cargo Slim: stock Cargo build speed and storage roadmap
+
+## Purpose and constraints
+
+Make ordinary Rust projects faster to build and smaller on disk. The primary path must
+work with **unmodified Cargo and rustc**, without ZRust or any other compiler backend.
+The existing optional patched Cargo/D2 experiment is a comparison and an optional
+integration path, not a prerequisite. Its historical winner turns off incremental
+compilation and debug info; do not quietly apply either trade-off to ordinary builds.
+
+Keep the default behavior identical to the user's Cargo invocation. All experiments
+must clearly say what they change, including environment and feature resolution.
+Debug information, incremental compilation, tests, and runtime behavior are
+preserved in the main comparison. Debug and incremental off are legitimate
+**separate, explicit** comparison variants, not optimizations that satisfy the
+preserving goal.
+
+### Imported motivation, not a dependency
+
+The independent [ZRust T24 experiment](https://github.com/pyrlyn/zrust/pull/51) used
+Tokio revision `0dfdc6ac20029a0c0271626379504318d4f1c7f2` and a pinned nightly rustc.
+With the compiler's incremental settings preserved, one clean build used
+531.26 MB logical and a rebuild used 825.45 MB. The rebuild included 293.19 MB of
+rustc incremental `.bin` files: 227.66 MB dependency graphs, 65.42 MB query
+caches, and 0.10 MB work products. A first 64 KiB zlib/identical-chunk estimate
+put the incremental files at 150.99 MB and all retained payload at 283.92 MB.
+Transparent APFS compression with `ditto --hfsCompression` on a **separate copy**
+did not compress the files.
+
+An initial 200 MB target-directory objective therefore needs a better strategy.
+Holding the other estimated payload at 132.93 MB would leave just 67.07 MB for
+incremental data, **before** manifests, filesystem overhead, or live
+materialization. These numbers are motivation from another compiler path; they
+do not prove stock Rust can hit 200 MB. Re-establish all baselines with stock
+Cargo/rustc and retain useful debugging. See the [first verified whole-file
+codec probe](incremental-probe-2026-12-03.md). The meaningful target includes the
+live output, incremental cache, and any external store, and reports both steady
+state and peak bytes.
+
+## P0 — Reproducible benchmark harness and attribution
+
+- [ ] Pin project revision, Cargo.lock, toolchain, target triple, profile,
+  resolved features, linker, Rust flags, hardware, environment and job count.
+  Use ordinary stock stable Cargo and compare the already-installed pinned
+  nightly separately, never change global settings for a benchmark.
+- [ ] Fixtures: a small multi-crate workspace; Tokio with the same revision and
+  normal stock Rust library/test build; a workspace with a build script and
+  proc macro; one representative large application selected by the owner.
+  Do not modify the live source checkout. Use isolated worktrees/targets and
+  offline runs with a prepared dependency cache.
+- [ ] Run clean, no-op warm, one-crate edit, one-test edit, all-target edit,
+  exact revert, and repeated edit/revert (including new edits, not just
+  repeated cache hits). At least three alternating runs after warm-up; report
+  median, scatter, load, wall and CPU time, peak RSS and peak storage. Record
+  test selection, exit codes, output parity and cache-hit/miss counts each run.
+- [ ] Count logical bytes, allocated blocks and unique inodes across
+  `target/` plus all additional build/cache storage. File kind breakdown:
+  executables, object files, rlib/rmeta, dynamic libraries, debug sidecars,
+  Cargo fingerprints/build-script outputs, rustc incremental graphs/query
+  caches/work products. Reconcile hard links and identify clone/reflink
+  accounting limits. An archive estimate is not on-disk working-set savings.
+- [ ] Attribute build time with stock stable `cargo build --timings` and
+  verbose logs; use nightly rustc self-profile only as a separate opt-in
+  measurement. Profile hashing/compression, restore, link and codegen
+  independently instead of treating them as interchangeable.
+
+## P1 — Explicit debug policy for ordinary Cargo (initial implementation)
+
+- [x] Implement a per-process stock Cargo wrapper, `scripts/cargo_slim.py`,
+  with `--debug inherit` (the default, exact passthrough), `full`
+  (`debug=2`), `off` (`debug=0`), and `line-tables-only`. Select the
+  actual build/test/bench/custom/release profile, preserving all other
+  options and the test/program's forwarded arguments. No manifest or global
+  Cargo configuration edits.
+- [x] Test the actual stock compiler invocation with a dependency-free fixture,
+  including alternate profile, test, release, debug-mode override and
+  `inherit`; verify incremental remains enabled for the fixture's
+  development profiles.
+- [ ] Benchmark each mode separately. Verify symbolized panic backtraces,
+  source and function breakpoints, stepping, values and types where supported
+  by the target/debugger. Test LLDB/GDB and platform debug formats on actual
+  stock builds; line tables are not a replacement for full variable/type debug.
+- [ ] Explore split debuginfo on supported targets and linkers; count debug
+  sidecars in the total, verify the debugger works after any cache restore.
+  Do not strip or change debug format in a preserving run without parity evidence.
+
+## P2 — Diagnose common safe speed/size options
+
+Measure each option on the same fixture/profile, not as a speculative gain:
+
+| Option | Main intended effect | Preserving acceptance / trade-off |
+| --- | --- | --- |
+| `cargo check` for edit feedback, selective package/target commands | Faster feedback and fewer generated artifacts | Not equivalent to linking/running tests; report separately |
+| Jobs and profile codegen-units | Parallelism, codegen/cache granularity | Record CPU contention/RSS; measure clean and edit/rebuild rather than assume more is faster |
+| Incremental on/off | Reuse on new edits versus cache storage | Main path stays enabled; off only explicit comparison |
+| Feature/workspace isolation | Fewer units/duplicate feature combinations | Inspect `cargo tree -e features`, `-d` and `cargo metadata`; never silently drop required features or alter resolver |
+| Target/profile/build-dir organization | Avoid accidental duplicate builds | Count total unique bytes across directories; moving files is not a saving |
+| Stock stable versus pinned nightly | Possible Cargo artifact-layout improvement | Pin both; no auto toolchain updates; test parity |
+| Existing compiler-cache integration | Reuse immutable completed outputs | Evaluate configured sccache or equivalent only with owner-approved availability; include store size, misses and incremental compatibility |
+| Opt-level, LTO, panic strategy, link variants | Runtime/linking trade-offs and code size | Treat separately, not a preserving default; check runtime semantics, compile times and debug quality |
+
+Ship evidence-backed recommendations as selectable modes. The initial wrapper changes
+only the selected profile's debug field, not the options above.
+
+## P3 — Lossless incremental cache representation (stock-first)
+
+- [x] Add a read-only probe for completed rustc incremental binary files.
+  Whole-file gzip/xz streams are restored through a decoder and verified by
+  size and SHA-256. Count each inode once and refuse an input that changes
+  while probing. This is a compression feasibility measurement, not a
+  production cache or a claim that live storage is compressed.
+- [ ] Repeat on stock-toolchain builds, compare whole-file gzip and xz and
+  optionally existing zstd/lz4 tools (do not introduce a new dependency
+  without approval). Study section-relative and content-defined chunking,
+  shifted payload fixtures, dictionary reuse by toolchain/cache kind, and
+  repeated generations. Record codec CPU/RSS and decoder costs.
+- [ ] Determine exactly when Cargo invokes rustc with `-Cincremental=<path>`
+  and what files are live/closed. The stock path can use an opt-in Cargo
+  entry wrapper and, only where justified, a composable rustc wrapper.
+  Never parse names alone as semantic proof of rustc reuse and never assume
+  that an external Cargo process participates in our lock.
+- [ ] Design immutable pack format (version, codec, toolchain and compiler
+  identity, target/profile/feature/flags, original path, length, strong
+  digest, manifest hash, permissions and necessary metadata). Bound memory
+  and store size; validate input paths and manifests before restore.
+- [ ] First pack/restore **copies** into fresh scratch directories, verify
+  bytes/tracked metadata and run rustc incremental build tests. No in-place
+  transformation or unlink of user cache files. Test incomplete, damaged,
+  stale and mismatched generations, concurrent lock ownership, interrupted
+  builds, and toolchain/profile/target changes. A cache rejection falls back
+  to stock compilation without touching last-known-good data.
+- [ ] For an opt-in storage lifecycle, restore into a fresh staging generation
+  before rustc needs the exact layout, then atomically publish under exclusive
+  ownership where filesystem/platform semantics permit. Fail closed if any
+  user process can still hold a mapping or access the previous layout.
+  Compare transparent filesystem compression and explicit pack/restore;
+  account for compressed copy + in-use uncompressed files and peak overlap.
+  No eviction of an active incremental generation or required debug object.
+- [ ] Measure fresh edits with incremental reuse, not only edit/revert;
+  preserve correctness, reuse evidence and total time. If compression costs
+  more than compilation, keep it an explicitly requested archival mode.
+
+## P4 — Artifact CAS and edit/revert reuse
+
+- [ ] Evaluate the existing optional D2 patch against stock Cargo on the same
+  tests, first with normal debug/incremental **enabled**. Existing D2
+  enumerates regular files in `output_dir` and fingerprint directory, skips
+  `.rcgu.o`, and does not model rustc's complete incremental directory.
+  A D2 cache hit avoiding rustc on an exact revert is not proof that a later
+  new edit can safely reuse incremental state. Audit debug-map/object
+  references and verify cache generation consistency before expansion.
+- [ ] Design a stock-compatible local CAS path for immutable completed
+  artifacts (do not infer Cargo unit fingerprints from mtimes or a source
+  subset). Include toolchain version, target, features, inputs and env,
+  build-script output, dependencies and compiler flags. Uncertain cache
+  keys must miss; leave stock Cargo responsible for normal freshness.
+- [ ] Separate persistent immutable content from writable Cargo/rustc
+  artifacts. Hard links only where immutability and break-before-write are
+  enforced across every writer; otherwise copy/reflink or restore into a
+  fresh directory. Test same-device and cross-device behavior.
+- [ ] Benchmark dedup across exact output artifacts, generations and workspaces.
+  Report store-hit/miss rates, byte budget, cold/warm costs, restore validation,
+  path portability, concurrent builds, corruption and crash recovery.
+  Do not publish/store credentials, private source or build-script secrets
+  outside the owner's local cache.
+
+## P5 — Safe, explicit cleanup and linking
+
+- [ ] Read-only inventory classifies candidates by known Cargo unit/version,
+  actual debug references and last successful generation. Show bytes and
+  reasons before any optional prune. Never treat unknown files or a live
+  current generation as disposable; no auto-clean by default.
+- [ ] If pruning is implemented, require explicit scoped opt-in and dry-run,
+  and verify project/store ownership and no running Cargo/rustc/debugger
+  process. Use an atomic quarantine or recoverable path where possible.
+  Validate debug object/archive references (e.g. Mach-O debug map), artifacts
+  still referenced by current outputs, and run existing tests after pruning.
+- [ ] Compare supported linkers and linking settings: shared-library or
+  dynamic-std trade-offs, identical code folding where supported, section
+  layout, metadata/rmeta and archive duplication. Require debug and ABI parity,
+  test discovery and deployment compatibility; measure compile/link overhead.
+  Treat platform-specific or experimental behavior as opt-in.
+
+## Release gates
+
+Milestones are incremental: read-only measurement, fixture-verified prototype,
+stock Rust workload parity, then optional production integration. Every saving
+must be measured against the corresponding unchanged baseline and include
+cache sidecars, restores, scratch and staging. Continuous checks should include
+macOS/Linux/Windows where applicable and known locking/linker differences.
+No new runtime dependencies or heavy build/toolchain installs without approval.
+If 200 MB is not achievable with the retained semantic guarantees, publish the
+measured gap instead of dropping incremental state or debug information.
+
+Primary references: [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html),
+[configuration](https://doc.rust-lang.org/cargo/reference/config.html),
+[build cache](https://doc.rust-lang.org/cargo/reference/build-cache.html),
+[Cargo build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) and
+[rustc codegen options](https://doc.rust-lang.org/rustc/codegen-options/index.html).

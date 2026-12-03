@@ -7,6 +7,66 @@ not used.
 
 Full measurements and discarded alternatives: [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18).
 
+## Stock Cargo path (new work)
+
+The next research track works with **ordinary, unmodified Cargo and rustc**; it
+does not require ZRust, D2, or a different codegen backend. The historical
+D2 winner below remains an optional, expressly selected configuration, not a
+default for this track. Preserve incremental compilation and existing debug
+settings unless the user selects otherwise.
+
+### Control debug information per invocation
+
+`scripts/cargo_slim.py` forwards to `cargo` on PATH (or an explicit executable
+with `--cargo`). By default, `--debug inherit` passes through the original
+command and respects the project's Cargo profile without editing configuration.
+
+```sh
+python3 scripts/cargo_slim.py --debug inherit -- build
+python3 scripts/cargo_slim.py --debug full -- test
+python3 scripts/cargo_slim.py --debug off -- build --release
+python3 scripts/cargo_slim.py --debug line-tables-only -- build --profile my-profile
+```
+
+The explicit modes pass a Cargo CLI config for the selected profile:
+`full` = `debug=2`, `off` = `debug=0`, `line-tables-only` = line tables
+without full type/variable information. Supported commands are `build`,
+`check`, `run`, `rustc`, `test`, and `bench` (including `+toolchain`,
+`--release`/`-r`, and `--profile`). Put Cargo flags after the subcommand; values
+after Cargo's own `--` belong to the test/program/compiler, not the wrapper.
+The wrapper changes only the chosen profile's debug setting; intentional
+package/build overrides or explicit rustc flags may take precedence.
+No automatic changes to `incremental`, optimization, features, or global
+Cargo settings are made. For other Cargo commands use `inherit`.
+
+### Read-only incremental storage probe
+
+After an ordinary build is fully finished and no process is writing the
+target, measure whole-file gzip/xz compression and verify each decoded file's
+SHA-256 without replacing any artifacts:
+
+```sh
+python3 scripts/probe_incremental.py target/debug/incremental --codec gzip-5 --codec xz-1
+```
+
+The result counts the named rustc binary cache files once per inode and reports
+compressed payload bytes, compress/hash and restore/hash timings, and per-kind
+totals. It excludes the persistent store index, filesystem overhead, object
+files and any live uncompressed materialization, so it cannot prove a reduced
+working directory. It leaves the source untouched and discards its temporary
+compressed streams. No external Python package is needed.
+
+See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
+scenarios, opt-in optimization choices, and the cache integrity plan.
+
+Run the fast unit tests with:
+
+```sh
+python3 -m unittest discover -s tests -v
+# Also run actual stock Cargo/rustc profile-flag checks (installed toolchain only):
+CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_TEST_TOOLCHAIN=1.100.0 python3 -m unittest discover -s tests -v
+```
+
 ## What D2 is
 
 D2 is **not** a compilation backend. rustc still generates code with LLVM unless you opt into
