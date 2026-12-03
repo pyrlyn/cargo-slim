@@ -74,6 +74,13 @@ the P2 research instead. Existing standard Cargo behavior stays untouched.
 ### P1 — Managed execution and idle archival, staged gates
 
 **Gate 1: managed execution in a throwaway factory-owned fixture.**
+A first [factory-owned execution milestone](managed-fixture-execution-2026-12-03.md)
+now verifies five actual stock phases in independent interpreters with
+bound paths/toolchain/home, fixed command/env and durable child state.
+Controlled child lock-after-controller-exit and refusal pass; real Cargo
+orphan descendants and production enrollment remain unverified.
+
+
 Current [preview](managed-store-preview.md) only initializes new empty
 roots, validates persistent separate capability, and reports read-only
 blocked plans. Do not enroll an existing workspace or target. For the next

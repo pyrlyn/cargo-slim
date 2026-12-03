@@ -289,3 +289,9 @@ The preview now also emits fixed managed Cargo build/run command and environment
 templates under the bound roles, rejecting arbitrary path/config/program
 arguments and ambient overrides. Actual managed execution remains disabled
 pending toolchain/home/source enrollment and child ownership/quiescence gates.
+
+[First factory-owned managed execution gate](managed-fixture-execution-2026-12-03.md):
+five actual stock build/test phases across independent processes, exact
+artifact roots and source/toolchain/home binding, no ambient override,
+controlled orphan lock test and fail-closed journal. Still no real project
+enrollment or production park/restore.

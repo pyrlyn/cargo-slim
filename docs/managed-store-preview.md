@@ -100,3 +100,8 @@ runtime behavior and artifacts never escape bound paths. Cargo build scripts,
 procedural macros and `cargo run` can execute project code with the caller's
 privileges; this preview is not a sandbox. Do not enable actual managed
 execution for untrusted or noncooperating projects. Park/restore remain blocked.
+
+The [separate factory-owned execution gate](managed-fixture-execution-2026-12-03.md)
+now runs one generated synthetic package with verified native binaries and
+independent locks. It deliberately does not extend this preview to execute
+anything in an initialized managed-store or user workspace.
