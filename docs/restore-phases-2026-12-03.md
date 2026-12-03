@@ -83,7 +83,7 @@ This is process interruption, not independent restart or power loss.
    edits. Evaluate buffered/batched I/O and compression levels independently.
    No less verification or weaker durability merely to win a benchmark.
 
-## Matched stock Tokio comparison harness (prepared; pending run)
+## Matched stock Tokio comparison harness
 
 The Tokio lifecycle harness now accepts `--matched-repeats 2` together with
 `--demonstrate-idle`, restoration from one verified archive. A single
@@ -115,6 +115,5 @@ logical/allocated peaks. Reservations estimate all retained copies with margin,
 not a hard filesystem quota. Footprint-reporting walks grow with retained copies;
 the timing phases and ABBA order help distinguish this effect from sync time,
 but a single machine run is still conditional on load and filesystem caches.
-The default unpaired lifecycle is unmodified. Only the small unit fixture has
-been verified so far; the real stock workload is queued for the shared
-compiler slot.
+The default unpaired lifecycle is unmodified. The native stock workload has
+now completed; see [matched results](stock-tokio-matched-restore-2026-12-03.md).
