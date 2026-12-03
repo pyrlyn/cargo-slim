@@ -39,6 +39,13 @@ package/build overrides or explicit rustc flags may take precedence.
 No automatic changes to `incremental`, optimization, features, or global
 Cargo settings are made. For other Cargo commands use `inherit`.
 
+### Managed-store interface preview
+
+Experimental `scripts/managed_store.py` exposes explicit init/status/plan for
+new empty private roots only; both park and restore are blocked dry-runs.
+It does not enroll real workspaces, invoke Cargo or delete/modify user caches.
+See the [preview and safety contract](docs/managed-store-preview.md).
+
 ### Read-only incremental storage probe
 
 After an ordinary build is fully finished and no process is writing the

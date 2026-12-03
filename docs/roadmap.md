@@ -274,3 +274,9 @@ allow verified rollback/finalization after two real process exit points.
 This is not enrollment of user targets, a public restart CLI, or proof
 against bypass/concurrent noncooperative writes or power loss. Keep all
 production adoption gates explicit.
+
+[Managed-store interface preview](managed-store-preview.md) now supports
+explicit new-empty-root initialization, persistent external capability,
+and independent read-only status/blocked plans. Production mutation,
+workspace enrollment and Cargo integration remain disabled pending the
+listed adoption gates.
