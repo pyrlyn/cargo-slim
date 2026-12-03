@@ -242,3 +242,11 @@ Primary references: [Cargo profiles](https://doc.rust-lang.org/cargo/reference/p
 [build cache](https://doc.rust-lang.org/cargo/reference/build-cache.html),
 [Cargo build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) and
 [rustc codegen options](https://doc.rust-lang.org/rustc/codegen-options/index.html).
+
+### Restore latency and production adoption checkpoint
+
+See [restore phase profile and adoption gates](restore-phases-2026-12-03.md).
+Parking below 200 MB is not an active target-size or faster-build claim.
+Measure the complete restore-to-build path, keep the default verification,
+and require a verified ownership/concurrency/recovery protocol before any
+production adoption.

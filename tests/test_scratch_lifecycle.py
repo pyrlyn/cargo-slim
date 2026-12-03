@@ -252,6 +252,51 @@ class ScratchLifecycleTests(unittest.TestCase):
             self.assertEqual(marker.read_bytes(), b"untouched")
             self.assertTrue(owner.donor.is_dir())
 
+    def test_opt_in_inventory_reuse_still_rejects_changed_stage(self):
+        with life.ScratchLifecycle.owned() as owner:
+            expected = populate(owner)
+            owner.park(release_donor=True)
+            def changed(step):
+                if step == "after_restore_verified":
+                    (owner.root / "restore-stage/target/debug/work-alias.o").write_bytes(b"changed")
+            with self.assertRaisesRegex(RuntimeError, "staged tree changed"):
+                owner.restore(failpoint=changed, reuse_verified_inventory=True)
+            self.assertFalse(owner.active.exists())
+            self.assertEqual(owner.recover(), "LIVE_ROLLED_BACK")
+            self.assert_exact_live(owner, expected)
+
+    def test_opt_in_inventory_reuse_exact_restore(self):
+        with life.ScratchLifecycle.owned() as owner:
+            expected = populate(owner)
+            owner.park(release_donor=True)
+            report = owner.restore(reuse_verified_inventory=True)
+            self.assertTrue(report["reuse_verified_inventory"])
+            self.assertGreater(report["restore_phases_s"]["sync"], 0)
+            self.assert_exact_live(owner, expected)
+
+    @unittest.skipUnless(hasattr(os, "fork"), "requires controlled POSIX fork")
+    def test_actual_child_exit_after_publish_rename(self):
+        # The parent retains the original cooperative lock and ownership
+        # capability; this intentionally does not implement restart adoption.
+        with life.ScratchLifecycle.owned() as owner:
+            expected = populate(owner)
+            owner.park(release_donor=True)
+            pid = os.fork()
+            if pid == 0:
+                try:
+                    def crash(step):
+                        if step == "after_publish_rename":
+                            os._exit(77)
+                    owner.restore(failpoint=crash, reuse_verified_inventory=True)
+                except BaseException:
+                    os._exit(99)
+                os._exit(98)
+            _, status = os.waitpid(pid, 0)
+            self.assertEqual(os.waitstatus_to_exitcode(status), 77)
+            self.assertEqual(owner.journal()["state"], "PUBLISHING")
+            self.assertEqual(owner.recover(), "LIVE_RESTORED")
+            self.assert_exact_live(owner, expected)
+
     def test_modified_owner_marker_refuses_operation(self):
         with life.ScratchLifecycle.owned() as owner:
             populate(owner)

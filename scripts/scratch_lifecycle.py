@@ -54,10 +54,12 @@ def sync_file(path: Path) -> None:
         os.fsync(file.fileno())
 
 
-def sync_artifact_tree(base: Path) -> None:
-    # Reuse the strict archive inventory; fsync each distinct regular file
-    # and then child directories bottom-up before atomic publication.
-    entries = archive.inventory(base)
+def sync_artifact_tree(base: Path, verified_entries: list[dict] | None = None) -> None:
+    # An immediately preceding stage_restore already hashes and inventories
+    # every entry. Reuse that verified list only inside the private owned stage;
+    # publish still rechecks the complete inventory before and after rename.
+    # Every unique file and directory is still fsynced.
+    entries = archive.inventory(base) if verified_entries is None else verified_entries
     for entry in entries:
         if entry["kind"] == "file":
             sync_file(base / archive.safe_path(entry["path"]))
@@ -361,20 +363,31 @@ class ScratchLifecycle:
             raise RuntimeError("published tree differs from trusted manifest")
         self.write_journal("LIVE_RESTORED")
 
-    def restore(self, failpoint=None) -> dict:
+    def restore(self, failpoint=None, *, reuse_verified_inventory: bool = False) -> dict:
         self.require_quiescent({"PARKED", "PARKED_WITH_DONOR"})
+        start_total = time.perf_counter()
         expected = self.verify_archive_identity()
+        identity_s = time.perf_counter() - start_total
         stage = self.root / "restore-stage"
         self.write_journal("RESTORING")
         start = time.perf_counter()
         archive.stage_restore(self.archive_path, stage, expected)
-        sync_artifact_tree(stage)
+        stage_s = time.perf_counter() - start
+        sync_start = time.perf_counter()
+        sync_artifact_tree(stage, expected if reuse_verified_inventory else None)
+        sync_s = time.perf_counter() - sync_start
         self.inject(failpoint, "after_restore_stage")
         self.write_journal("STAGED_VERIFIED")
         staged = self.footprint()
         self.inject(failpoint, "after_restore_verified")
+        publish_start = time.perf_counter()
         self.publish(stage, expected, failpoint)
+        publish_s = time.perf_counter() - publish_start
         return {"restore_verify_sync_publish_s": time.perf_counter() - start,
+                "restore_total_before_final_snapshot_s": time.perf_counter() - start_total,
+                "restore_phases_s": {"archive_identity": identity_s, "stage_restore_and_verify": stage_s,
+                                     "sync": sync_s, "publish": publish_s},
+                "reuse_verified_inventory": reuse_verified_inventory,
                 "staged": staged, "published": self.footprint()}
 
     def recover(self) -> str:
