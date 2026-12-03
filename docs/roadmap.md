@@ -250,3 +250,12 @@ Parking below 200 MB is not an active target-size or faster-build claim.
 Measure the complete restore-to-build path, keep the default verification,
 and require a verified ownership/concurrency/recovery protocol before any
 production adoption.
+
+### Explicit full-debug profile tradeoffs
+
+[Native stock microfixture profile sweep](stock-profile-sweep-2026-12-03.md):
+split debug and codegen unit variants did not materially reduce active
+artifact size; prefer-dynamic shifts storage into an external runtime
+dependency and failed unassisted direct launch. Preserve defaults; consider
+larger matched tests only with runtime dependency/debugger parity and
+real-workload evidence.
