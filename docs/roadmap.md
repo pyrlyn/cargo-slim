@@ -265,3 +265,12 @@ found only 1.34% local active space saving (0.99% including one measured externa
 stock libstd), unchanged incremental payload, direct runtime failure without
 loader configuration, and no reliable speed evidence. Do not prioritize this
 flag or change defaults in the active 200 MB effort.
+
+### Independent restart checkpoint
+
+[Independent-process recovery tests](scratch-restart-2026-12-03.md):
+an internal factory-owned capability and fresh exclusive lock acquisition
+allow verified rollback/finalization after two real process exit points.
+This is not enrollment of user targets, a public restart CLI, or proof
+against bypass/concurrent noncooperative writes or power loss. Keep all
+production adoption gates explicit.
