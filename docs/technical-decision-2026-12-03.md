@@ -101,8 +101,11 @@ A [combined factory-only lifecycle](managed-fixture-lifecycle-2026-12-03.md)
 now verifies native Cargo exclusion while running, separate archive and
 restore controllers, clean-to-published manifest identity, actual process
 exit after publish and independently verified recovery, warm/edit/revert
-and work-product reuse. This is one tiny generated fixture; actual Cargo
-descendant lock survival after controller death remains unproven.
+and work-product reuse. A [follow-up controlled Cargo/build.rs experiment](managed-cargo-orphan-2026-12-03.md)
+now observes inherited lock survival after controller exit and exact
+build-script FD identity on this native path, followed by independently
+verified completion. This is not general production descendant quiescence
+or arbitrary project authorization.
 
 
 [Independent process recovery](scratch-restart-2026-12-03.md) verifies

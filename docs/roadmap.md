@@ -301,3 +301,9 @@ normal and interrupted independent-controller clean/park/restore/warm/
 edit/revert/test with exact full manifest, live Cargo lock observation,
 actual work-product reuse and identical selected debug maps. Production
 execution/enrollment/release remain blocked on the remaining gates.
+
+[Controlled actual Cargo/build-script controller exit](managed-cargo-orphan-2026-12-03.md):
+watcher closes its own FD, actual Cargo and generated build.rs remain live
+after the controller exits, independent lock refused and script observes
+the exact inherited descriptor. Verified normal child completion and
+fixture-only recovery; not general production quiescence.
