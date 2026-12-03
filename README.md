@@ -77,6 +77,23 @@ union) on Cargo versions supporting the setting.
 See the [first stock microfixture baseline](docs/stock-microfixture-2026-12-03.md).
 The fixture is not a representative application or a peak-disk measurement.
 
+### Bounded stock Tokio baseline
+
+With a local checkout containing the pinned Tokio revision and an already
+populated Cargo registry (copied into scratch, never modified):
+
+```sh
+nice -n 15 python3 scripts/bench_tokio_stock.py \
+  --source-repo /path/to/tokio-checkout --registry "$HOME/.cargo/registry" \
+  --toolchain 1.100.0 --jobs 1
+```
+
+The offline/locked test subset retains full debug and incremental compilation,
+counts separate build-dir and target-dir, checks selected test executables
+after each phase, and bounds its own scratch footprint. See the
+[first stock Tokio subset baseline](docs/stock-tokio-subset-2026-12-03.md).
+It is not a full Tokio run or a demonstrated 200 MB solution.
+
 ### Scratch-only full session archive experiment
 
 ```sh

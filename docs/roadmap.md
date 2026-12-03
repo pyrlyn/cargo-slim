@@ -41,6 +41,10 @@ state and peak bytes.
 
 - [x] First [stock-Cargo microfixture harness and baseline](stock-microfixture-2026-12-03.md): three rotated repeats across all debug modes and clean/warm/edit/revert, checksum verification, freshness counts, hardlink-aware snapshots. Actual stock incremental graph/query payloads verified losslessly; larger workloads, CPU/RSS and peak-disk measurements remain below.
 
+- [x] First bounded [stock Tokio synchronization test subset](stock-tokio-subset-2026-12-03.md):
+  exact source/lock, native stable compiler, full debug and incremental enabled,
+  genuine 149 passing tests per phase, split artifact roots and sampled peak
+  storage. Full Tokio and repeated statistical sweeps remain open.
 - [ ] Pin project revision, Cargo.lock, toolchain, target triple, profile,
   resolved features, linker, Rust flags, hardware, environment and job count.
   Use ordinary stock stable Cargo and compare the already-installed pinned
