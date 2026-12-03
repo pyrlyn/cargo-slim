@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -44,6 +45,17 @@ class TokioStockBenchTests(unittest.TestCase):
             (root / "src" / "linked").symlink_to(root / "cache", target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "symlinks"):
                 tokio.assert_regular_registry(root)
+
+    def test_checkpoint_is_durable_jsonl(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "progress.jsonl"
+            with path.open("x", encoding="utf-8") as stream:
+                tokio.write_checkpoint(stream, "archive_experiment", {"archive_bytes": 42})
+                # Verify while the stream is still open, before any later failure.
+                self.assertEqual(json.loads(path.read_text()),
+                                 {"event": "archive_experiment", "data": {"archive_bytes": 42}})
+            with self.assertRaises(FileExistsError):
+                path.open("x")
 
     def test_peak_sample_keeps_each_high_water_mark(self):
         peaks = {}

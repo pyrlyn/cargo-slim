@@ -94,6 +94,14 @@ after each phase, and bounds its own scratch footprint. See the
 [first stock Tokio subset baseline](docs/stock-tokio-subset-2026-12-03.md).
 It is not a full Tokio run or a demonstrated 200 MB solution.
 
+The optional `--archive-restore` experiment compares actual verified whole
+artifact archives and same-path restoration in the same isolated fixture.
+Use a new `--checkpoint /path/to/progress.jsonl` to retain validated phases
+if a later build fails. ZIP zstd is selected only when supported by the
+already installed Python, otherwise deflate is used. See the
+[full stock archive experiment](docs/stock-tokio-archive-2026-12-03.md);
+archive-only bytes do not establish a reduced active target.
+
 ### Scratch-only full session archive experiment
 
 ```sh

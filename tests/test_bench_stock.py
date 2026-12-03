@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -46,6 +47,26 @@ class BenchStockTest(unittest.TestCase):
             union = bench.artifact_snapshot([target, build])
             self.assertEqual(union["logical_bytes"], 8)
             self.assertEqual(union["unique_regular_files"], 2)
+
+    def test_active_snapshot_tolerates_disappearing_file_but_strict_does_not(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "steady").write_bytes(b"abc")
+            vanished = root / "vanished.o"
+            vanished.write_bytes(b"gone")
+            original = Path.lstat
+
+            def racing_lstat(path, *args, **kwargs):
+                if path == vanished:
+                    raise FileNotFoundError("compiler removed work product")
+                return original(path, *args, **kwargs)
+
+            with patch.object(Path, "lstat", racing_lstat):
+                with self.assertRaises(FileNotFoundError):
+                    bench.artifact_snapshot([root])
+                sampled = bench.artifact_snapshot([root], allow_disappearing=True)
+            self.assertEqual(sampled["logical_bytes"], 3)
+            self.assertEqual(sampled["vanished_paths_observed"], 1)
 
     def test_mode_order_and_artifact_filter(self):
         self.assertEqual(bench.rotate_modes(0), bench.MODES)

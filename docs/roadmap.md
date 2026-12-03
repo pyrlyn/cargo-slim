@@ -122,6 +122,11 @@ only the selected profile's debug field, not the options above.
   size and SHA-256. Count each inode once and refuse an input that changes
   while probing. This is a compression feasibility measurement, not a
   production cache or a claim that live storage is compressed.
+- [ ] Validate the [full pinned stock Tokio subset archive/restore](stock-tokio-archive-2026-12-03.md)
+  with actual container bytes, alias-aware incremental attribution,
+  materialized peak and same-path edit/revert work-product continuity.
+  The initial attempt reached verified restoration and warm tests but was
+  interrupted by a corrected active size-monitor race; exact final report pending.
 - [ ] Repeat on stock-toolchain builds, compare whole-file gzip and xz and
   optionally existing zstd/lz4 tools (do not introduce a new dependency
   without approval). Study section-relative and content-defined chunking,

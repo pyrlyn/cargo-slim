@@ -1,4 +1,5 @@
 import os
+from contextlib import ExitStack
 from pathlib import Path
 import sys
 import tempfile
@@ -48,6 +49,69 @@ class SessionArchiveTest(unittest.TestCase):
             self.assertEqual(restored.stat().st_mtime_ns, 1780000000123456789)
             self.assertEqual(restored.stat().st_mode & 0o777, 0o750)
             self.assertEqual(session.inventory(base), before)
+
+    def test_archive_payload_attribution_follows_incremental_hardlink_alias(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            finalized, _ = self.fixture(base)
+            earlier = base / "build" / "debug" / "build"
+            earlier.mkdir()
+            os.link(finalized / "product.o", earlier / "earlier.o")
+            archive = base / "snapshot.zip"
+            manifest = session.pack(base, archive)
+            session.verify_payloads(archive, manifest)
+            stats = session.archive_sizes(archive, manifest)
+            bin_bytes = sum(len(name.encode()) for name in session.CACHE_FILES)
+            # The canonical product lies outside incremental/ but is reachable
+            # by an alias inside it, so its unique payload must be attributed.
+            self.assertEqual(stats["incremental_logical_bytes"], bin_bytes + len(b"work product"))
+            self.assertEqual(stats["incremental_bin_logical_bytes"], bin_bytes)
+            self.assertGreater(stats["incremental_packed_member_bytes"], 0)
+            self.assertEqual(stats["archive_bytes"], archive.stat().st_size)
+            self.assertEqual(stats["archive_bytes"],
+                             stats["all_packed_member_bytes"] + stats["manifest_and_container_bytes"])
+
+    @unittest.skipUnless(hasattr(zipfile, "ZIP_ZSTANDARD"), "requires Python ZIP zstd")
+    def test_optional_zstd_archive_roundtrip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            self.fixture(base)
+            archive = base / "zstd.zip"
+            manifest = session.pack(base, archive, compression=zipfile.ZIP_ZSTANDARD, level=3)
+            session.verify_payloads(archive, manifest)
+            stage = base / "stage"
+            session.stage_restore(archive, stage, manifest)
+            self.assertEqual(session.inventory(stage), manifest)
+
+    def test_shared_work_product_across_finalized_sessions_is_counted_once(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            final, _ = self.fixture(base)
+            second = final.with_name("s-abc-xyz-ghi")
+            second.mkdir()
+            second.with_name("s-abc-xyz.lock").write_bytes(b"")
+            for name in sorted(session.CACHE_FILES):
+                (second / name).write_bytes(name.encode())
+            os.link(final / "product.o", second / "product.o")
+            root = base / "build/debug/incremental"
+            self.assertEqual(len(session.product_paths(root)), 1)
+
+    def test_work_product_carried_to_new_session_is_distinguished(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            final, _ = self.fixture(base)
+            root = base / "build/debug/incremental"
+            with ExitStack() as stack:
+                prior = session.product_witnesses(root, stack)
+                second = final.with_name("s-abc-xyz-ghi")
+                second.mkdir()
+                second.with_name("s-abc-xyz.lock").write_bytes(b"")
+                for name in sorted(session.CACHE_FILES):
+                    (second / name).write_bytes(name.encode())
+                os.link(final / "product.o", second / "product.o")
+                result = session.continuity(prior, root)
+            self.assertEqual(result["retained_inode_and_content"], 1)
+            self.assertEqual(result["retained_into_different_session"], 1)
 
     def test_refuses_unfinalized_or_missing_lock(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -111,6 +175,8 @@ class SessionArchiveTest(unittest.TestCase):
                     if name.endswith("product.o"):
                         content = bytes([content[0] ^ 1]) + content[1:]
                     write.writestr(name, content)
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                session.verify_payloads(corrupted, manifest)
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 session.stage_restore(corrupted, base / "stage", manifest)
             self.assertEqual(session.inventory(base), manifest)

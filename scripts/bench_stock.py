@@ -80,15 +80,25 @@ def create_workspace(root: Path, functions: int) -> Path:
     return source
 
 
-def artifact_snapshot(roots: list[Path]) -> dict:
+def artifact_snapshot(roots: list[Path], *, allow_disappearing: bool = False) -> dict:
     seen: set[tuple[int, int]] = set()
     logical = 0
     allocated: int | None = 0
+    vanished = 0
     for root in roots:
         for directory, dirs, names in os.walk(root, followlinks=False):
             dirs[:] = [name for name in dirs if not (Path(directory) / name).is_symlink()]
             for name in names:
-                info = (Path(directory) / name).lstat()
+                try:
+                    info = (Path(directory) / name).lstat()
+                except FileNotFoundError:
+                    if not allow_disappearing:
+                        raise
+                    # A compiler can unlink/rename an entry during a sampled
+                    # walk. It is gone at lstat time; count the observation,
+                    # but keep strict quiescent snapshots strict.
+                    vanished += 1
+                    continue
                 if not stat.S_ISREG(info.st_mode):
                     continue
                 identity = (info.st_dev, info.st_ino)
@@ -98,9 +108,12 @@ def artifact_snapshot(roots: list[Path]) -> dict:
                 logical += info.st_size
                 if allocated is not None:
                     allocated = allocated + info.st_blocks * 512 if hasattr(info, "st_blocks") else None
-    return {
+    result = {
         "logical_bytes": logical, "allocated_bytes": allocated, "unique_regular_files": len(seen),
     }
+    if allow_disappearing:
+        result["vanished_paths_observed"] = vanished
+    return result
 
 
 def target_snapshot(root: Path) -> dict:

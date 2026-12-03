@@ -114,11 +114,11 @@ def manifest_bytes(entries: list[dict]) -> bytes:
     return json.dumps({"version": 1, "entries": entries}, sort_keys=True, separators=(",", ":")).encode()
 
 
-def pack(base: Path, archive: Path) -> list[dict]:
+def pack(base: Path, archive: Path, *, compression: int = zipfile.ZIP_DEFLATED, level: int = 5) -> list[dict]:
     """Capture own fixture's closed roots. Return trusted in-memory manifest."""
     finalized_sessions(base / "build/debug/incremental")
     before = inventory(base)
-    with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as output:
+    with zipfile.ZipFile(archive, "x", compression=compression, compresslevel=level) as output:
         output.writestr("manifest.json", manifest_bytes(before))
         for entry in before:
             if entry["kind"] == "file":
@@ -130,15 +130,74 @@ def pack(base: Path, archive: Path) -> list[dict]:
     return before
 
 
-def stage_restore(archive: Path, fresh: Path, expected: list[dict]) -> None:
-    """Internal scratch experiment only. Reject unknown/changed archive entries."""
+def validate_members(source: zipfile.ZipFile, expected: list[dict]) -> None:
     exact_manifest = manifest_bytes(expected)
     names = {"manifest.json"} | {"payload/" + entry["path"] for entry in expected if entry["kind"] == "file"}
+    if set(source.namelist()) != names or len(source.namelist()) != len(names):
+        raise ValueError("archive member set differs from expected manifest")
+    if source.getinfo("manifest.json").file_size != len(exact_manifest) or source.read("manifest.json") != exact_manifest:
+        raise ValueError("archive manifest mismatch")
+
+
+def verify_payloads(archive: Path, expected: list[dict]) -> None:
+    """Read and hash every complete file stream without another materialized tree."""
     with zipfile.ZipFile(archive) as source:
-        if set(source.namelist()) != names or len(source.namelist()) != len(names):
-            raise ValueError("archive member set differs from expected manifest")
-        if source.getinfo("manifest.json").file_size != len(exact_manifest) or source.read("manifest.json") != exact_manifest:
-            raise ValueError("archive manifest mismatch")
+        validate_members(source, expected)
+        for entry in expected:
+            if entry["kind"] != "file":
+                continue
+            member = "payload/" + safe_path(entry["path"]).as_posix()
+            if source.getinfo(member).file_size != entry["bytes"]:
+                raise ValueError(f"archive length mismatch: {entry['path']}")
+            seen = 0
+            hash_ = hashlib.sha256()
+            with source.open(member) as raw:
+                while block := raw.read(BLOCK):
+                    seen += len(block)
+                    if seen > entry["bytes"]:
+                        raise ValueError("archive member grew beyond expected length")
+                    hash_.update(block)
+            if seen != entry["bytes"] or hash_.hexdigest() != entry["sha256"]:
+                raise ValueError(f"archive hash mismatch: {entry['path']}")
+
+
+def archive_sizes(archive: Path, expected: list[dict]) -> dict:
+    """Attribute payload by every alias reachable from the incremental subtree."""
+    prefix = "build/debug/incremental/"
+    inc_paths = set()
+    bin_paths = set()
+    for entry in expected:
+        if not entry["path"].startswith(prefix) or entry["kind"] == "dir":
+            continue
+        canonical = entry["target"] if entry["kind"] == "hardlink" else entry["path"]
+        inc_paths.add(canonical)
+        if PurePosixPath(entry["path"]).name in CACHE_FILES:
+            bin_paths.add(canonical)
+    total = Counter()
+    with zipfile.ZipFile(archive) as source:
+        validate_members(source, expected)
+        for entry in expected:
+            if entry["kind"] != "file":
+                continue
+            packed = source.getinfo("payload/" + entry["path"]).compress_size
+            total["all_logical_bytes"] += entry["bytes"]
+            total["all_packed_member_bytes"] += packed
+            if entry["path"] in inc_paths:
+                total["incremental_logical_bytes"] += entry["bytes"]
+                total["incremental_packed_member_bytes"] += packed
+            if entry["path"] in bin_paths:
+                total["incremental_bin_logical_bytes"] += entry["bytes"]
+                total["incremental_bin_packed_member_bytes"] += packed
+    info = archive.stat()
+    return {**dict(total), "archive_bytes": info.st_size,
+            "archive_allocated_bytes": info.st_blocks * 512 if hasattr(info, "st_blocks") else None,
+            "manifest_and_container_bytes": info.st_size - total["all_packed_member_bytes"]}
+
+
+def stage_restore(archive: Path, fresh: Path, expected: list[dict]) -> None:
+    """Internal scratch experiment only. Reject unknown/changed archive entries."""
+    with zipfile.ZipFile(archive) as source:
+        validate_members(source, expected)
         # Never use extract/extractall. Every destination path is checked, new
         # and rooted under the experiment's fresh directory.
         fresh.mkdir(exist_ok=False)
@@ -203,7 +262,7 @@ def expected_checksum(functions: int, offset: int) -> int:
     return value
 
 
-def product_paths(root: Path) -> dict[tuple[str, str], Path]:
+def product_paths(root: Path) -> dict[tuple[str, str, int, int], Path]:
     products = {}
     for session in finalized_sessions(root)["sessions"]:
         directory = root / session
@@ -212,9 +271,10 @@ def product_paths(root: Path) -> dict[tuple[str, str], Path]:
                 continue
             if not stat.S_ISREG(path.lstat().st_mode):
                 raise ValueError("special work product")
-            key = (directory.parent.name, path.name)
-            if key in products:
-                raise ValueError("ambiguous work product across finalized sessions")
+            info = path.stat()
+            # Multiple finalized sessions can share one object inode. Count
+            # the unique crate/name/inode rather than failing or double counting.
+            key = (directory.parent.name, path.name, info.st_dev, info.st_ino)
             products[key] = path
     return products
 
@@ -225,19 +285,25 @@ def product_witnesses(root: Path, stack: ExitStack) -> dict:
     for key, path in product_paths(root).items():
         file = stack.enter_context(path.open("rb"))
         info = os.fstat(file.fileno())
-        witnesses[key] = (info.st_dev, info.st_ino, hashlib.file_digest(file, "sha256").hexdigest())
+        witnesses[key] = (info.st_dev, info.st_ino, hashlib.file_digest(file, "sha256").hexdigest(), path.parent.name)
     return witnesses
 
 
 def continuity(previous: dict, root: Path) -> dict:
     current = product_paths(root)
     retained = []
+    retained_new_session = []
     for key, path in current.items():
         st = path.stat()
-        if key in previous and (st.st_dev, st.st_ino, digest(path)) == previous[key]:
+        if key in previous and (st.st_dev, st.st_ino, digest(path)) == previous[key][:3]:
             retained.append(key)
+            if path.parent.name != previous[key][3]:
+                retained_new_session.append(key)
     return {"before": len(previous), "after": len(current), "retained_inode_and_content": len(retained),
-            "retained_by_crate": dict(Counter(key[0].split("-", 1)[0] for key in retained))}
+            "retained_by_crate": dict(Counter(key[0].split("-", 1)[0] for key in retained)),
+            "retained_into_different_session": len(retained_new_session),
+            "retained_into_different_session_by_crate": dict(
+                Counter(key[0].split("-", 1)[0] for key in retained_new_session))}
 
 
 def sample(base: Path, cargo: Path, rustc: Path, functions: int, restored: bool) -> dict:
