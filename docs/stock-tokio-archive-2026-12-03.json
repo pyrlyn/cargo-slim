@@ -1,0 +1,429 @@
+{
+  "scope": "stock stable Rust/Cargo; bounded Tokio full-feature synchronization integration-test subset, not all Tokio tests",
+  "platform": {
+    "system": "Darwin",
+    "release": "27.0.0",
+    "machine": "arm64",
+    "logical_cpus": 16
+  },
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "configuration": {
+    "revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2",
+    "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
+    "test_targets": [
+      "sync_mutex",
+      "sync_semaphore",
+      "sync_mpsc"
+    ],
+    "features": [
+      "full"
+    ],
+    "jobs": 1,
+    "debug": 2,
+    "incremental": true,
+    "offline": true,
+    "locked": true,
+    "stock_codegen_defaults": true,
+    "separate_build_dir": true,
+    "archive_restore": true,
+    "edit_file": "tokio/src/sync/batch_semaphore.rs",
+    "source_sha256": "9ea94955455b645b1e7edeb74e71e84f6b74dfe37e249896b7fa9279ec02ee3e",
+    "edited_source_sha256": "f1e88ec6ea9d7c525236fa6534a77c5c35fa6806f7a83ed2ccd7b54473d03ab4",
+    "max_scratch_bytes": 4000000000,
+    "peak_polling_interval_s": 2,
+    "start_load": [
+      7.09619140625,
+      11.22607421875,
+      12.15771484375
+    ],
+    "end_load": [
+      13.720703125,
+      12.30810546875,
+      12.478515625
+    ]
+  },
+  "registry_input_snapshot": {
+    "logical_bytes": 165196256,
+    "allocated_bytes": 189022208,
+    "unique_regular_files": 9285
+  },
+  "phases": [
+    {
+      "phase": "clean",
+      "wall_s": 33.87446875000023,
+      "units_compiled": 84,
+      "units_fresh": 0,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 433447806,
+        "allocated_bytes": 438509568,
+        "unique_regular_files": 1526
+      },
+      "artifact_union": {
+        "logical_bytes": 433447983,
+        "allocated_bytes": 438513664,
+        "unique_regular_files": 1529
+      },
+      "incremental_tree": {
+        "logical_bytes": 162015317,
+        "allocated_bytes": 164532224,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158023,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8645345420227386
+    },
+    {
+      "phase": "warm",
+      "wall_s": 0.6437596670002677,
+      "units_compiled": 0,
+      "units_fresh": 84,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 433447806,
+        "allocated_bytes": 437448704,
+        "unique_regular_files": 1526
+      },
+      "artifact_union": {
+        "logical_bytes": 433447983,
+        "allocated_bytes": 437452800,
+        "unique_regular_files": 1529
+      },
+      "incremental_tree": {
+        "logical_bytes": 162015317,
+        "allocated_bytes": 163471360,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158023,
+        "files": 21
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.5128427489544265
+    },
+    {
+      "phase": "edit",
+      "wall_s": 5.139263791003032,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 431692496,
+        "allocated_bytes": 436146176,
+        "unique_regular_files": 1527
+      },
+      "artifact_union": {
+        "logical_bytes": 431692673,
+        "allocated_bytes": 436150272,
+        "unique_regular_files": 1530
+      },
+      "incremental_tree": {
+        "logical_bytes": 160196047,
+        "allocated_bytes": 162103296,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102338745,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "work_product_continuity": {
+        "before": 686,
+        "after": 686,
+        "retained_inode_and_content": 682,
+        "retained_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_macros": 82,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        },
+        "retained_into_different_session": 600,
+        "retained_into_different_session_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        }
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8265222500194795
+    },
+    {
+      "phase": "revert",
+      "wall_s": 2.459979416016722,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 431764662,
+        "allocated_bytes": 435765248,
+        "unique_regular_files": 1528
+      },
+      "artifact_union": {
+        "logical_bytes": 431764839,
+        "allocated_bytes": 435769344,
+        "unique_regular_files": 1531
+      },
+      "incremental_tree": {
+        "logical_bytes": 160204261,
+        "allocated_bytes": 161656832,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102346967,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "work_product_continuity": {
+        "before": 686,
+        "after": 686,
+        "retained_inode_and_content": 682,
+        "retained_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_macros": 82,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        },
+        "retained_into_different_session": 600,
+        "retained_into_different_session_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        }
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8634796249971259
+    }
+  ],
+  "archive_experiment": {
+    "status": "verified_same_path_scratch_restore",
+    "codecs": [
+      {
+        "codec": "deflate-5",
+        "pack_verify_source_s": 21.374807000014698,
+        "decode_verify_payloads_s": 0.6545621659897733,
+        "all_logical_bytes": 433447983,
+        "all_packed_member_bytes": 142211413,
+        "incremental_logical_bytes": 162015317,
+        "incremental_packed_member_bytes": 62940120,
+        "incremental_bin_logical_bytes": 104158023,
+        "incremental_bin_packed_member_bytes": 46390534,
+        "archive_bytes": 142766544,
+        "archive_allocated_bytes": 151478272,
+        "manifest_and_container_bytes": 555131
+      },
+      {
+        "codec": "zstd-3",
+        "pack_verify_source_s": 2.8212967500148807,
+        "decode_verify_payloads_s": 0.5417855840059929,
+        "all_logical_bytes": 433447983,
+        "all_packed_member_bytes": 135816067,
+        "incremental_logical_bytes": 162015317,
+        "incremental_packed_member_bytes": 61347630,
+        "incremental_bin_logical_bytes": 104158023,
+        "incremental_bin_packed_member_bytes": 44854150,
+        "archive_bytes": 136352193,
+        "archive_allocated_bytes": 144867328,
+        "manifest_and_container_bytes": 536126
+      }
+    ],
+    "zstd_available": true,
+    "selected": "zstd-3",
+    "restore_verify_s": 3.4071478330006357,
+    "manifest_entries": {
+      "dir": 381,
+      "file": 1529,
+      "hardlink": 604
+    },
+    "finalized_session_count": 7,
+    "sibling_lock_count": 7,
+    "names_modes_mtime_hashes_hardlinks_verified": true,
+    "debug_map": {
+      "before": {
+        "sha256": "9fe0dbc1678b47cb2ef94c0d5057802c5a5f3a8a0e4413fa4f830f45003bf6c9",
+        "lines": 6725,
+        "object_filename_entries": 308
+      },
+      "after": {
+        "sha256": "9fe0dbc1678b47cb2ef94c0d5057802c5a5f3a8a0e4413fa4f830f45003bf6c9",
+        "lines": 6725,
+        "object_filename_entries": 308
+      },
+      "identical": true
+    },
+    "materialized_tree": {
+      "logical_bytes": 433447983,
+      "allocated_bytes": 437452800,
+      "unique_regular_files": 1529
+    },
+    "retained_donor_tree": {
+      "logical_bytes": 433447983,
+      "allocated_bytes": 437452800,
+      "unique_regular_files": 1529
+    },
+    "selected_archive_plus_live_logical": 569800176,
+    "selected_archive_plus_live_allocated": 582320128,
+    "all_archives_plus_live_and_donor_logical": 1146014703,
+    "all_archives_plus_live_and_donor_allocated": 1171251200,
+    "whole_scratch_after_restore": {
+      "logical_bytes": 1322367518,
+      "allocated_bytes": 1356333056,
+      "unique_regular_files": 13254
+    }
+  },
+  "observed_peaks": {
+    "artifacts": {
+      "logical_bytes": 433447983,
+      "allocated_bytes": 438513664,
+      "vanished_paths_observed_during_sampling": 0
+    },
+    "scratch": {
+      "logical_bytes": 1349108130,
+      "allocated_bytes": 1383546880,
+      "vanished_paths_observed_during_sampling": 0
+    }
+  }
+}
