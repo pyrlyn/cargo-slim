@@ -56,6 +56,20 @@ files and any live uncompressed materialization, so it cannot prove a reduced
 working directory. It leaves the source untouched and discards its temporary
 compressed streams. No external Python package is needed.
 
+### Isolated stock benchmark
+
+```sh
+python3 scripts/bench_stock.py --toolchain 1.100.0 --repeats 3 --functions 64
+```
+
+This bounded dependency-free workspace benchmark compares all four debug
+modes across clean, warm, edit and exact revert with incremental compilation
+enabled, verifies every executable checksum, checks Cargo freshness, and
+counts target bytes without modifying any existing source or cache.
+It selects only an already installed toolchain and runs one offline Cargo job.
+See the [first stock microfixture baseline](docs/stock-microfixture-2026-12-03.md).
+The fixture is not a representative application or a peak-disk measurement.
+
 See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
 scenarios, opt-in optimization choices, and the cache integrity plan.
 

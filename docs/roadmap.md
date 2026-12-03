@@ -39,6 +39,8 @@ state and peak bytes.
 
 ## P0 — Reproducible benchmark harness and attribution
 
+- [x] First [stock-Cargo microfixture harness and baseline](stock-microfixture-2026-12-03.md): three rotated repeats across all debug modes and clean/warm/edit/revert, checksum verification, freshness counts, hardlink-aware snapshots. Actual stock incremental graph/query payloads verified losslessly; larger workloads, CPU/RSS and peak-disk measurements remain below.
+
 - [ ] Pin project revision, Cargo.lock, toolchain, target triple, profile,
   resolved features, linker, Rust flags, hardware, environment and job count.
   Use ordinary stock stable Cargo and compare the already-installed pinned

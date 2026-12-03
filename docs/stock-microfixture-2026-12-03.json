@@ -1,0 +1,1127 @@
+{
+  "scope": "dependency-free two-member stock Cargo workspace; not real-app or peak disk measurements",
+  "platform": {
+    "system": "Darwin",
+    "release": "27.0.0",
+    "machine": "arm64",
+    "logical_cpus": 16
+  },
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "configuration": {
+    "repeats": 3,
+    "functions": 64,
+    "jobs": 1,
+    "incremental": true,
+    "inherit_debug": 2,
+    "offline": true,
+    "locked": true,
+    "phases": [
+      "clean",
+      "warm",
+      "edit",
+      "revert"
+    ],
+    "mode_order": "rotated",
+    "start_load": [
+      6.90283203125,
+      11.9794921875,
+      13.70654296875
+    ],
+    "end_load": [
+      5.51416015625,
+      11.24169921875,
+      13.3896484375
+    ]
+  },
+  "medians": [
+    {
+      "mode": "inherit",
+      "phase": "clean",
+      "median_wall_s": 0.35210733299027197,
+      "min_wall_s": 0.3510585410112981,
+      "max_wall_s": 1.258780999982264,
+      "median_logical_bytes": 1679954,
+      "median_allocated_bytes": 1777664,
+      "median_incremental_bin_bytes": 494214,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "inherit",
+      "phase": "warm",
+      "median_wall_s": 0.08801091599161737,
+      "min_wall_s": 0.08335379199706949,
+      "max_wall_s": 0.09684104099869728,
+      "median_logical_bytes": 1679954,
+      "median_allocated_bytes": 1777664,
+      "median_incremental_bin_bytes": 494214,
+      "median_compiled_units": 0
+    },
+    {
+      "mode": "inherit",
+      "phase": "edit",
+      "median_wall_s": 0.24734800000442192,
+      "min_wall_s": 0.23956791698583402,
+      "max_wall_s": 0.2533008749887813,
+      "median_logical_bytes": 1729163,
+      "median_allocated_bytes": 1830912,
+      "median_incremental_bin_bytes": 507391,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "inherit",
+      "phase": "revert",
+      "median_wall_s": 0.28302887501195073,
+      "min_wall_s": 0.25932391700916924,
+      "max_wall_s": 0.30299329198896885,
+      "median_logical_bytes": 1765195,
+      "median_allocated_bytes": 1867776,
+      "median_incremental_bin_bytes": 507391,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "full",
+      "phase": "clean",
+      "median_wall_s": 0.33089216699590907,
+      "min_wall_s": 0.32146858298801817,
+      "max_wall_s": 0.3630183329805732,
+      "median_logical_bytes": 1679954,
+      "median_allocated_bytes": 1777664,
+      "median_incremental_bin_bytes": 494214,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "full",
+      "phase": "warm",
+      "median_wall_s": 0.08929516602074727,
+      "min_wall_s": 0.07609620899893343,
+      "max_wall_s": 0.09014304197626188,
+      "median_logical_bytes": 1679954,
+      "median_allocated_bytes": 1777664,
+      "median_incremental_bin_bytes": 494214,
+      "median_compiled_units": 0
+    },
+    {
+      "mode": "full",
+      "phase": "edit",
+      "median_wall_s": 0.2688165830040816,
+      "min_wall_s": 0.25077274997602217,
+      "max_wall_s": 0.27334812498884276,
+      "median_logical_bytes": 1729163,
+      "median_allocated_bytes": 1830912,
+      "median_incremental_bin_bytes": 507391,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "full",
+      "phase": "revert",
+      "median_wall_s": 0.2583747500029858,
+      "min_wall_s": 0.23693116698996164,
+      "max_wall_s": 0.2704423330142163,
+      "median_logical_bytes": 1765195,
+      "median_allocated_bytes": 1867776,
+      "median_incremental_bin_bytes": 507391,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "off",
+      "phase": "clean",
+      "median_wall_s": 0.37534029100788757,
+      "min_wall_s": 0.3691383340046741,
+      "max_wall_s": 0.37795724999159575,
+      "median_logical_bytes": 1518959,
+      "median_allocated_bytes": 1626112,
+      "median_incremental_bin_bytes": 485645,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "off",
+      "phase": "warm",
+      "median_wall_s": 0.08197200001450256,
+      "min_wall_s": 0.06859316598274745,
+      "max_wall_s": 0.11574312500306405,
+      "median_logical_bytes": 1518959,
+      "median_allocated_bytes": 1626112,
+      "median_incremental_bin_bytes": 485645,
+      "median_compiled_units": 0
+    },
+    {
+      "mode": "off",
+      "phase": "edit",
+      "median_wall_s": 0.24301812500925735,
+      "min_wall_s": 0.23997495899675414,
+      "max_wall_s": 0.2718181249802001,
+      "median_logical_bytes": 1532753,
+      "median_allocated_bytes": 1642496,
+      "median_incremental_bin_bytes": 499439,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "off",
+      "phase": "revert",
+      "median_wall_s": 0.25923945900285617,
+      "min_wall_s": 0.25855245799175464,
+      "max_wall_s": 0.2958540410036221,
+      "median_logical_bytes": 1532753,
+      "median_allocated_bytes": 1642496,
+      "median_incremental_bin_bytes": 499439,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "line-tables-only",
+      "phase": "clean",
+      "median_wall_s": 0.3550905000010971,
+      "min_wall_s": 0.33781887497752905,
+      "max_wall_s": 0.3594602500088513,
+      "median_logical_bytes": 1602451,
+      "median_allocated_bytes": 1695744,
+      "median_incremental_bin_bytes": 491485,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "line-tables-only",
+      "phase": "warm",
+      "median_wall_s": 0.09350329200970009,
+      "min_wall_s": 0.07120495900744572,
+      "max_wall_s": 0.09985637501813471,
+      "median_logical_bytes": 1602451,
+      "median_allocated_bytes": 1695744,
+      "median_incremental_bin_bytes": 491485,
+      "median_compiled_units": 0
+    },
+    {
+      "mode": "line-tables-only",
+      "phase": "edit",
+      "median_wall_s": 0.2682229169877246,
+      "min_wall_s": 0.25024933301028796,
+      "max_wall_s": 0.295870499976445,
+      "median_logical_bytes": 1641836,
+      "median_allocated_bytes": 1740800,
+      "median_incremental_bin_bytes": 504662,
+      "median_compiled_units": 2
+    },
+    {
+      "mode": "line-tables-only",
+      "phase": "revert",
+      "median_wall_s": 0.27318637500866316,
+      "min_wall_s": 0.26311899998108856,
+      "max_wall_s": 0.3119540410116315,
+      "median_logical_bytes": 1668044,
+      "median_allocated_bytes": 1769472,
+      "median_incremental_bin_bytes": 504662,
+      "median_compiled_units": 2
+    }
+  ],
+  "samples": [
+    {
+      "repeat": 1,
+      "mode": "inherit",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 1.258780999982264,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.09684104099869728,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.24734800000442192,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.28302887501195073,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.33089216699590907,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.09014304197626188,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.2688165830040816,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.23693116698996164,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ],
+      "stock_incremental_probe_after_revert": [
+        {
+          "codec": "gzip-5",
+          "by_kind": {
+            "dep-graph.bin": {
+              "files": 2,
+              "logical_bytes": 363263,
+              "packed_bytes": 156361,
+              "compress_hash_s": 0.005352749984012917,
+              "restore_hash_s": 0.0006771670014131814
+            },
+            "total": {
+              "files": 6,
+              "logical_bytes": 507391,
+              "packed_bytes": 198866,
+              "compress_hash_s": 0.007212873955722898,
+              "restore_hash_s": 0.0010172509937547147
+            },
+            "query-cache.bin": {
+              "files": 2,
+              "logical_bytes": 143368,
+              "packed_bytes": 41922,
+              "compress_hash_s": 0.0015311239985749125,
+              "restore_hash_s": 0.0002646670036483556
+            },
+            "work-products.bin": {
+              "files": 2,
+              "logical_bytes": 760,
+              "packed_bytes": 583,
+              "compress_hash_s": 0.000328999973135069,
+              "restore_hash_s": 7.54169886931777e-05
+            }
+          }
+        },
+        {
+          "codec": "xz-1",
+          "by_kind": {
+            "dep-graph.bin": {
+              "files": 2,
+              "logical_bytes": 363263,
+              "packed_bytes": 129552,
+              "compress_hash_s": 0.01157687499653548,
+              "restore_hash_s": 0.005017582996515557
+            },
+            "total": {
+              "files": 6,
+              "logical_bytes": 507391,
+              "packed_bytes": 160888,
+              "compress_hash_s": 0.015209374018013477,
+              "restore_hash_s": 0.006491042033303529
+            },
+            "query-cache.bin": {
+              "files": 2,
+              "logical_bytes": 143368,
+              "packed_bytes": 30692,
+              "compress_hash_s": 0.0031847910140641034,
+              "restore_hash_s": 0.001405167015036568
+            },
+            "work-products.bin": {
+              "files": 2,
+              "logical_bytes": 760,
+              "packed_bytes": 644,
+              "compress_hash_s": 0.00044770800741389394,
+              "restore_hash_s": 6.829202175140381e-05
+            }
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "mode": "off",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.37534029100788757,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.11574312500306405,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.24301812500925735,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.25923945900285617,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "mode": "line-tables-only",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.33781887497752905,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.09350329200970009,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.295870499976445,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1641836,
+            "allocated_bytes": 1740800,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.27318637500866316,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1668044,
+            "allocated_bytes": 1769472,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.3630183329805732,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.07609620899893343,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.25077274997602217,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2704423330142163,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "mode": "off",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.37795724999159575,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.06859316598274745,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.2718181249802001,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2958540410036221,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "mode": "line-tables-only",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.3550905000010971,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.09985637501813471,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.25024933301028796,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1641836,
+            "allocated_bytes": 1740800,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.26311899998108856,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1668044,
+            "allocated_bytes": 1769472,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "mode": "inherit",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.3510585410112981,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.08801091599161737,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.2533008749887813,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.30299329198896885,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 3,
+      "mode": "off",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.3691383340046741,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.08197200001450256,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1518959,
+            "allocated_bytes": 1626112,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 485645,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.23997495899675414,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.25855245799175464,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1532753,
+            "allocated_bytes": 1642496,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 499439,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 3,
+      "mode": "line-tables-only",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.3594602500088513,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.07120495900744572,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1602451,
+            "allocated_bytes": 1695744,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 491485,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.2682229169877246,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1641836,
+            "allocated_bytes": 1740800,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.3119540410116315,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1668044,
+            "allocated_bytes": 1769472,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 504662,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 3,
+      "mode": "inherit",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.35210733299027197,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.08335379199706949,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.23956791698583402,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.25932391700916924,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 3,
+      "mode": "full",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.32146858298801817,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.08929516602074727,
+          "checksum": 12118696090066764849,
+          "compiled_units": 0,
+          "fresh_units": 2,
+          "target": {
+            "logical_bytes": 1679954,
+            "allocated_bytes": 1777664,
+            "unique_regular_files": 40
+          },
+          "incremental_bin": {
+            "logical_bytes": 494214,
+            "files": 6
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.27334812498884276,
+          "checksum": 12278602250051996721,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1729163,
+            "allocated_bytes": 1830912,
+            "unique_regular_files": 41
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2583747500029858,
+          "checksum": 12118696090066764849,
+          "compiled_units": 2,
+          "fresh_units": 0,
+          "target": {
+            "logical_bytes": 1765195,
+            "allocated_bytes": 1867776,
+            "unique_regular_files": 42
+          },
+          "incremental_bin": {
+            "logical_bytes": 507391,
+            "files": 6
+          }
+        }
+      ]
+    }
+  ]
+}
