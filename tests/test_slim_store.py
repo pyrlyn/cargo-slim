@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 import unittest
@@ -26,6 +27,9 @@ def load(name: str, path: Path):
 cache_tests = load("test_slim_cache_for_store", TESTS / "test_slim_cache.py")
 cache = cache_tests.cache
 tool = load("slim_store", SCRIPTS / "slim_store.py")
+# CARGO_SLIM_TEST_STORE_TOOL runs the same tests against another
+# implementation of slim_store.py, such as the Zig `cargo-slim-store`.
+STORE_TOOL = os.environ.get("CARGO_SLIM_TEST_STORE_TOOL")
 
 
 def snapshot(root: Path) -> dict:
@@ -56,6 +60,11 @@ class StoreToolTest(cache_tests.Fixture):
         return event
 
     def run_tool(self, *args):
+        if STORE_TOOL:
+            result = subprocess.run([STORE_TOOL, "--store", str(self.store_root), *args],
+                                    capture_output=True, text=True, timeout=120)
+            self.assertIn(result.returncode, (0, 1), result.stderr)
+            return result.returncode, json.loads(result.stdout)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = tool.main(["--store", str(self.store_root), *args])
@@ -125,9 +134,14 @@ class StoreToolTest(cache_tests.Fixture):
         for path in (self.store_root / "objects").rglob("*"):
             if path.is_file():
                 os.utime(path, (time.time() - 3600, time.time() - 3600))
-        with self.assertRaises(SystemExit):
-            with contextlib.redirect_stderr(io.StringIO()):
-                tool.main(["--store", str(self.store_root), "prune"])
+        if STORE_TOOL:
+            refused = subprocess.run([STORE_TOOL, "--store", str(self.store_root), "prune"],
+                                     capture_output=True, text=True, timeout=120)
+            self.assertEqual(refused.returncode, 2)
+        else:
+            with self.assertRaises(SystemExit):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    tool.main(["--store", str(self.store_root), "prune"])
         before = snapshot(self.store_root)
         _, preview = self.run_tool("prune", "--crate", "dep")
         self.assertFalse(preview["apply"])
