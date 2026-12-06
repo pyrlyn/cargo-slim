@@ -8,6 +8,9 @@
 //!   slim       --cache local with the native wrapper, clone where supported
 //!   slim-copy  the native wrapper with CARGO_SLIM_MATERIALIZE=copy
 //!   slim-py    --cache local with the Python wrapper (scripts/slim_rustc.py)
+//!   slim-reloc the native wrapper in relocatable mode (CARGO_SLIM_RELOCATE=1)
+//!   forge      `forge test` from a Forge install (--forge-home), copied
+//!              without its store into the run's scratch
 //!
 //! Phases: cold build in checkout 1, no-op warm, one-line edit, exact revert,
 //! cold build in an independent checkout 2 (the slim store is warm), then the
@@ -28,16 +31,18 @@ const USAGE =
     \\usage: cargo-slim-bench run --source-repo DIR --registry DIR --toolchain NAME --output FILE
     \\                            [--lockfile FILE] [--repeats N] [--jobs N] [--variants LIST]
     \\                            [--tests LIST] [--scratch DIR] [--timeout S] [--python-wrapper FILE]
+    \\                            [--forge-home DIR]
     \\       cargo-slim-bench report FILE
     \\
     \\Stock Cargo versus the Cargo Slim unit cache on pinned Tokio. Variants:
     \\stock, slim (native wrapper, clone), slim-copy (native, copy), slim-py
-    \\(Python wrapper). Inputs are read only: a pinned Tokio commit (git
+    \\(Python wrapper), slim-reloc (relocatable mode), forge (Forge from
+    \\--forge-home, set up for the same toolchain). Inputs are read only: a pinned Tokio commit (git
     \\archive), the bundled lockfile and a registry snapshot copied into scratch.
     \\
 ;
 
-const VARIANTS = [_][]const u8{ "stock", "slim", "slim-copy", "slim-py" };
+const VARIANTS = [_][]const u8{ "stock", "slim", "slim-copy", "slim-py", "slim-reloc", "forge" };
 const DEFAULT_VARIANTS = "stock,slim,slim-copy";
 const PHASES = [_][]const u8{ "cold", "warm", "edit", "revert", "second-worktree" };
 const MIN_FREE: u64 = 3_000_000_000;
@@ -344,7 +349,10 @@ fn pathLess(_: void, a: []const u8, b: []const u8) bool {
     }
 }
 
-fn debugMap(gpa: Allocator, env: sys.Env, target: []const u8) !Value {
+/// Objects named by the test binaries' debug maps that a debugger started
+/// in the workspace root cannot find (a relative path resolves from there).
+fn debugMap(gpa: Allocator, env: sys.Env, workspace: []const u8) !Value {
+    const target = try std.fs.path.join(gpa, &.{ workspace, "target" });
     var v = json.object();
     if (sys.which(gpa, env, "dsymutil") == null) {
         try json.put(gpa, &v, "available", .{ .bool = false });
@@ -364,21 +372,36 @@ fn debugMap(gpa: Allocator, env: sys.Env, target: []const u8) !Value {
     std.mem.sort([]const u8, binaries.items, {}, sys.lessThan);
     var objects: usize = 0;
     var unresolved: usize = 0;
+    var line_info: usize = 0;
+    const lldb = sys.which(gpa, env, "lldb") != null;
     for (binaries.items) |binary| {
-        const out = sys.run(gpa, &.{ "dsymutil", "--dump-debug-map", binary }, .{}) catch continue;
+        // The test harness's `main` has a source line only when the
+        // binary's own code carries debug info a debugger can reach.
+        if (lldb) {
+            const name = sys.basename(binary);
+            const stem = name[0 .. std.mem.indexOfScalar(u8, name, '-') orelse name.len];
+            const command = try std.fmt.allocPrint(gpa, "breakpoint set -n {s}::main", .{stem});
+            const where = try std.fmt.allocPrint(gpa, " at {s}.rs:", .{stem});
+            if (sys.run(gpa, &.{ "lldb", "--batch", "-o", command, binary }, .{ .cwd = workspace })) |out| {
+                if (std.mem.indexOf(u8, out.stdout, where) != null) line_info += 1;
+            } else |_| {}
+        }
+        const out = sys.run(gpa, &.{ "dsymutil", "--dump-debug-map", binary }, .{ .cwd = workspace }) catch continue;
         var lines = std.mem.splitScalar(u8, out.stdout, '\n');
         while (lines.next()) |line| {
             const at = std.mem.indexOf(u8, line, "filename:") orelse continue;
             objects += 1;
             const raw = std.mem.trim(u8, std.mem.trim(u8, line[at + "filename:".len ..], " \t"), "'");
             const p = raw[0 .. std.mem.indexOfScalar(u8, raw, '(') orelse raw.len];
-            if (!sys.exists(p)) unresolved += 1;
+            const full = if (std.fs.path.isAbsolute(p)) p else try std.fs.path.join(gpa, &.{ workspace, p });
+            if (!sys.exists(full)) unresolved += 1;
         }
     }
     try json.put(gpa, &v, "available", .{ .bool = true });
     try json.put(gpa, &v, "binaries", json.int(binaries.items.len));
     try json.put(gpa, &v, "objects", json.int(objects));
     try json.put(gpa, &v, "unresolved", json.int(unresolved));
+    if (lldb) try json.put(gpa, &v, "line_info_binaries", json.int(line_info));
     return v;
 }
 
@@ -472,6 +495,7 @@ const Config = struct {
     store_tool: []const u8,
     native_wrapper: []const u8,
     python_wrapper: ?[]const u8,
+    forge_home: ?[]const u8,
     cargo: []const u8,
     members: std.StringHashMapUnmanaged(void),
     tests: []const []const u8,
@@ -490,16 +514,32 @@ fn runVariant(gpa: Allocator, cfg: Config, variant: []const u8, repeat: usize, b
     for ([_][]const u8{ wt1, wt2 }) |wt| _ = try runChecked(gpa, &.{ "cp", "-pR", workspace, wt }, .{});
     var store: ?[]const u8 = null;
     var env = try base_env.clone(gpa);
-    if (!std.mem.eql(u8, variant, "stock")) {
+    var tool = cfg.cargo;
+    const forge = std.mem.eql(u8, variant, "forge");
+    if (forge) {
+        // Forge keeps its store in FORGE_HOME: give every run a fresh one.
+        const home = try std.fs.path.join(gpa, &.{ run, "forge-home" });
+        try sys.mkdir(home, 0o755);
+        for (try sys.sortedListDir(gpa, cfg.forge_home.?)) |name| {
+            if (std.mem.eql(u8, name, "store") or std.mem.eql(u8, name, "cache")) continue;
+            _ = try runChecked(gpa, &.{ "cp", "-pR", try std.fs.path.join(gpa, &.{ cfg.forge_home.?, name }), home }, .{});
+        }
+        store = try std.fs.path.join(gpa, &.{ home, "store" });
+        tool = try std.fs.path.join(gpa, &.{ home, "bin", "forge" });
+        try env.put(gpa, "FORGE_HOME", home);
+        try env.put(gpa, "FORGE_CARGO", cfg.cargo);
+        env.remove("CARGO_INCREMENTAL");
+    } else if (!std.mem.eql(u8, variant, "stock")) {
         store = try std.fs.path.join(gpa, &.{ run, "store" });
         try sys.mkdir(store.?, 0o700);
         const wrapper = if (std.mem.eql(u8, variant, "slim-py")) cfg.python_wrapper.? else cfg.native_wrapper;
         try env.put(gpa, "RUSTC_WRAPPER", wrapper);
         try env.put(gpa, "CARGO_SLIM_STORE", store.?);
         if (std.mem.eql(u8, variant, "slim-copy")) try env.put(gpa, "CARGO_SLIM_MATERIALIZE", "copy");
+        if (std.mem.eql(u8, variant, "slim-reloc")) try env.put(gpa, "CARGO_SLIM_RELOCATE", "1");
     }
     var build: std.ArrayList([]const u8) = .empty;
-    try build.appendSlice(gpa, &.{ cfg.cargo, "test", "--offline", "--locked", "-p", "tokio", "--features", "full", "--config", "profile.test.debug=2", "--timings" });
+    try build.appendSlice(gpa, &.{ tool, "test", "--offline", "--locked", "-p", "tokio", "--features", "full", "--config", "profile.test.debug=2", "--timings" });
     for (cfg.tests) |t| try build.appendSlice(gpa, &.{ "--test", t });
     const edit_path = try std.fs.path.join(gpa, &.{ wt1, EDIT_FILE });
     const original = try sys.readFile(gpa, edit_path);
@@ -534,7 +574,7 @@ fn runVariant(gpa: Allocator, cfg: Config, variant: []const u8, repeat: usize, b
         // Timing reports are measurement output, not build artifacts.
         if (sys.isDir(timing_dir)) try sys.rename(timing_dir, try std.fmt.allocPrint(gpa, "{s}/{s}-timings", .{ logs, phase }));
         try json.put(gpa, &result, "phase", json.str(phase));
-        try json.put(gpa, &result, "cache_events", try cacheEvents(gpa, store));
+        try json.put(gpa, &result, "cache_events", try cacheEvents(gpa, if (forge) null else store));
         try json.put(gpa, &result, "storage", try storage(gpa, wt1, wt2, store));
         var inc = json.object();
         try json.put(gpa, &inc, "checkout1", try incremental(gpa, try std.fs.path.join(gpa, &.{ wt1, "target" })));
@@ -549,11 +589,14 @@ fn runVariant(gpa: Allocator, cfg: Config, variant: []const u8, repeat: usize, b
     var correctness = json.object();
     try json.put(gpa, &correctness, "tests_passed", json.int(summary.passed));
     try json.put(gpa, &correctness, "test_binaries", json.int(summary.binaries));
-    try json.put(gpa, &correctness, "debug_map", try debugMap(gpa, env, try std.fs.path.join(gpa, &.{ wt2, "target" })));
+    try json.put(gpa, &correctness, "debug_map", try debugMap(gpa, env, wt2));
     const m1 = try dependencyManifest(gpa, try std.fs.path.join(gpa, &.{ wt1, "target" }), cfg.members);
     const m2 = try dependencyManifest(gpa, try std.fs.path.join(gpa, &.{ wt2, "target" }), cfg.members);
     try json.put(gpa, &correctness, "checkouts_identical_dependencies", .{ .bool = std.mem.eql(u8, &m1, &m2) });
-    if (store) |s| {
+    if (forge) {
+        const out = try sys.run(gpa, &.{ tool, "store", "verify" }, .{ .env = env, .cwd = wt2 });
+        try json.put(gpa, &correctness, "store_verify_ok", .{ .bool = out.code == 0 });
+    } else if (store) |s| {
         const out = try sys.run(gpa, &.{ cfg.store_tool, "--store", s, "verify" }, .{});
         const verdict = json.parse(gpa, out.stdout) catch Value.null;
         try json.put(gpa, &correctness, "store_verify_ok", .{ .bool = json.truthy(json.get(verdict, "ok")) });
@@ -736,6 +779,7 @@ const Args = struct {
     timeout: u64 = 1800,
     output: ?[]const u8 = null,
     python_wrapper: ?[]const u8 = null,
+    forge_home: ?[]const u8 = null,
 };
 
 fn parseArgs(gpa: Allocator, argv: []const []const u8) !Args {
@@ -750,7 +794,7 @@ fn parseArgs(gpa: Allocator, argv: []const []const u8) !Args {
             if (i == argv.len) return failure(gpa, "argument {s}: expected one argument", .{name});
             break :blk argv[i];
         };
-        if (std.mem.eql(u8, name, "--source-repo")) a.source_repo = value else if (std.mem.eql(u8, name, "--lockfile")) a.lockfile = value else if (std.mem.eql(u8, name, "--registry")) a.registry = value else if (std.mem.eql(u8, name, "--toolchain")) a.toolchain = value else if (std.mem.eql(u8, name, "--repeats")) a.repeats = std.fmt.parseInt(u32, value, 10) catch 0 else if (std.mem.eql(u8, name, "--jobs")) a.jobs = std.fmt.parseInt(u32, value, 10) catch 0 else if (std.mem.eql(u8, name, "--variants")) a.variants = value else if (std.mem.eql(u8, name, "--tests")) a.tests = value else if (std.mem.eql(u8, name, "--scratch")) a.scratch = value else if (std.mem.eql(u8, name, "--timeout")) a.timeout = std.fmt.parseInt(u64, value, 10) catch 0 else if (std.mem.eql(u8, name, "--output")) a.output = value else if (std.mem.eql(u8, name, "--python-wrapper")) a.python_wrapper = value else return failure(gpa, "unrecognized arguments: {s}", .{arg});
+        if (std.mem.eql(u8, name, "--source-repo")) a.source_repo = value else if (std.mem.eql(u8, name, "--lockfile")) a.lockfile = value else if (std.mem.eql(u8, name, "--registry")) a.registry = value else if (std.mem.eql(u8, name, "--toolchain")) a.toolchain = value else if (std.mem.eql(u8, name, "--repeats")) a.repeats = std.fmt.parseInt(u32, value, 10) catch 0 else if (std.mem.eql(u8, name, "--jobs")) a.jobs = std.fmt.parseInt(u32, value, 10) catch 0 else if (std.mem.eql(u8, name, "--variants")) a.variants = value else if (std.mem.eql(u8, name, "--tests")) a.tests = value else if (std.mem.eql(u8, name, "--scratch")) a.scratch = value else if (std.mem.eql(u8, name, "--timeout")) a.timeout = std.fmt.parseInt(u64, value, 10) catch 0 else if (std.mem.eql(u8, name, "--output")) a.output = value else if (std.mem.eql(u8, name, "--python-wrapper")) a.python_wrapper = value else if (std.mem.eql(u8, name, "--forge-home")) a.forge_home = value else return failure(gpa, "unrecognized arguments: {s}", .{arg});
     }
     if (a.source_repo == null or a.registry == null or a.toolchain == null or a.output == null)
         return failure(gpa, "--source-repo, --registry, --toolchain and --output are required", .{});
@@ -777,6 +821,7 @@ fn runBench(gpa: Allocator, argv: []const []const u8) !u8 {
             if (std.mem.eql(u8, k, v)) break;
         } else return failure(gpa, "unknown variant {s}", .{v});
         if (std.mem.eql(u8, v, "slim-py") and a.python_wrapper == null) return failure(gpa, "slim-py needs --python-wrapper scripts/slim_rustc.py", .{});
+        if (std.mem.eql(u8, v, "forge") and a.forge_home == null) return failure(gpa, "forge needs --forge-home DIR (a Forge install after `forge setup`)", .{});
     }
     const tests = try split(gpa, a.tests);
     const self_exe = try sys.selfExe(gpa);
@@ -797,6 +842,7 @@ fn runBench(gpa: Allocator, argv: []const []const u8) !u8 {
         .store_tool = try std.fs.path.join(gpa, &.{ bin, "cargo-slim-store" }),
         .native_wrapper = try std.fs.path.join(gpa, &.{ bin, "cargo-slim-rustc" }),
         .python_wrapper = if (a.python_wrapper) |p| try abs(gpa, p) else null,
+        .forge_home = if (a.forge_home) |p| try abs(gpa, p) else null,
         .cargo = tc[0],
         .members = try workspaceMembers(gpa, try std.fs.path.join(gpa, &.{ base, "workspace" }), tc[0], env),
         .tests = tests,
