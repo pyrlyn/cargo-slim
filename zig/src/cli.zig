@@ -4,11 +4,13 @@
 const std = @import("std");
 const slim = @import("slim");
 const sys = slim.sys;
+const cache = slim.cache;
 const Allocator = std.mem.Allocator;
 
 const USAGE =
     \\usage: cargo-slim [-h] [--cargo CARGO] [--debug {inherit,full,off,line-tables-only}]
-    \\                  [--cache {off,local}] [--store STORE] [-- ] cargo_args ...
+    \\                  [--cache {off,local}] [--store STORE] [--relocate]
+    \\                  [-- ] cargo_args ...
     \\
     \\Run stock Cargo with an optional per-run debug policy and an opt-in local
     \\unit cache shared between checkouts.
@@ -18,6 +20,9 @@ const USAGE =
     \\  --debug MODE    inherit (default), full, off or line-tables-only
     \\  --cache MODE    local: reuse completed library units across checkouts (default: off)
     \\  --store STORE   cache store directory (default: per-user cache directory)
+    \\  --relocate      with --cache local: also reuse workspace, incremental and linked
+    \\                  units across checkouts; workspace paths in debug info become
+    \\                  relative to the workspace root
     \\
 ;
 
@@ -114,7 +119,8 @@ pub fn debugCommand(gpa: Allocator, cargo: []const u8, args: []const []const u8,
     return out.items;
 }
 
-pub fn cacheEnvironment(gpa: Allocator, env: *sys.Env, local: bool, store: ?[]const u8, wrapper: []const u8) (UsageError || sys.Error || Allocator.Error)!void {
+pub fn cacheEnvironment(gpa: Allocator, env: *sys.Env, local: bool, store: ?[]const u8, wrapper: []const u8, relocate: bool) (UsageError || sys.Error || Allocator.Error)!void {
+    if (relocate and !local) return usage(gpa, "--relocate needs --cache local", .{});
     if (!local) return;
     // Never silently replace another wrapper such as sccache.
     for ([_][]const u8{ "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER" }) |name| {
@@ -122,6 +128,7 @@ pub fn cacheEnvironment(gpa: Allocator, env: *sys.Env, local: bool, store: ?[]co
     }
     try env.put(gpa, "RUSTC_WRAPPER", wrapper);
     if (store) |s| try env.put(gpa, "CARGO_SLIM_STORE", try absolute(gpa, s));
+    if (relocate) try env.put(gpa, cache.RELOCATE_ENV, "1");
 }
 
 fn absolute(gpa: Allocator, p: []const u8) ![]const u8 {
@@ -149,6 +156,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var debug: DebugMode = .inherit;
     var local = false;
     var store: ?[]const u8 = null;
+    var relocate = false;
     var i: usize = 0;
     while (i < args.len) : (i += 1) {
         const arg = args[i];
@@ -165,6 +173,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             if (std.mem.eql(u8, v, "local")) local = true else if (std.mem.eql(u8, v, "off")) local = false else return usage(gpa, "argument --cache: invalid choice: '{s}'", .{v});
         } else if (matches(arg, "--store")) {
             store = optionValue(args, &i, "--store") orelse return usage(gpa, "argument --store: expected one argument", .{});
+        } else if (std.mem.eql(u8, arg, "--relocate")) {
+            relocate = true;
         } else if (std.mem.startsWith(u8, arg, "-") and !std.mem.eql(u8, arg, "--")) {
             return usage(gpa, "unrecognized arguments: {s}", .{arg});
         } else break;
@@ -173,7 +183,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     if (forwarded.len > 0 and std.mem.eql(u8, forwarded[0], "--")) forwarded = forwarded[1..];
     const command = try debugCommand(gpa, cargo, forwarded, debug);
     var env = try sys.Env.fromProcess(gpa);
-    try cacheEnvironment(gpa, &env, local, store, try siblingWrapper(gpa));
+    try cacheEnvironment(gpa, &env, local, store, try siblingWrapper(gpa), relocate);
     const child = try sys.spawn(gpa, command, .{ .env = env });
     return child.wait();
 }

@@ -1,0 +1,100 @@
+"""Opt-in: relocatable mode (`cargo-slim --relocate`, Zig only) on stock Cargo.
+
+Every unit, including the workspace binary, its build script and the proc
+macro, is reused by a second checkout; restored outputs never name the
+first checkout; restored Mach-O binaries keep debug info that lldb resolves
+from any directory. Needs a real stock Cargo and the built Zig executables:
+
+  (cd zig && zig build -Drelease)
+  CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_ZIG_BIN=zig/zig-out/bin python3 -m unittest tests.test_relocate
+"""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import unittest
+
+TESTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS.parent))
+from tests import test_slim_cache_stock as stock  # noqa: E402
+
+ZIG_BIN = os.environ.get("CARGO_SLIM_ZIG_BIN")
+UNITS = ("leaf", "mid", "mac", "app", "build_script_build")
+
+
+@unittest.skipUnless(os.environ.get("CARGO_SLIM_RUN_STOCK_TEST") == "1" and ZIG_BIN,
+                     "set CARGO_SLIM_RUN_STOCK_TEST=1 and CARGO_SLIM_ZIG_BIN")
+class RelocateTest(unittest.TestCase):
+    setUp = stock.CrossCheckoutCacheTest.setUp
+    checkout = stock.CrossCheckoutCacheTest.checkout
+    events = stock.CrossCheckoutCacheTest.events
+
+    def cargo(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+        command = [str(Path(ZIG_BIN).resolve() / "cargo-slim"), "--cache", "local", "--relocate",
+                   "--store", str(self.store), "--", *self.pin, *args, "--offline"]
+        result = subprocess.run(command, cwd=root, env=self.env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("cargo-slim: warning", result.stderr)
+        return result
+
+    def results(self, events: list[dict]) -> dict[str, set]:
+        found: dict[str, set] = {}
+        for e in events:
+            if e.get("crate") in UNITS:
+                found.setdefault(e["crate"], set()).add((e["result"], e["reason"]))
+        return found
+
+    def binary(self, root: Path) -> Path:
+        return next(p for p in (root / "target" / "debug").glob("app*") if p.is_file() and os.access(p, os.X_OK))
+
+    def test_second_checkout_hits_every_unit(self):
+        first, second = self.checkout("first"), self.checkout("second")
+        self.cargo(first, "build")
+        cold = self.results(self.events())
+        self.assertEqual(set(cold), set(UNITS))
+        self.assertTrue(all(r == {("miss", "no-entry")} for r in cold.values()), cold)
+        self.cargo(second, "build")
+        warm = self.results(self.events())
+        self.assertTrue(all(r == {("hit", "match")} for r in warm.values()), warm)
+        self.assertEqual(subprocess.run([self.binary(second)], capture_output=True, text=True).stdout.strip(),
+                         "mid 1 42 false")
+        # Nothing restored into the second checkout names the first one.
+        needle = str(first).encode()
+        for path in (second / "target").rglob("*"):
+            if path.is_file() and "incremental" not in path.parts:
+                self.assertNotIn(needle, path.read_bytes(), path)
+
+    def test_workspace_edit_misses_and_revert_hits(self):
+        root = self.checkout("first")
+        self.cargo(root, "build")
+        self.events()
+        main = root / "src" / "main.rs"
+        original = main.read_text()
+        main.write_text(original.replace('"{}"', '"{} "'))
+        self.cargo(root, "build")
+        self.assertEqual(self.results(self.events())["app"], {("miss", "input-changed")})
+        main.write_text(original)
+        self.cargo(root, "build")
+        self.assertEqual(self.results(self.events())["app"], {("hit", "match")})
+        self.assertEqual(subprocess.run([self.binary(root)], capture_output=True, text=True).stdout.strip(),
+                         "mid 1 42 false")
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("lldb"), "macOS with lldb")
+    def test_restored_binary_debug_info_resolves_anywhere(self):
+        first, second = self.checkout("first"), self.checkout("second")
+        self.cargo(first, "build")
+        self.cargo(second, "build")
+        binary = self.binary(second)
+        subprocess.run(["codesign", "-v", binary], check=True)
+        lldb = subprocess.run(["lldb", "--batch", "-o", "breakpoint set -n app::main", binary],
+                              cwd=self.base, capture_output=True, text=True, timeout=120)
+        self.assertIn("at main.rs:1", lldb.stdout, lldb.stdout + lldb.stderr)
+        debug_map = subprocess.run(["dsymutil", "--dump-debug-map", binary], cwd=self.base,
+                                   capture_output=True, text=True)
+        self.assertNotIn("warning", debug_map.stderr)
+        self.assertIn(str(second), debug_map.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

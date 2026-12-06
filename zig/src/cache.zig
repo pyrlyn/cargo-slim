@@ -11,11 +11,17 @@
 //! anything the parser does not understand are passed through unchanged, so
 //! incremental state, debug maps and build-script behaviour stay stock.
 //!
+//! Relocatable mode (CARGO_SLIM_RELOCATE=1, opt-in) also caches workspace,
+//! incremental and linked units. Workspace units are compiled with their
+//! root remapped to "." so their outputs do not name the checkout; Mach-O
+//! debug maps are stored with tokens and rewritten for each checkout.
+//!
 //! Store layout, keys and JSON are byte-compatible with scripts/slim_cache.py.
 const std = @import("std");
 const sys = @import("sys.zig");
 const json = @import("json.zig");
 const clone = @import("clone.zig");
+const macho = @import("macho.zig");
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
 const Sha256 = std.crypto.hash.sha2.Sha256;
@@ -55,6 +61,12 @@ const VOLATILE_ENV = [_][]const u8{
 const VOLATILE_PREFIXES = [_][]const u8{ "CARGO_SLIM_", "DYLD_" };
 pub const BUILD_TOKEN = "@@CARGO_SLIM_BUILD_ROOT@@";
 pub const TARGET_TOKEN = "@@CARGO_SLIM_TARGET_ROOT@@";
+pub const WORKSPACE_TOKEN = "@@CARGO_SLIM_WORKSPACE_ROOT@@";
+const TOKENS = [_][]const u8{ BUILD_TOKEN, TARGET_TOKEN, WORKSPACE_TOKEN };
+pub const RELOCATE_ENV = "CARGO_SLIM_RELOCATE";
+
+/// Set by the wrapper from CARGO_SLIM_RELOCATE=1.
+pub var relocate = false;
 
 fn member(list: []const []const u8, s: []const u8) bool {
     for (list) |item| if (std.mem.eql(u8, item, s)) return true;
@@ -213,12 +225,38 @@ fn isLibType(t: []const u8) bool {
     return std.mem.eql(u8, t, "lib") or std.mem.eql(u8, t, "rlib");
 }
 
+fn isDylibType(t: []const u8) bool {
+    return member(&.{ "proc-macro", "dylib", "cdylib" }, t);
+}
+
+/// The unit runs the linker: its output is an executable or a shared library.
+pub fn isLinked(inv: *const Invocation) bool {
+    if (inv.is_test or inv.crate_types.items.len == 0) return true;
+    for (inv.crate_types.items) |t| if (!isLibType(t)) return true;
+    return false;
+}
+
+fn linkedSupported(inv: *const Invocation) bool {
+    if (inv.is_test) return inv.crate_types.items.len == 0;
+    // One linked artifact per unit, so its file name is known in advance.
+    if (inv.crate_types.items.len != 1) return false;
+    const t = inv.crate_types.items[0];
+    return std.mem.eql(u8, t, "bin") or isDylibType(t);
+}
+
+pub fn isProcMacro(inv: *const Invocation) bool {
+    return inv.crate_types.items.len == 1 and std.mem.eql(u8, inv.crate_types.items[0], "proc-macro");
+}
+
 pub fn checkEligible(inv: *const Invocation) Error!void {
     // Most specific reason first, so diagnostics name the real cause.
-    if (inv.incremental) return ineligible("incremental");
-    if (inv.is_test or inv.crate_types.items.len == 0) return ineligible("linked-crate-type");
-    for (inv.crate_types.items) |t| if (!isLibType(t)) return ineligible("linked-crate-type");
-    if (inv.crate_name.len == 0 or inv.out_dir == null or inv.extra.len == 0) return ineligible("not-a-cargo-unit");
+    if (inv.incremental and !relocate) return ineligible("incremental");
+    if (isLinked(inv) and !(relocate and linkedSupported(inv))) return ineligible("linked-crate-type");
+    // Cargo's build-dir layout gives bins and build scripts an out dir of
+    // their own instead of an -C extra-filename, so the out dir alone keeps
+    // their file names apart.
+    const unnamed_ok = relocate and isLinked(inv);
+    if (inv.crate_name.len == 0 or inv.out_dir == null or (inv.extra.len == 0 and !unnamed_ok)) return ineligible("not-a-cargo-unit");
     if (!std.fs.path.isAbsolute(inv.out_dir.?)) return ineligible("relative-out-dir");
     if (inv.native) return ineligible("native-link-inputs");
     var dep_info = false;
@@ -242,7 +280,15 @@ fn hasEmit(inv: *const Invocation, kind: []const u8) bool {
 fn expectedOutputs(gpa: Allocator, inv: *const Invocation) Allocator.Error!std.StringArrayHashMapUnmanaged([]const u8) {
     const stem = try inv.unit(gpa);
     var names: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
-    if (hasEmit(inv, "link")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rlib", .{stem}), "link");
+    if (hasEmit(inv, "link")) {
+        const name = if (!isLinked(inv))
+            try std.fmt.allocPrint(gpa, "lib{s}.rlib", .{stem})
+        else if (inv.is_test or std.mem.eql(u8, inv.crate_types.items[0], "bin"))
+            stem
+        else
+            try std.fmt.allocPrint(gpa, "lib{s}.{s}", .{ stem, if (sys.is_darwin) "dylib" else "so" });
+        try names.put(gpa, name, "link");
+    }
     if (hasEmit(inv, "metadata")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rmeta", .{stem}), "metadata");
     if (hasEmit(inv, "dep-info")) try names.put(gpa, try std.fmt.allocPrint(gpa, "{s}.d", .{stem}), "dep-info");
     return names;
@@ -253,21 +299,38 @@ fn expectedOutputs(gpa: Allocator, inv: *const Invocation) Allocator.Error!std.S
 pub const Roots = struct {
     build: []const u8,
     target: ?[]const u8 = null,
+    workspace: ?[]const u8 = null,
 
-    fn ordered(r: Roots) [2]?Root {
+    fn ordered(r: Roots) [3]?Root {
+        var all = [3]?Root{
+            Root{ .name = "BUILD", .path = r.build, .token = BUILD_TOKEN },
+            if (r.target) |p| Root{ .name = "TARGET", .path = p, .token = TARGET_TOKEN } else null,
+            if (r.workspace) |p| Root{ .name = "WORKSPACE", .path = p, .token = WORKSPACE_TOKEN } else null,
+        };
         // Longest root first, so a root nested in another is replaced first.
-        const b = Root{ .name = "BUILD", .path = r.build, .token = BUILD_TOKEN };
-        const t: ?Root = if (r.target) |p| Root{ .name = "TARGET", .path = p, .token = TARGET_TOKEN } else null;
-        if (t != null and t.?.path.len > b.path.len) return .{ t, b };
-        return .{ b, t };
+        std.mem.sort(?Root, &all, {}, longerFirst);
+        return all;
     }
 
     pub fn get(r: Roots, name: []const u8) ?[]const u8 {
         if (std.mem.eql(u8, name, "BUILD")) return r.build;
         if (std.mem.eql(u8, name, "TARGET")) return r.target;
+        if (std.mem.eql(u8, name, "WORKSPACE")) return r.workspace;
         return null;
     }
+
+    fn tokenRoot(r: Roots, token: []const u8) ?[]const u8 {
+        if (std.mem.eql(u8, token, BUILD_TOKEN)) return r.build;
+        if (std.mem.eql(u8, token, TARGET_TOKEN)) return r.target;
+        return r.workspace;
+    }
 };
+
+fn longerFirst(_: void, a: ?Root, b: ?Root) bool {
+    const la = if (a) |x| x.path.len else 0;
+    const lb = if (b) |x| x.path.len else 0;
+    return la > lb;
+}
 
 const Root = struct { name: []const u8, path: []const u8, token: []const u8 };
 
@@ -281,8 +344,33 @@ fn buildRoot(gpa: Allocator, out_dir: []const u8) Error![]const u8 {
     return ineligible("unknown-build-root");
 }
 
-pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env) Error!Roots {
-    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?) };
+/// The workspace root to remap for this unit, if relocatable mode applies:
+/// Cargo compiles workspace members from the workspace root with a
+/// relative input path, and everything else with an absolute one.
+pub fn workspaceRoot(inv: *const Invocation, cwd: []const u8) ?[]const u8 {
+    if (!relocate or std.fs.path.isAbsolute(inv.input) or !std.fs.path.isAbsolute(cwd)) return null;
+    // rustc splits FROM=TO at the last '='; a root containing one is ambiguous.
+    if (std.mem.indexOfScalar(u8, cwd, '=') != null or std.mem.eql(u8, cwd, "/")) return null;
+    return cwd;
+}
+
+/// argv for relocatable mode: the workspace root remapped and, on macOS,
+/// a proc macro's install name made path-free. ld64 otherwise records the
+/// dylib's absolute output path; rustc loads proc macros by path, so the
+/// install name is never used.
+pub fn relocatedArgv(gpa: Allocator, argv: []const []const u8, cwd: []const u8) Allocator.Error![]const []const u8 {
+    if (!relocate) return argv;
+    const inv = parse(gpa, argv) catch return argv;
+    var extra: std.ArrayList([]const u8) = .empty;
+    if (workspaceRoot(inv, cwd)) |root| try extra.append(gpa, try std.fmt.allocPrint(gpa, "--remap-path-prefix={s}=.", .{root}));
+    if (sys.is_darwin and isProcMacro(inv))
+        try extra.append(gpa, try std.fmt.allocPrint(gpa, "-Clink-arg=-Wl,-install_name,@rpath/lib{s}.dylib", .{try inv.unit(gpa)}));
+    if (extra.items.len == 0) return argv;
+    return std.mem.concat(gpa, []const u8, &.{ argv, extra.items });
+}
+
+pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env, cwd: []const u8) Error!Roots {
+    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?), .workspace = workspaceRoot(inv, cwd) };
     if (env.get("CARGO_TARGET_DIR")) |target| {
         if (target.len > 0 and std.fs.path.isAbsolute(target) and !std.mem.eql(u8, target, roots.build)) {
             roots.target = std.mem.trimEnd(u8, target, "/");
@@ -303,8 +391,7 @@ pub fn normalize(gpa: Allocator, text: []const u8, roots: Roots) Allocator.Error
 
 /// Replace local roots in rustc's text outputs (dep-info, JSON diagnostics).
 pub fn templateBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
-    if (std.mem.indexOf(u8, data, BUILD_TOKEN) != null or std.mem.indexOf(u8, data, TARGET_TOKEN) != null)
-        return ineligible("token-collision");
+    for (TOKENS) |t| if (std.mem.indexOf(u8, data, t) != null) return ineligible("token-collision");
     var out = data;
     for (roots.ordered()) |maybe| {
         const root = maybe orelse continue;
@@ -319,7 +406,7 @@ pub fn templateBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]con
 
 pub fn renderBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
     var out = data;
-    inline for (.{ .{ "BUILD", BUILD_TOKEN }, .{ "TARGET", TARGET_TOKEN } }) |pair| {
+    inline for (.{ .{ "BUILD", BUILD_TOKEN }, .{ "TARGET", TARGET_TOKEN }, .{ "WORKSPACE", WORKSPACE_TOKEN } }) |pair| {
         if (std.mem.indexOf(u8, out, pair[1]) != null) {
             const root = roots.get(pair[0]) orelse return ineligible("missing-root");
             out = try std.mem.replaceOwned(u8, gpa, out, pair[1], root);
@@ -624,6 +711,64 @@ fn externIdentity(store: Store, hasher: *Hasher, p: []const u8) Error![]const u8
 
 pub const Key = struct { l1: [64]u8, dims: Value };
 
+fn fileIdentity(gpa: Allocator, list: *Value, p: ?[]const u8) Allocator.Error!void {
+    var row = json.array(gpa);
+    const path = p orelse {
+        try json.push(list, .null);
+        return;
+    };
+    const real = sys.realpath(gpa, path) catch path;
+    try json.push(&row, json.str(real));
+    if (sys.stat(real)) |st| {
+        try json.push(&row, json.int(st.size));
+        try json.push(&row, json.int(st.mtime_ns));
+    } else |_| try json.push(&row, .null);
+    try json.push(list, row);
+}
+
+fn linkerArg(inv: *const Invocation) ?[]const u8 {
+    var i: usize = 0;
+    while (i < inv.args.len) : (i += 1) {
+        const a = inv.args[i];
+        const v = if ((std.mem.eql(u8, a, "-C") or std.mem.eql(u8, a, "--codegen")) and i + 1 < inv.args.len) inv.args[i + 1] else if (std.mem.startsWith(u8, a, "-C")) a[2..] else continue;
+        if (std.mem.startsWith(u8, v, "linker=")) return v["linker=".len..];
+    }
+    return null;
+}
+
+/// What a linked unit's output depends on beyond rustc: the linker driver,
+/// the linker and the SDK or C library, by path, size and mtime. Read from
+/// the file system only (no xcrun), so every linked unit can afford it.
+fn linkerIdentity(gpa: Allocator, inv: *const Invocation, env: sys.Env) Allocator.Error![]const u8 {
+    var parts = json.array(gpa);
+    const driver = linkerArg(inv) orelse "cc";
+    try fileIdentity(gpa, &parts, sys.which(gpa, env, driver));
+    if (sys.is_darwin) {
+        const dev = env.get("DEVELOPER_DIR") orelse (sys.realpath(gpa, "/var/db/xcode_select_link") catch "/Library/Developer/CommandLineTools");
+        try json.push(&parts, json.str(dev));
+        for ([_][]const u8{ "usr/bin/ld", "Toolchains/XcodeDefault.xctoolchain/usr/bin/ld" }) |rel| {
+            const ld = try std.fs.path.join(gpa, &.{ dev, rel });
+            if (sys.exists(ld)) try fileIdentity(gpa, &parts, ld);
+        }
+        const sdk = env.get("SDKROOT") orelse blk: {
+            for ([_][]const u8{ "SDKs/MacOSX.sdk", "Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk" }) |rel| {
+                const candidate = try std.fs.path.join(gpa, &.{ dev, rel });
+                if (sys.exists(candidate)) break :blk candidate;
+            }
+            break :blk "";
+        };
+        try fileIdentity(gpa, &parts, if (sdk.len > 0) try std.fs.path.join(gpa, &.{ sdk, "SDKSettings.json" }) else null);
+    } else {
+        try fileIdentity(gpa, &parts, sys.which(gpa, env, "ld"));
+        const arch = @tagName(@import("builtin").cpu.arch);
+        for ([_][]const u8{ "/usr/lib/{s}-linux-gnu/libc.so.6", "/lib/{s}-linux-gnu/libc.so.6", "/usr/lib64/libc.so.6", "/lib/ld-musl-{s}.so.1" }) |pattern| {
+            const candidate = try std.mem.replaceOwned(u8, gpa, pattern, "{s}", arch);
+            if (sys.exists(candidate)) try fileIdentity(gpa, &parts, candidate);
+        }
+    }
+    return gpa.dupe(u8, &try canonicalHash(gpa, parts));
+}
+
 pub fn computeKey(store: Store, inv: *const Invocation, env: sys.Env, cwd: []const u8, roots: Roots, secret: [32]u8, hasher: *Hasher) Error!Key {
     const gpa = store.gpa;
     var dims = json.object();
@@ -640,6 +785,9 @@ pub fn computeKey(store: Store, inv: *const Invocation, env: sys.Env, cwd: []con
         try json.put(gpa, &externs, try std.fmt.allocPrint(gpa, "{d}:{s}", .{ i, e.name }), json.str(try externIdentity(store, hasher, e.path)));
     }
     try json.put(gpa, &dims, "externs", externs);
+    // Only where linked outputs are stored; an observed proc macro's key
+    // stays the one scripts/slim_cache.py computes, so identities match.
+    if (relocate and isLinked(inv)) try json.put(gpa, &dims, "linker", json.str(try linkerIdentity(gpa, inv, env)));
     return .{ .l1 = try canonicalHash(gpa, dims), .dims = dims };
 }
 
@@ -807,7 +955,7 @@ fn prepare(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []const 
         if (err != error.Ineligible or !std.mem.eql(u8, why, "linked-crate-type") or !observable(p.inv.?)) return err;
         p.mode = .observe;
     };
-    p.roots = try localRoots(gpa, p.inv.?, env);
+    p.roots = try localRoots(gpa, p.inv.?, env, cwd);
     p.store = try Store.open(gpa, store_root orelse try defaultStore(gpa, env), true);
     p.secret = try p.store.secret();
     p.key = try computeKey(p.store, p.inv.?, env, cwd, p.roots, p.secret, hasher);
@@ -892,7 +1040,9 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         const tmp = try std.fs.path.join(gpa, &.{ out_dir, tmp_name });
         const blob = try store.objectPath(digest);
         try staged.append(gpa, .{ .tmp = tmp, .final = final });
-        if (json.truthy(json.get(output, "template"))) {
+        const template = json.truthy(json.get(output, "template"));
+        const relocated = json.truthy(json.get(output, "macho"));
+        if (template or relocated) {
             const data = sys.readFile(gpa, blob) catch |err| {
                 if (err == error.NotFound) return ineligible("missing-blob");
                 return err;
@@ -901,9 +1051,10 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
                 store.quarantine(blob, "blob");
                 return ineligible("corrupt-blob");
             }
+            const rendered = if (template) try renderBytes(gpa, data, roots) else try renderMachO(gpa, data, roots);
             const fd = try sys.createExcl(tmp, 0o644);
             defer sys.close(fd);
-            try sys.writeAll(fd, try renderBytes(gpa, data, roots));
+            try sys.writeAll(fd, rendered);
         } else {
             // A fresh inode (clone or copy), never a link to the store blob,
             // holding bytes proven to match the digest.
@@ -950,6 +1101,21 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
 }
 
 // ------------------------------------------------------------------ insert
+
+/// A stored Mach-O with this checkout's roots written back and re-signed.
+fn renderMachO(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
+    var pairs: std.ArrayList(macho.Pair) = .empty;
+    for (TOKENS) |token| {
+        const present = macho.stringsContain(data, &.{token}) catch return ineligible("macho-layout");
+        if (!present) continue;
+        const root = roots.tokenRoot(token) orelse return ineligible("missing-root");
+        try pairs.append(gpa, .{ .from = token, .to = root });
+    }
+    return macho.relocate(gpa, data, pairs.items) catch |err| {
+        if (err == error.Unsupported) return ineligible("macho-layout");
+        return error.OutOfMemory;
+    };
+}
 
 /// An output still open, with its stat from before it was read.
 pub const Source = struct { fd: c_int, before: sys.Stat };
@@ -1004,10 +1170,22 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         try json.put(gpa, &record, "mode", json.int(info.mode & 0o777));
         try json.put(gpa, &record, "size", json.int(data.len));
         const template = std.mem.eql(u8, kind, "dep-info");
+        const relocated = std.mem.eql(u8, kind, "link") and isLinked(inv) and macho.isMachO(data);
         if (template) {
             data = @constCast(try templateBytes(gpa, data, roots));
             try json.put(gpa, &record, "template", .{ .bool = true });
         } else {
+            if (relocated) {
+                // The debug map names this checkout's objects: store tokens.
+                if (macho.stringsContain(data, &TOKENS) catch return ineligible("macho-layout")) return ineligible("token-collision");
+                var pairs: std.ArrayList(macho.Pair) = .empty;
+                for (roots.ordered()) |maybe| if (maybe) |r| try pairs.append(gpa, .{ .from = r.path, .to = r.token });
+                data = macho.relocate(gpa, data, pairs.items) catch |err| {
+                    if (err == error.Unsupported) return ineligible("macho-layout");
+                    return error.OutOfMemory;
+                };
+                try json.put(gpa, &record, "macho", .{ .bool = true });
+            }
             for (roots.ordered()) |maybe| {
                 const root = maybe orelse continue;
                 // The artifact embeds this worktree's path: reuse it only at
@@ -1018,7 +1196,7 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         }
         const digest = try gpa.dupe(u8, &sha256Hex(data));
         try json.put(gpa, &record, "sha256", json.str(digest));
-        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template) null else .{ .fd = fd, .before = before } });
+        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template or relocated) null else .{ .fd = fd, .before = before } });
         if (template) c.dep_info_digest = digest;
         try json.push(&c.outputs, record);
     }

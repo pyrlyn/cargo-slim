@@ -110,10 +110,14 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     };
 }
 
-fn run(gpa: Allocator, argv: []const []const u8) !u8 {
+fn run(gpa: Allocator, original: []const []const u8) !u8 {
     const env = try sys.Env.fromProcess(gpa);
     clone.configure(env);
     const cwd = try sys.getcwd(gpa);
+    cache.relocate = if (env.get(cache.RELOCATE_ENV)) |v| std.mem.eql(u8, v, "1") else false;
+    // The remap applies however the unit ends up compiled, so a workspace
+    // crate's outputs never depend on whether the cache took part.
+    const argv = try cache.relocatedArgv(gpa, original, cwd);
     const started = sys.monotonicNs();
     const started_wall = sys.now();
     var d = cache.decide(gpa, argv, env, cwd, null) catch |err| blk: {
@@ -156,6 +160,7 @@ fn run(gpa: Allocator, argv: []const []const u8) !u8 {
             try json.put(gpa, &event, "methods", methods);
             try json.put(gpa, &event, "wall_ms", json.float(round1(msSince(started))));
             try json.put(gpa, &event, "variant", json.str(std.fs.path.stem(d.entry_path.?)));
+            try procMacroIdentity(gpa, d, env, cwd, &event);
             log(gpa, d, env, event);
             return 0;
         } else |err| {
@@ -188,11 +193,21 @@ fn run(gpa: Allocator, argv: []const []const u8) !u8 {
                 try json.put(gpa, &event, "methods", ins.methods);
                 try json.put(gpa, &event, "stored", .{ .bool = true });
             } else |err| try storeFailure(gpa, &event, err);
+            try procMacroIdentity(gpa, d, env, cwd, &event);
         }
     }
     try json.put(gpa, &event, "wall_ms", json.float(round1(msSince(started))));
     log(gpa, d, env, event);
     return compiled.code;
+}
+
+/// A cached proc macro's bytes differ per checkout (its debug map names the
+/// checkout), so dependents key on its recorded identity, as when observed.
+fn procMacroIdentity(gpa: Allocator, d: cache.Decision, env: sys.Env, cwd: []const u8, event: *Value) !void {
+    if (!cache.isProcMacro(d.inv.?)) return;
+    if (cache.recordIdentity(gpa, d, env, cwd)) |identity| {
+        try json.put(gpa, event, "identity", json.str(identity));
+    } else |err| if (err != error.Ineligible) warn(gpa, "could not record proc-macro identity: {s}", .{errName(err)});
 }
 
 fn storeFailure(gpa: Allocator, event: *Value, err: anyerror) !void {
