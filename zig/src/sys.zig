@@ -106,7 +106,34 @@ fn convert(st: c.Stat) Stat {
     };
 }
 
+// std.c has no struct stat on Linux, only statx, so Linux goes through statx.
+fn statxAt(dirfd: c_int, path: [*:0]const u8, flags: u32) Error!Stat {
+    const linux = std.os.linux;
+    var sx: linux.Statx = undefined;
+    const basic_stats: u32 = 0x7ff;
+    if (c.statx(dirfd, path, flags, @bitCast(basic_stats), &sx) != 0) return fail();
+    const tsNs = struct {
+        fn f(t: linux.statx_timestamp) i128 {
+            return @as(i128, t.sec) * std.time.ns_per_s + t.nsec;
+        }
+    }.f;
+    return .{
+        .mode = sx.mode,
+        .uid = sx.uid,
+        .dev = (@as(u64, sx.dev_major) << 32) | sx.dev_minor,
+        .ino = sx.ino,
+        .size = sx.size,
+        .blocks = sx.blocks,
+        .mtime_ns = tsNs(sx.mtime),
+        .ctime_ns = tsNs(sx.ctime),
+    };
+}
+
+const at_empty_path = 0x1000;
+const at_symlink_nofollow = 0x100;
+
 pub fn fstat(fd: c_int) Error!Stat {
+    if (builtin.os.tag == .linux) return statxAt(fd, "", at_empty_path);
     var st: c.Stat = undefined;
     if (c.fstat(fd, &st) != 0) return fail();
     return convert(st);
@@ -114,6 +141,7 @@ pub fn fstat(fd: c_int) Error!Stat {
 
 pub fn lstat(path: []const u8) Error!Stat {
     var buf: Path = undefined;
+    if (builtin.os.tag == .linux) return statxAt(c.AT.FDCWD, try z(path, &buf), at_symlink_nofollow);
     var st: c.Stat = undefined;
     if (c.fstatat(c.AT.FDCWD, try z(path, &buf), &st, c.AT.SYMLINK_NOFOLLOW) != 0) return fail();
     return convert(st);
@@ -121,6 +149,7 @@ pub fn lstat(path: []const u8) Error!Stat {
 
 pub fn stat(path: []const u8) Error!Stat {
     var buf: Path = undefined;
+    if (builtin.os.tag == .linux) return statxAt(c.AT.FDCWD, try z(path, &buf), 0);
     var st: c.Stat = undefined;
     if (c.fstatat(c.AT.FDCWD, try z(path, &buf), &st, 0) != 0) return fail();
     return convert(st);
