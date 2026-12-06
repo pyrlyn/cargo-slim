@@ -242,7 +242,8 @@ class CrossCheckoutCacheTest(unittest.TestCase):
         copy_events = [e for e in self.events() if e["result"] == "hit"]
         self.assertTrue(copy_events)
         self.assertTrue(all(set(e["methods"]) == {"copy"} for e in copy_events))
-        if sys.platform == "darwin":
+        # Linux clones only on reflink filesystems, so the caller says when to expect it.
+        if sys.platform == "darwin" or os.environ.get("CARGO_SLIM_TEST_REFLINK") == "1":
             self.assertTrue(all(set(e["methods"]) == {"clone"} for e in clone_events))
         self.assertEqual(outputs(copied / "target"), outputs(cloned / "target"))
         self.assertEqual(self.run_app(copied), "mid 1 42 false")

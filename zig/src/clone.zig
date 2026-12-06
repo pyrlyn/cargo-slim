@@ -289,7 +289,11 @@ test "verified copy and clone, mismatch removes destination" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    const dir = try std.fmt.allocPrint(a, "/tmp/cargo-slim-zig-test-{d}", .{sys.getpid()});
+    // CARGO_SLIM_TEST_DIR places the files on a chosen filesystem (e.g. XFS
+    // with reflink); CARGO_SLIM_TEST_REFLINK=1 then demands a real clone.
+    const base: []const u8 = if (std.c.getenv("CARGO_SLIM_TEST_DIR")) |d| std.mem.span(d) else "/tmp";
+    const want_clone = if (std.c.getenv("CARGO_SLIM_TEST_REFLINK")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false;
+    const dir = try std.fmt.allocPrint(a, "{s}/cargo-slim-zig-test-{d}", .{ base, sys.getpid() });
     try sys.mkdirAll(dir, 0o700);
     const src = try std.fs.path.join(a, &.{ dir, "src" });
     const fd = try sys.createExcl(src, 0o644);
@@ -301,6 +305,7 @@ test "verified copy and clone, mismatch removes destination" {
         const dst = try std.fmt.allocPrint(a, "{s}/dst-{}", .{ dir, copy });
         const method = try materializeVerified(src, dst, &digest, true);
         if (copy) try std.testing.expectEqual(Method.copy, method);
+        if (!copy and want_clone) try std.testing.expectEqual(Method.clone, method);
         try std.testing.expectEqualStrings("hello", try sys.readFile(a, dst));
         const bad = try std.fmt.allocPrint(a, "{s}/bad-{}", .{ dir, copy });
         const zeros: [64]u8 = @splat('0');
