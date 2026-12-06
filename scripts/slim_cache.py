@@ -391,8 +391,14 @@ def write_atomic(store: Store, final: Path, data: bytes, mode: int) -> None:
 
 def toolchain_id(store: Store, rustc: str, env: dict[str, str]) -> str:
     """rustc -vV plus the sysroot libraries, cached by the binary's identity."""
+    import shutil
     import subprocess
 
+    # Without rustup, Cargo hands the wrapper a bare "rustc" found on PATH.
+    found = rustc if os.sep in rustc else shutil.which(rustc, path=env.get("PATH"))
+    if found is None:
+        raise FileNotFoundError(rustc)
+    rustc = found
     info = os.stat(rustc)
     probe_key = sha256_bytes(canonical([os.path.realpath(rustc), info.st_size, info.st_mtime_ns,
                                         env.get("RUSTUP_TOOLCHAIN"), env.get("RUSTUP_HOME")]))

@@ -489,8 +489,10 @@ fn cleanEnv(gpa: Allocator, env: sys.Env) Allocator.Error!sys.Env {
 }
 
 /// rustc -vV plus the sysroot libraries, cached by the binary's identity.
-pub fn toolchainId(store: Store, rustc: []const u8, env: sys.Env) Error![]const u8 {
+pub fn toolchainId(store: Store, rustc_arg: []const u8, env: sys.Env) Error![]const u8 {
     const gpa = store.gpa;
+    // Without rustup, Cargo hands the wrapper a bare "rustc" found on PATH.
+    const rustc = sys.which(gpa, env, rustc_arg) orelse return error.NotFound;
     const info = try sys.stat(rustc);
     var probe = json.array(gpa);
     try json.push(&probe, json.str(try sys.realpath(gpa, rustc)));
