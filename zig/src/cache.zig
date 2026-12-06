@@ -48,7 +48,11 @@ const VOLATILE_ENV = [_][]const u8{
     "XPC_FLAGS", "XPC_SERVICE_NAME", "Apple_PubSub_Socket_Render",
     "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
 };
-const VOLATILE_PREFIX = "CARGO_SLIM_";
+// macOS strips DYLD_* from any process started through a system binary such
+// as /usr/bin/env (SIP), so whether a wrapper sees them depends on how it was
+// launched, not on rustc's inputs. rustc loads proc macros by absolute path,
+// so the loader search path does not change its output.
+const VOLATILE_PREFIXES = [_][]const u8{ "CARGO_SLIM_", "DYLD_" };
 pub const BUILD_TOKEN = "@@CARGO_SLIM_BUILD_ROOT@@";
 pub const TARGET_TOKEN = "@@CARGO_SLIM_TARGET_ROOT@@";
 
@@ -62,7 +66,9 @@ pub fn isValueOption(s: []const u8) bool {
 }
 
 fn isVolatile(name: []const u8) bool {
-    return member(&VOLATILE_ENV, name) or std.mem.startsWith(u8, name, VOLATILE_PREFIX);
+    if (member(&VOLATILE_ENV, name)) return true;
+    for (VOLATILE_PREFIXES) |p| if (std.mem.startsWith(u8, name, p)) return true;
+    return false;
 }
 
 // ------------------------------------------------------------------ errors

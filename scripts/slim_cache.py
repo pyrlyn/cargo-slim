@@ -54,7 +54,11 @@ VOLATILE_ENV = {
     "XPC_FLAGS", "XPC_SERVICE_NAME", "Apple_PubSub_Socket_Render",
     "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
 }
-VOLATILE_PREFIXES = ("CARGO_SLIM_",)
+# macOS strips DYLD_* from any process started through a system binary such
+# as /usr/bin/env (SIP), so whether the wrapper sees them depends on how it
+# was launched, not on rustc's inputs. rustc loads proc macros by absolute
+# path, so the loader search path does not change its output.
+VOLATILE_PREFIXES = ("CARGO_SLIM_", "DYLD_")
 TOKENS = {"BUILD": "@@CARGO_SLIM_BUILD_ROOT@@", "TARGET": "@@CARGO_SLIM_TARGET_ROOT@@"}
 
 
