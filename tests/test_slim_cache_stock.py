@@ -229,6 +229,21 @@ class CrossCheckoutCacheTest(unittest.TestCase):
                 import hashlib
                 self.assertEqual(hashlib.sha256(blob.read_bytes()).hexdigest(), blob.name)
 
+    def test_copy_fallback_matches_clone_restore(self):
+        self.cargo(self.checkout("first"), "build")
+        self.events()
+        cloned, copied = self.checkout("cloned"), self.checkout("copied")
+        self.cargo(cloned, "build")
+        clone_events = [e for e in self.events() if e["result"] == "hit"]
+        self.cargo(copied, "build", env={"CARGO_SLIM_MATERIALIZE": "copy"})
+        copy_events = [e for e in self.events() if e["result"] == "hit"]
+        self.assertTrue(copy_events)
+        self.assertTrue(all(set(e["methods"]) == {"copy"} for e in copy_events))
+        if sys.platform == "darwin":
+            self.assertTrue(all(set(e["methods"]) == {"clone"} for e in clone_events))
+        self.assertEqual(outputs(copied / "target"), outputs(cloned / "target"))
+        self.assertEqual(self.run_app(copied), "mid 1 42 false")
+
     def test_target_dir_outside_checkout(self):
         self.cargo(self.checkout("first"), "build", env={"CARGO_TARGET_DIR": str(self.base / "t1")})
         self.events()
