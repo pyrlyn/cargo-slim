@@ -44,6 +44,21 @@ package/build overrides or explicit rustc flags may take precedence.
 No automatic changes to `incremental`, optimization, features, or global
 Cargo settings are made. For other Cargo commands use `inherit`.
 
+### Reuse dependency units across checkouts (opt-in)
+
+```sh
+python3 scripts/cargo_slim.py --cache local -- build
+python3 scripts/cargo_slim.py --cache local --store /path/to/store -- test
+```
+
+A `RUSTC_WRAPPER` reuses completed library units (typically registry
+dependencies) between independent checkouts and worktrees, keyed by
+toolchain, arguments, environment, dependency artifacts and every input file
+rustc reported. Cargo's own fingerprints and scheduling are unchanged; workspace
+members stay incremental and are never cached. It refuses to replace an
+existing `RUSTC_WRAPPER`. Design, guarantees and limits:
+[docs/unit-cache.md](docs/unit-cache.md).
+
 ### Managed-store interface preview
 
 Experimental `scripts/managed_store.py` exposes explicit init/status/plan for
