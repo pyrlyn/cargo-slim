@@ -1,0 +1,219 @@
+//! Run stock Cargo (or an explicitly selected Cargo) with an optional
+//! per-run debug policy and an opt-in local unit cache shared between
+//! checkouts (see cache.zig). Port of scripts/cargo_slim.py.
+const std = @import("std");
+const slim = @import("slim");
+const sys = slim.sys;
+const Allocator = std.mem.Allocator;
+
+const USAGE =
+    \\usage: cargo-slim [-h] [--cargo CARGO] [--debug {inherit,full,off,line-tables-only}]
+    \\                  [--cache {off,local}] [--store STORE] [-- ] cargo_args ...
+    \\
+    \\Run stock Cargo with an optional per-run debug policy and an opt-in local
+    \\unit cache shared between checkouts.
+    \\
+    \\options:
+    \\  --cargo CARGO   Cargo executable (default: stock cargo on PATH)
+    \\  --debug MODE    inherit (default), full, off or line-tables-only
+    \\  --cache MODE    local: reuse completed library units across checkouts (default: off)
+    \\  --store STORE   cache store directory (default: per-user cache directory)
+    \\
+;
+
+const DebugMode = enum { inherit, full, off, @"line-tables-only" };
+
+fn debugValue(mode: DebugMode) []const u8 {
+    return switch (mode) {
+        .full => "2",
+        .off => "0",
+        .@"line-tables-only" => "\"line-tables-only\"",
+        .inherit => unreachable,
+    };
+}
+
+fn defaultProfile(command: []const u8) ?[]const u8 {
+    const table = [_][2][]const u8{
+        .{ "build", "dev" }, .{ "check", "dev" }, .{ "run", "dev" }, .{ "rustc", "dev" },
+        .{ "test", "test" }, .{ "bench", "bench" },
+    };
+    for (table) |row| if (std.mem.eql(u8, row[0], command)) return row[1];
+    return null;
+}
+
+pub const UsageError = error{Usage};
+pub var usage_message: []const u8 = "";
+
+fn usage(gpa: Allocator, comptime fmt: []const u8, args: anytype) UsageError {
+    usage_message = std.fmt.allocPrint(gpa, fmt, args) catch "invalid arguments";
+    return error.Usage;
+}
+
+fn isShortReleaseCluster(arg: []const u8) bool {
+    // -[qvr]+ containing r, e.g. -r or -vr
+    if (arg.len < 2 or arg[0] != '-') return false;
+    var has_r = false;
+    for (arg[1..]) |ch| switch (ch) {
+        'q', 'v' => {},
+        'r' => has_r = true,
+        else => return false,
+    };
+    return has_r;
+}
+
+fn validProfile(name: []const u8) bool {
+    if (name.len == 0) return false;
+    for (name) |ch| if (!std.ascii.isAlphanumeric(ch) and ch != '_' and ch != '-') return false;
+    return true;
+}
+
+pub fn debugCommand(gpa: Allocator, cargo: []const u8, args: []const []const u8, mode: DebugMode) (UsageError || Allocator.Error)![]const []const u8 {
+    if (args.len == 0) return usage(gpa, "provide a Cargo command after --", .{});
+    var out: std.ArrayList([]const u8) = .empty;
+    try out.append(gpa, cargo);
+    if (mode == .inherit) {
+        try out.appendSlice(gpa, args);
+        return out.items;
+    }
+    // rustup's +toolchain must precede the subcommand.
+    const offset: usize = if (std.mem.startsWith(u8, args[0], "+")) 1 else 0;
+    if (args.len <= offset or defaultProfile(args[offset]) == null)
+        return usage(gpa, "explicit debug mode requires build, check, run, rustc, test or bench as the first Cargo command", .{});
+    const command = args[offset];
+    var marker: usize = args.len;
+    for (args, 0..) |arg, i| if (std.mem.eql(u8, arg, "--")) {
+        marker = i;
+        break;
+    };
+    const options = args[offset + 1 .. @max(marker, offset + 1)];
+    var profile: ?[]const u8 = null;
+    var release = false;
+    var i: usize = 0;
+    while (i < options.len) : (i += 1) {
+        const arg = options[i];
+        if (std.mem.eql(u8, arg, "--release") or isShortReleaseCluster(arg)) {
+            release = true;
+        } else if (std.mem.eql(u8, arg, "--profile") or std.mem.startsWith(u8, arg, "--profile=")) {
+            if (profile != null) return usage(gpa, "--profile specified more than once", .{});
+            if (std.mem.eql(u8, arg, "--profile")) {
+                i += 1;
+                if (i == options.len) return usage(gpa, "--profile needs a value", .{});
+                profile = options[i];
+            } else profile = arg["--profile=".len..];
+        }
+    }
+    if (profile != null and release) return usage(gpa, "choose either --release or --profile", .{});
+    const chosen = profile orelse if (release) "release" else defaultProfile(command).?;
+    if (!validProfile(chosen)) return usage(gpa, "invalid Cargo profile name: '{s}'", .{chosen});
+    // Cargo's CLI config overrides the selected profile's normal debug
+    // setting for this invocation only. Every other flag stays as given.
+    try out.appendSlice(gpa, args[0..marker]);
+    try out.append(gpa, "--config");
+    try out.append(gpa, try std.fmt.allocPrint(gpa, "profile.{s}.debug={s}", .{ chosen, debugValue(mode) }));
+    try out.appendSlice(gpa, args[marker..]);
+    return out.items;
+}
+
+pub fn cacheEnvironment(gpa: Allocator, env: *sys.Env, local: bool, store: ?[]const u8, wrapper: []const u8) (UsageError || sys.Error || Allocator.Error)!void {
+    if (!local) return;
+    // Never silently replace another wrapper such as sccache.
+    for ([_][]const u8{ "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER" }) |name| {
+        if (env.get(name)) |v| if (v.len > 0) return usage(gpa, "{s} is already set; unset it to use --cache local", .{name});
+    }
+    try env.put(gpa, "RUSTC_WRAPPER", wrapper);
+    if (store) |s| try env.put(gpa, "CARGO_SLIM_STORE", try absolute(gpa, s));
+}
+
+fn absolute(gpa: Allocator, p: []const u8) ![]const u8 {
+    if (sys.realpath(gpa, p)) |r| return r else |_| {}
+    const cwd = try sys.getcwd(gpa);
+    return std.fs.path.resolve(gpa, &.{ cwd, p });
+}
+
+fn optionValue(args: []const []const u8, i: *usize, name: []const u8) ?[]const u8 {
+    const arg = args[i.*];
+    if (std.mem.eql(u8, arg, name)) {
+        if (i.* + 1 >= args.len) return null;
+        i.* += 1;
+        return args[i.*];
+    }
+    return arg[name.len + 1 ..];
+}
+
+fn matches(arg: []const u8, name: []const u8) bool {
+    return std.mem.eql(u8, arg, name) or (std.mem.startsWith(u8, arg, name) and arg.len > name.len and arg[name.len] == '=');
+}
+
+fn run(gpa: Allocator, args: []const []const u8) !u8 {
+    var cargo: []const u8 = "cargo";
+    var debug: DebugMode = .inherit;
+    var local = false;
+    var store: ?[]const u8 = null;
+    var i: usize = 0;
+    while (i < args.len) : (i += 1) {
+        const arg = args[i];
+        if (std.mem.eql(u8, arg, "-h") or std.mem.eql(u8, arg, "--help")) {
+            try sys.writeAll(1, USAGE);
+            return 0;
+        } else if (matches(arg, "--cargo")) {
+            cargo = optionValue(args, &i, "--cargo") orelse return usage(gpa, "argument --cargo: expected one argument", .{});
+        } else if (matches(arg, "--debug")) {
+            const v = optionValue(args, &i, "--debug") orelse return usage(gpa, "argument --debug: expected one argument", .{});
+            debug = std.meta.stringToEnum(DebugMode, v) orelse return usage(gpa, "argument --debug: invalid choice: '{s}'", .{v});
+        } else if (matches(arg, "--cache")) {
+            const v = optionValue(args, &i, "--cache") orelse return usage(gpa, "argument --cache: expected one argument", .{});
+            if (std.mem.eql(u8, v, "local")) local = true else if (std.mem.eql(u8, v, "off")) local = false else return usage(gpa, "argument --cache: invalid choice: '{s}'", .{v});
+        } else if (matches(arg, "--store")) {
+            store = optionValue(args, &i, "--store") orelse return usage(gpa, "argument --store: expected one argument", .{});
+        } else if (std.mem.startsWith(u8, arg, "-") and !std.mem.eql(u8, arg, "--")) {
+            return usage(gpa, "unrecognized arguments: {s}", .{arg});
+        } else break;
+    }
+    var forwarded = args[i..];
+    if (forwarded.len > 0 and std.mem.eql(u8, forwarded[0], "--")) forwarded = forwarded[1..];
+    const command = try debugCommand(gpa, cargo, forwarded, debug);
+    var env = try sys.Env.fromProcess(gpa);
+    try cacheEnvironment(gpa, &env, local, store, try siblingWrapper(gpa));
+    const child = try sys.spawn(gpa, command, .{ .env = env });
+    return child.wait();
+}
+
+/// cargo-slim-rustc next to this executable.
+fn siblingWrapper(gpa: Allocator) ![]const u8 {
+    const self = try sys.selfExe(gpa);
+    return std.fs.path.join(gpa, &.{ sys.dirname(self), "cargo-slim-rustc" });
+}
+
+pub fn main(init: std.process.Init.Minimal) u8 {
+    var arena_state = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    const gpa = arena_state.allocator();
+    var list: std.ArrayList([]const u8) = .empty;
+    var it = std.process.Args.Iterator.init(init.args);
+    _ = it.skip();
+    while (it.next()) |arg| list.append(gpa, arg) catch return 70;
+    return run(gpa, list.items) catch |err| {
+        if (err == error.Usage) {
+            const text = std.fmt.allocPrint(gpa, "{s}cargo-slim: error: {s}\n", .{ USAGE[0..std.mem.indexOf(u8, USAGE, "\n\n").? + 1], usage_message }) catch return 2;
+            sys.writeAll(2, text) catch {};
+            return 2;
+        }
+        const text = std.fmt.allocPrint(gpa, "cargo-slim: error: {s}\n", .{@errorName(err)}) catch return 1;
+        sys.writeAll(2, text) catch {};
+        return 1;
+    };
+}
+
+test "debug policy matches cargo_slim.py" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const cmd = try debugCommand(a, "cargo", &.{ "+nightly", "test", "-vr", "--", "--nocapture" }, .off);
+    const want = [_][]const u8{ "cargo", "+nightly", "test", "-vr", "--config", "profile.release.debug=0", "--", "--nocapture" };
+    try std.testing.expectEqual(want.len, cmd.len);
+    for (want, cmd) |w, g| try std.testing.expectEqualStrings(w, g);
+    try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "build", "--release", "--profile", "x" }, .full));
+    try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "doc" }, .full));
+    try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "build", "--profile=a.b" }, .full));
+    const inherit = try debugCommand(a, "cargo", &.{"doc"}, .inherit);
+    try std.testing.expectEqual(@as(usize, 2), inherit.len);
+}
