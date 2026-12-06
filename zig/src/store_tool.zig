@@ -20,7 +20,7 @@ const Allocator = std.mem.Allocator;
 const Value = json.Value;
 
 const USAGE =
-    \\usage: cargo-slim-store [-h] [--store STORE] {stats,explain,timings,verify,prune} ...
+    \\usage: cargo-slim-store [-h] [--store STORE] {stats,explain,timings,verify,prune,du} ...
     \\
     \\Inspect, verify, explain and (explicitly) prune the Cargo Slim unit store.
     \\
@@ -31,6 +31,8 @@ const USAGE =
     \\                                       per-unit cache timing; critical path from `cargo build --timings`
     \\  prune    [--older-than-days N] [--crate NAME] [--quarantine] [--apply]
     \\                                       preview removal of selected entries; nothing changes without --apply
+    \\  du       [PATH ...]                  disk use of the store and target directories, counting
+    \\                                       copy-on-write clones once (APFS private sizes)
     \\
 ;
 
@@ -712,6 +714,23 @@ fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine:
     return plan;
 }
 
+// ------------------------------------------------------------------ du
+
+/// Each tree alone, then all of them together: a clone shared between the
+/// store and a target is counted once only in the total.
+fn du(ctx: Ctx, extra: []const []const u8) !Value {
+    const gpa = ctx.gpa;
+    var roots: std.ArrayList([]const u8) = .empty;
+    try roots.append(gpa, ctx.store.root);
+    for (extra) |p| try roots.append(gpa, if (std.fs.path.isAbsolute(p)) p else try std.fs.path.join(gpa, &.{ try sys.getcwd(gpa), p }));
+    var each = json.object();
+    for (roots.items) |r| try json.put(gpa, &each, r, try spaceValue(gpa, try clone.space(gpa, &.{r}), null));
+    var out = json.object();
+    try json.put(gpa, &out, "paths", each);
+    try json.put(gpa, &out, "total", try spaceValue(gpa, try clone.space(gpa, roots.items), null));
+    return out;
+}
+
 // ------------------------------------------------------------------ main
 
 fn parseFloat(gpa: Allocator, name: []const u8, v: []const u8) Exit!f64 {
@@ -737,7 +756,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     }
     if (i == args.len) return usageError(gpa, "the following arguments are required: command", .{});
     const command = args[i];
-    const known = [_][]const u8{ "stats", "explain", "timings", "verify", "prune" };
+    const known = [_][]const u8{ "stats", "explain", "timings", "verify", "prune", "du" };
     for (known) |k| {
         if (std.mem.eql(u8, k, command)) break;
     } else return usageError(gpa, "argument command: invalid choice: '{s}'", .{command});
@@ -747,6 +766,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var older: ?f64 = null;
     var quarantine = false;
     var apply = false;
+    var paths: std.ArrayList([]const u8) = .empty;
     i += 1;
     while (i < args.len) : (i += 1) {
         const arg = args[i];
@@ -783,6 +803,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             quarantine = true;
         } else if (is(arg, "--apply") and cmd_prune) {
             apply = true;
+        } else if (is(command, "du") and !std.mem.startsWith(u8, arg, "-")) {
+            try paths.append(gpa, arg);
         } else return usageError(gpa, "unrecognized arguments: {s}", .{arg});
     }
     // An empty --crate selects nothing, as in slim_store.py.
@@ -807,6 +829,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
         try explain(ctx, crate_filter, since)
     else if (std.mem.eql(u8, command, "timings"))
         try timings(ctx, html, since)
+    else if (std.mem.eql(u8, command, "du"))
+        try du(ctx, paths.items)
     else
         try prune(ctx, older, crate_filter, quarantine, apply);
     const text = try json.pretty(gpa, result, 2);
