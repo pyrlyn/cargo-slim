@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Run stock Cargo (or an explicitly selected Cargo) with optional per-run debug policy."""
+"""Run stock Cargo (or an explicitly selected Cargo) with optional per-run debug policy
+and an opt-in local unit cache shared between checkouts (see slim_cache.py)."""
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+
+WRAPPER = Path(__file__).resolve().parent / "slim_rustc.py"
 
 DEBUG = {"full": "2", "off": "0", "line-tables-only": '"line-tables-only"'}
 DEFAULT_PROFILE = {
@@ -55,10 +60,26 @@ def debug_command(cargo: str, args: list[str], mode: str) -> list[str]:
     return [cargo, *args[:marker], "--config", config, *args[marker:]]
 
 
+def cache_environment(env: dict[str, str], mode: str, store: str | None) -> dict[str, str]:
+    if mode == "off":
+        return env
+    # Never silently replace another wrapper such as sccache.
+    for name in ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"):
+        if env.get(name):
+            raise ValueError(f"{name} is already set; unset it to use --cache local")
+    env = dict(env, RUSTC_WRAPPER=str(WRAPPER))
+    if store:
+        env["CARGO_SLIM_STORE"] = str(Path(store).resolve())
+    return env
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cargo", default="cargo", help="Cargo executable (default: stock cargo on PATH)")
     parser.add_argument("--debug", choices=("inherit", *DEBUG), default="inherit")
+    parser.add_argument("--cache", choices=("off", "local"), default="off",
+                        help="local: reuse completed library units across checkouts (default: off)")
+    parser.add_argument("--store", help="cache store directory (default: per-user cache directory)")
     parser.add_argument("cargo_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     forwarded = args.cargo_args
@@ -66,9 +87,10 @@ def main() -> int:
         forwarded = forwarded[1:]
     try:
         command = debug_command(args.cargo, forwarded, args.debug)
+        env = cache_environment(dict(os.environ), args.cache, args.store)
     except ValueError as error:
         parser.error(str(error))
-    return subprocess.call(command)
+    return subprocess.call(command, env=env)
 
 
 if __name__ == "__main__":
