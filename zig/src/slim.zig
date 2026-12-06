@@ -4,6 +4,7 @@ pub const json = @import("json.zig");
 pub const clone = @import("clone.zig");
 pub const cache = @import("cache.zig");
 pub const macho = @import("macho.zig");
+pub const doctor = @import("doctor.zig");
 pub const timing = @import("timing.zig");
 
 test {
@@ -12,5 +13,6 @@ test {
     _ = clone;
     _ = cache;
     _ = macho;
+    _ = doctor;
     _ = timing;
 }

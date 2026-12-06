@@ -5,11 +5,12 @@ const std = @import("std");
 const slim = @import("slim");
 const sys = slim.sys;
 const cache = slim.cache;
+const doctorModule = slim.doctor;
 const Allocator = std.mem.Allocator;
 
 const USAGE =
     \\usage: cargo-slim [-h] [--cargo CARGO] [--debug {inherit,full,off,line-tables-only}]
-    \\                  [--cache {off,local}] [--store STORE] [--relocate]
+    \\                  [--cache {off,local}] [--store STORE] [--relocate] [--doctor]
     \\                  [-- ] cargo_args ...
     \\
     \\Run stock Cargo with an optional per-run debug policy and an opt-in local
@@ -23,6 +24,7 @@ const USAGE =
     \\  --relocate      with --cache local: also reuse workspace, incremental and linked
     \\                  units across checkouts; workspace paths in debug info become
     \\                  relative to the workspace root
+    \\  --doctor        check the installation, the store and cloning, then exit
     \\
 ;
 
@@ -157,6 +159,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var local = false;
     var store: ?[]const u8 = null;
     var relocate = false;
+    var doctor = false;
     var i: usize = 0;
     while (i < args.len) : (i += 1) {
         const arg = args[i];
@@ -175,10 +178,13 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             store = optionValue(args, &i, "--store") orelse return usage(gpa, "argument --store: expected one argument", .{});
         } else if (std.mem.eql(u8, arg, "--relocate")) {
             relocate = true;
+        } else if (std.mem.eql(u8, arg, "--doctor")) {
+            doctor = true;
         } else if (std.mem.startsWith(u8, arg, "-") and !std.mem.eql(u8, arg, "--")) {
             return usage(gpa, "unrecognized arguments: {s}", .{arg});
         } else break;
     }
+    if (doctor) return doctorModule.run(gpa, cargo, try siblingWrapper(gpa), if (store) |s| try absolute(gpa, s) else null);
     var forwarded = args[i..];
     if (forwarded.len > 0 and std.mem.eql(u8, forwarded[0], "--")) forwarded = forwarded[1..];
     const command = try debugCommand(gpa, cargo, forwarded, debug);
