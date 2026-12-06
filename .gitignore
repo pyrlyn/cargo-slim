@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 .mypy_cache/
+
+# Zig build output
+zig/.zig-cache/
+zig/zig-out/

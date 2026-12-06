@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WRAPPER = ROOT / "scripts" / "cargo_slim.py"
 TOOLCHAIN = os.environ.get("CARGO_SLIM_TEST_TOOLCHAIN")
 OLD_TOOLCHAIN = os.environ.get("CARGO_SLIM_TEST_OLD_TOOLCHAIN")
+# CARGO_SLIM_TEST_CLI runs the same tests against another implementation of
+# cargo_slim.py, such as the Zig `cargo-slim` executable.
+LAUNCH = [os.environ["CARGO_SLIM_TEST_CLI"]] if os.environ.get("CARGO_SLIM_TEST_CLI") else [sys.executable, str(WRAPPER)]
 
 CRATES = {
     "leaf": {
@@ -96,7 +99,7 @@ class CrossCheckoutCacheTest(unittest.TestCase):
 
     def cargo(self, root: Path, *args: str, slim: bool = True, env: dict | None = None,
               pin: list | None = None) -> subprocess.CompletedProcess:
-        command = [sys.executable, str(WRAPPER), "--cache", "local" if slim else "off",
+        command = [*LAUNCH, "--cache", "local" if slim else "off",
                    "--store", str(self.store), "--", *(self.pin if pin is None else pin), *args, "--offline"]
         result = subprocess.run(command, cwd=root, env=dict(self.env, **(env or {})),
                                 capture_output=True, text=True, timeout=300)
@@ -212,7 +215,7 @@ class CrossCheckoutCacheTest(unittest.TestCase):
 
     def test_concurrent_cold_builds_share_one_store(self):
         roots = [self.checkout(f"c{i}") for i in range(3)]
-        command = [sys.executable, str(WRAPPER), "--cache", "local", "--store", str(self.store), "--",
+        command = [*LAUNCH, "--cache", "local", "--store", str(self.store), "--",
                    *self.pin, "build", "--offline"]
         procs = [subprocess.Popen(command, cwd=root, env=self.env, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, text=True) for root in roots]
