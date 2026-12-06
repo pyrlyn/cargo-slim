@@ -676,17 +676,85 @@ fn envDigests(gpa: Allocator, env: sys.Env, roots: Roots, secret: [32]u8) Error!
     return out;
 }
 
-/// Per-process file digest memo keyed by inode identity.
+/// File digests: memoized per process by inode identity and, for large
+/// files (rlibs, test binaries), shared between wrapper processes through
+/// the store, so a dependency is hashed once per build and not once per
+/// dependent.
 pub const Hasher = struct {
     memo: std.AutoHashMapUnmanaged([4]i128, [64]u8) = .empty,
+    shared: ?Shared = null,
+
+    const Shared = struct { store: Store, secret: [32]u8 };
+    // Below this, hashing the file costs less than reading a record.
+    const SHARED_MIN = 256 << 10;
 
     pub fn file(h: *Hasher, gpa: Allocator, p: []const u8) Error![64]u8 {
         const st = try sys.stat(p);
         const id = [4]i128{ st.dev, st.ino, st.size, st.mtime_ns };
         if (h.memo.get(id)) |d| return d;
-        const d = try clone.hashFile(p, false);
+        const d = h.recall(gpa, p, st) orelse blk: {
+            const fd = try sys.openRead(p, false);
+            defer sys.close(fd);
+            const before = try sys.fstat(fd);
+            const digest = try clone.hashFd(fd);
+            if (clone.unchanged(before, try sys.fstat(fd))) h.record(gpa, p, before, &digest);
+            break :blk digest;
+        };
         try h.memo.put(gpa, id, d);
         return d;
+    }
+
+    /// `p` was just written with bytes hashing to `digest`.
+    pub fn remember(h: *Hasher, gpa: Allocator, p: []const u8, digest: []const u8) void {
+        const st = sys.stat(p) catch return;
+        h.record(gpa, p, st, digest);
+    }
+
+    // One record per path, holding the identity it was hashed at and MAC'd
+    // with the store secret. Any write to the file changes its ctime, which
+    // no user can set back, so a record for older contents never matches.
+    fn recordPath(sh: Shared, gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
+        const name = try mac(gpa, sh.secret, try std.mem.concat(gpa, u8, &.{ "digest-path\n", p }));
+        return sh.store.path(&.{ "digests", name[0..2], name });
+    }
+
+    fn body(gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) Allocator.Error![]const u8 {
+        return std.fmt.allocPrint(gpa, "{s}\n{d} {d} {d} {d} {d}\n{s}", .{ p, st.dev, st.ino, st.size, st.mtime_ns, st.ctime_ns, digest });
+    }
+
+    fn recall(h: *Hasher, gpa: Allocator, p: []const u8, st: sys.Stat) ?[64]u8 {
+        const sh = h.shared orelse return null;
+        if (st.size < SHARED_MIN) return null;
+        const text = sys.readFile(gpa, recordPath(sh, gpa, p) catch return null) catch return null;
+        const nl = std.mem.lastIndexOfScalar(u8, text, '\n') orelse return null;
+        const stored = text[0..nl];
+        if (stored.len < 64) return null;
+        const digest = stored[stored.len - 64 ..];
+        const expected = body(gpa, p, st, digest) catch return null;
+        if (!std.mem.eql(u8, stored, expected)) return null;
+        const tag = mac(gpa, sh.secret, expected) catch return null;
+        if (!std.mem.eql(u8, std.mem.trim(u8, text[nl + 1 ..], " \r\n"), tag)) return null;
+        return digest[0..64].*;
+    }
+
+    // Best effort: a lost or torn record only costs a hash next time.
+    fn record(h: *Hasher, gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) void {
+        const sh = h.shared orelse return;
+        if (st.size < SHARED_MIN or digest.len != 64) return;
+        const final = recordPath(sh, gpa, p) catch return;
+        sys.mkdirAll(sys.dirname(final), 0o700) catch return;
+        const text = body(gpa, p, st, digest) catch return;
+        const tag = mac(gpa, sh.secret, text) catch return;
+        const tmp = sh.store.tmpPath("digest") catch return;
+        defer sys.unlinkIfExists(tmp);
+        const fd = sys.createExcl(tmp, 0o600) catch return;
+        {
+            defer sys.close(fd);
+            sys.writeAll(fd, text) catch return;
+            sys.writeAll(fd, "\n") catch return;
+            sys.writeAll(fd, tag) catch return;
+        }
+        sys.rename(tmp, final) catch {};
     }
 };
 
@@ -893,7 +961,7 @@ fn validEntry(entry: Value) bool {
 }
 
 /// null when the entry applies here, else the first mismatch reason.
-fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: [32]u8, hasher: *Hasher) Error!?[]const u8 {
+fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: [32]u8) Error!?[]const u8 {
     if (json.get(entry, "pinned")) |pinned| if (pinned == .object) {
         var it = pinned.object.iterator();
         while (it.next()) |kv| {
@@ -912,13 +980,20 @@ fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: 
             if (!same) return try std.mem.concat(gpa, u8, &.{ "env-dep-changed:", kv.key_ptr.* });
         }
     };
-    if (json.get(entry, "inputs")) |inputs| if (inputs == .array) for (inputs.array.items) |pair| {
+    const inputs = json.get(entry, "inputs") orelse return null;
+    if (inputs != .array) return null;
+    const jobs = try gpa.alloc(InputJob, inputs.array.items.len);
+    for (inputs.array.items, jobs) |pair, *job| {
         if (pair != .array or pair.array.items.len != 2 or pair.array.items[0] != .string or pair.array.items[1] != .string)
             return "input-missing";
-        const p = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing";
-        const digest = hasher.file(gpa, p) catch return "input-missing";
+        job.* = .{ .path = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing" };
+    }
+    forEachParallel(InputJob, jobs, hashInput);
+    // In order, so the reason names the first input that differs.
+    for (inputs.array.items, jobs) |pair, job| {
+        const digest = job.digest orelse return "input-missing";
         if (!std.mem.eql(u8, &digest, pair.array.items[1].string)) return "input-changed";
-    };
+    }
     return null;
 }
 
@@ -958,6 +1033,7 @@ fn prepare(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []const 
     p.roots = try localRoots(gpa, p.inv.?, env, cwd);
     p.store = try Store.open(gpa, store_root orelse try defaultStore(gpa, env), true);
     p.secret = try p.store.secret();
+    hasher.shared = .{ .store = p.store, .secret = p.secret };
     p.key = try computeKey(p.store, p.inv.?, env, cwd, p.roots, p.secret, hasher);
 }
 
@@ -995,7 +1071,7 @@ pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []con
             reason = "corrupt-entry";
             continue;
         };
-        const mismatch = matchEntry(gpa, entry, roots, env, secret, hasher) catch |err| {
+        const mismatch = matchEntry(gpa, entry, roots, env, secret) catch |err| {
             if (err == error.Ineligible) {
                 reason = "input-missing";
                 continue;
@@ -1021,7 +1097,61 @@ pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []con
 
 pub const Restored = struct { bytes: u64 = 0, clone: u32 = 0, copy: u32 = 0 };
 
-const Staged = struct { tmp: []const u8, final: []const u8 };
+const Staged = struct { tmp: []const u8, final: []const u8, kind: []const u8, digest: []const u8 };
+
+/// One store blob to clone (or copy) into place and verify.
+const Job = struct {
+    blob: []const u8,
+    tmp: []const u8,
+    digest: []const u8,
+    mode: u32,
+    method: clone.Method = .copy,
+    err: ?anyerror = null,
+};
+
+fn runJob(job: *Job) void {
+    // A fresh inode (clone or copy), never a link to the store blob,
+    // holding bytes proven to match the digest.
+    job.method = clone.materializeVerified(job.blob, job.tmp, job.digest, false) catch |err| {
+        job.err = err;
+        return;
+    };
+    sys.chmod(job.tmp, job.mode) catch |err| {
+        job.err = err;
+    };
+}
+
+/// Run `f` on every item, on up to 8 threads. A unit can have hundreds of
+/// object files (one per codegen unit) and source files; cloning and
+/// hashing them in parallel keeps a hit off the critical path. `f` must
+/// touch only its own item and allocate nothing.
+fn forEachParallel(comptime T: type, items: []T, comptime f: fn (*T) void) void {
+    const Pool = struct {
+        fn worker(all: []T, next: *std.atomic.Value(usize)) void {
+            while (true) {
+                const i = next.fetchAdd(1, .monotonic);
+                if (i >= all.len) return;
+                f(&all[i]);
+            }
+        }
+    };
+    const per_thread = 16;
+    const wanted = @min(8, (items.len + per_thread - 1) / per_thread);
+    var threads: [8]?std.Thread = @splat(null);
+    var next = std.atomic.Value(usize).init(0);
+    // A thread that cannot start leaves its share to the others.
+    if (wanted > 1) for (1..wanted) |t| {
+        threads[t] = std.Thread.spawn(.{ .stack_size = 4 << 20 }, Pool.worker, .{ items, &next }) catch null;
+    };
+    Pool.worker(items, &next);
+    for (threads) |t| if (t) |thread| thread.join();
+}
+
+const InputJob = struct { path: []const u8, digest: ?[64]u8 = null };
+
+fn hashInput(job: *InputJob) void {
+    job.digest = clone.hashFile(job.path, false) catch null;
+}
 
 /// Materialize every output under temporary names, verify, then publish.
 pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!Restored {
@@ -1032,6 +1162,7 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
     var staged: std.ArrayList(Staged) = .empty;
     defer for (staged.items) |s| sys.unlinkIfExists(s.tmp);
     var result: Restored = .{};
+    var jobs: std.ArrayList(Job) = .empty;
     for (json.get(entry, "outputs").?.array.items) |output| {
         const name = json.getStr(output, "name").?;
         const digest = json.getStr(output, "sha256").?;
@@ -1039,9 +1170,11 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         const tmp_name = try std.fmt.allocPrint(gpa, ".{s}.slim-{d}-{s}", .{ name, sys.getpid(), sys.randomHex(4) });
         const tmp = try std.fs.path.join(gpa, &.{ out_dir, tmp_name });
         const blob = try store.objectPath(digest);
-        try staged.append(gpa, .{ .tmp = tmp, .final = final });
+        const mode: u32 = @intCast(json.getInt(output, "mode").? & 0o777);
+        result.bytes += @intCast(json.getInt(output, "size").?);
         const template = json.truthy(json.get(output, "template"));
         const relocated = json.truthy(json.get(output, "macho"));
+        var on_disk = digest;
         if (template or relocated) {
             const data = sys.readFile(gpa, blob) catch |err| {
                 if (err == error.NotFound) return ineligible("missing-blob");
@@ -1052,32 +1185,36 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
                 return ineligible("corrupt-blob");
             }
             const rendered = if (template) try renderBytes(gpa, data, roots) else try renderMachO(gpa, data, roots);
+            if (relocated) on_disk = try gpa.dupe(u8, &sha256Hex(rendered));
+            try staged.append(gpa, .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk });
             const fd = try sys.createExcl(tmp, 0o644);
             defer sys.close(fd);
             try sys.writeAll(fd, rendered);
+            try sys.chmod(tmp, mode);
         } else {
-            // A fresh inode (clone or copy), never a link to the store blob,
-            // holding bytes proven to match the digest.
-            const method = clone.materializeVerified(blob, tmp, digest, false) catch |err| switch (err) {
-                error.NotFound => return ineligible("missing-blob"),
-                error.DigestMismatch => {
-                    store.quarantine(blob, "blob");
-                    return ineligible("corrupt-blob");
-                },
-                error.NoSpace => return ineligible("disk-full"),
-                else => return err,
-            };
-            switch (method) {
-                .clone => result.clone += 1,
-                .copy => result.copy += 1,
-            }
+            try staged.append(gpa, .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk });
+            try jobs.append(gpa, .{ .blob = blob, .tmp = tmp, .digest = digest, .mode = mode });
         }
-        try sys.chmod(tmp, @intCast(json.getInt(output, "mode").? & 0o777));
-        // Fresh mtimes: Cargo compares dependency output times, and a
-        // restored file must look exactly as new as a compiled one.
-        try sys.touch(tmp);
-        result.bytes += @intCast(json.getInt(output, "size").?);
     }
+    forEachParallel(Job, jobs.items, runJob);
+    for (jobs.items) |job| {
+        if (job.err) |err| switch (err) {
+            error.NotFound => return ineligible("missing-blob"),
+            error.DigestMismatch => {
+                store.quarantine(job.blob, "blob");
+                return ineligible("corrupt-blob");
+            },
+            error.NoSpace => return ineligible("disk-full"),
+            else => return @as(Error, @errorCast(err)),
+        };
+        switch (job.method) {
+            .clone => result.clone += 1,
+            .copy => result.copy += 1,
+        }
+    }
+    // Fresh mtimes, in output order: Cargo compares dependency output
+    // times, and a restored file must look exactly as new as a compiled one.
+    for (staged.items) |st| try sys.touch(st.tmp);
     var streams: [2]?[]const u8 = .{ null, null };
     inline for (.{ "stdout", "stderr" }, 0..) |name, i| {
         if (json.getStr(entry, name)) |digest| if (digest.len > 0) {
@@ -1094,6 +1231,10 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         };
     }
     for (staged.items) |s| try sys.rename(s.tmp, s.final);
+    // Dependents hash these as externs: spare them the work.
+    if (d.hasher) |h| for (staged.items) |s| {
+        if (std.mem.eql(u8, s.kind, "link") or std.mem.eql(u8, s.kind, "metadata")) h.remember(gpa, s.final, s.digest);
+    };
     staged.clearRetainingCapacity();
     if (streams[0]) |data| sys.writeAll(out_fd, data) catch {};
     if (streams[1]) |data| sys.writeAll(err_fd, data) catch {};
@@ -1197,6 +1338,8 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         const digest = try gpa.dupe(u8, &sha256Hex(data));
         try json.put(gpa, &record, "sha256", json.str(digest));
         try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template or relocated) null else .{ .fd = fd, .before = before } });
+        // Dependents hash this output as an extern: spare them the work.
+        if (!template and !relocated and !std.mem.eql(u8, kind, "dep-info")) if (d.hasher) |h| h.record(gpa, p, before, digest);
         if (template) c.dep_info_digest = digest;
         try json.push(&c.outputs, record);
     }
@@ -1369,4 +1512,35 @@ test "arg labels never include values" {
     const labels = try argLabels(a, &.{ "--cfg", "feature=\"x\"", "-Cdebuginfo=2", "-C", "opt-level=3", "src/lib.rs", "--edition=2021", "-g" });
     const text = try json.canonical(a, labels);
     try std.testing.expectEqualStrings("[\"--cfg\",\"--cfg=...\",\"-C debuginfo=...\",\"-C\",\"-C opt-level=...\",\"(input)\",\"--edition=...\",\"-g\"]", text);
+}
+
+test "shared digests: recalled only for the same file contents and key" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const dir = try std.fmt.allocPrint(a, "/tmp/cargo-slim-zig-digest-{d}", .{sys.getpid()});
+    defer sys.removeTree(a, dir) catch {};
+    const store = try Store.open(a, try std.fs.path.join(a, &.{ dir, "store" }), true);
+    const file = try std.fs.path.join(a, &.{ dir, "big.rlib" });
+    const fd = try sys.createExcl(file, 0o644);
+    const big = try a.alloc(u8, Hasher.SHARED_MIN);
+    @memset(big, 'x');
+    try sys.writeAll(fd, big);
+    sys.close(fd);
+    var first = Hasher{ .shared = .{ .store = store, .secret = try store.secret() } };
+    const digest = try first.file(a, file);
+    // Another process with the same secret finds the record.
+    var second = Hasher{ .shared = first.shared };
+    try std.testing.expectEqualStrings(&digest, &(second.recall(a, file, try sys.stat(file)).?));
+    // A different secret (someone else's record) is not trusted.
+    var other = Hasher{ .shared = .{ .store = store, .secret = @splat(7) } };
+    try std.testing.expect(other.recall(a, file, try sys.stat(file)) == null);
+    // Rewriting the file in place (same size) changes ctime: no recall.
+    var buf: sys.Path = undefined;
+    const again = std.c.open(try sys.z(file, &buf), .{ .ACCMODE = .WRONLY });
+    try std.testing.expect(again >= 0);
+    big[0] = 'y';
+    try sys.writeAll(again, big);
+    sys.close(again);
+    try std.testing.expect(second.recall(a, file, try sys.stat(file)) == null);
 }

@@ -69,7 +69,7 @@ fn cloneFd(fd: c_int, dest: []const u8) sys.Error!bool {
     return false;
 }
 
-fn hashFd(fd: c_int) sys.Error![64]u8 {
+pub fn hashFd(fd: c_int) sys.Error![64]u8 {
     var h = Sha256.init(.{});
     var buf: [CHUNK]u8 = undefined;
     var offset: u64 = 0;
@@ -90,7 +90,7 @@ pub fn hashFile(path: []const u8, nofollow: bool) sys.Error![64]u8 {
     return hashFd(fd);
 }
 
-fn unchanged(before: sys.Stat, after: sys.Stat) bool {
+pub fn unchanged(before: sys.Stat, after: sys.Stat) bool {
     // Any write changes ctime, which no user can set back.
     return before.ino == after.ino and before.size == after.size and
         before.mtime_ns == after.mtime_ns and before.ctime_ns == after.ctime_ns;
