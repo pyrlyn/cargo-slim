@@ -434,26 +434,36 @@ pub const Store = struct {
         sys.rename(file, target) catch {};
     }
 
-    /// Publish an immutable blob; clone it from `source` when possible.
-    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?[]const u8) Error![]const u8 {
+    /// Publish an immutable blob holding exactly `data` (hashed to
+    /// `digest`); clone it from `source`, the descriptor `data` was read
+    /// from, when the filesystem can.
+    ///
+    /// Blobs are not fsynced: every restore and `verify` re-proves a blob's
+    /// digest, so one torn by a crash is quarantined and the unit compiled.
+    /// Entries, which name blobs, are still written durably.
+    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?Source) Error![]const u8 {
         const final = try s.objectPath(digest);
         if (sys.exists(final)) return "present";
         try sys.mkdirOk(sys.dirname(final), 0o700);
-        const src = source orelse {
-            try s.writeAtomic(final, data, 0o444);
-            return "write";
-        };
         const tmp = try s.tmpPath(sys.basename(final));
         defer sys.unlinkIfExists(tmp);
-        // The blob must hold exactly the bytes that were hashed and scanned.
-        const method = clone.materializeVerified(src, tmp, digest, true) catch |err| {
+        var method: []const u8 = "write";
+        const cloned = if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| {
+            // The blob must hold exactly the bytes that were hashed and scanned.
             if (err == error.DigestMismatch) return ineligible("output-changed");
             return err;
-        };
+        } else false;
+        if (cloned) {
+            method = "clone";
+        } else {
+            const fd = try sys.createExcl(tmp, 0o600);
+            defer sys.close(fd);
+            try sys.writeAll(fd, data);
+            if (source != null) method = "copy";
+        }
         try sys.chmod(tmp, 0o444);
         try sys.rename(tmp, final);
-        try sys.fsyncDir(sys.dirname(final));
-        return method.name();
+        return method;
     }
 
     pub fn log(s: Store, event: Value) Error!void {
@@ -941,9 +951,13 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
 
 // ------------------------------------------------------------------ insert
 
-const Blob = struct { data: []const u8, source: ?[]const u8 };
+/// An output still open, with its stat from before it was read.
+pub const Source = struct { fd: c_int, before: sys.Stat };
+
+const Blob = struct { data: []const u8, source: ?Source };
 
 const Collected = struct {
+    fds: std.ArrayList(c_int) = .empty,
     outputs: Value,
     blobs: std.StringArrayHashMapUnmanaged(Blob),
     pinned: Value,
@@ -951,7 +965,8 @@ const Collected = struct {
 };
 
 /// Read the unit's outputs after a successful compile.
-fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
+fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!void {
+    c.* = .{ .outputs = json.array(gpa), .blobs = .empty, .pinned = json.object(), .dep_info_digest = "" };
     const inv = d.inv.?;
     const roots = d.roots.?;
     const out_dir = inv.out_dir.?;
@@ -970,7 +985,6 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
     }
     const sorted = try gpa.dupe([]const u8, names.keys());
     std.mem.sort([]const u8, sorted, {}, sys.lessThan);
-    var c: Collected = .{ .outputs = json.array(gpa), .blobs = .empty, .pinned = json.object(), .dep_info_digest = "" };
     for (sorted) |name| {
         const kind = names.get(name).?;
         const p = try std.fs.path.join(gpa, &.{ out_dir, name });
@@ -980,7 +994,10 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
         };
         // Anything older than this compile is a leftover, not its output.
         if (!info.isReg() or info.mtime_ns < started_ns - 50_000_000) return ineligible("stale-output");
-        var data = try sys.readFile(gpa, p);
+        const fd = try sys.openRead(p, true);
+        try c.fds.append(gpa, fd);
+        const before = try sys.fstat(fd);
+        var data = try sys.readFd(gpa, fd);
         var record = json.object();
         try json.put(gpa, &record, "name", json.str(name));
         try json.put(gpa, &record, "kind", json.str(kind));
@@ -1001,11 +1018,10 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
         }
         const digest = try gpa.dupe(u8, &sha256Hex(data));
         try json.put(gpa, &record, "sha256", json.str(digest));
-        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template) null else p });
+        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template) null else .{ .fd = fd, .before = before } });
         if (template) c.dep_info_digest = digest;
         try json.push(&c.outputs, record);
     }
-    return c;
 }
 
 fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8) Error!struct { Value, Value } {
@@ -1042,7 +1058,12 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     const store = d.store.?;
     const roots = d.roots.?;
     const inv = d.inv.?;
-    var c = try collect(gpa, d, started_ns);
+    var c: Collected = undefined;
+    collect(gpa, d, started_ns, &c) catch |err| {
+        for (c.fds.items) |fd| sys.close(fd);
+        return err;
+    };
+    defer for (c.fds.items) |fd| sys.close(fd);
     const text = try renderBytes(gpa, c.blobs.get(c.dep_info_digest).?.data, roots);
     const record = try depInfoRecord(gpa, d, text, env, cwd);
     var stream_digests: [2]Value = .{ .null, .null };

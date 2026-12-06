@@ -140,6 +140,19 @@ pub fn materializeVerified(source: []const u8, dest: []const u8, digest: []const
     return .copy;
 }
 
+/// Clone `fd` to a new `dest` and prove the clone holds the bytes the caller
+/// already read and hashed from `fd`, whose stat was `before`: any write
+/// since then changes ctime, which no user can set back. False when this
+/// filesystem cannot clone (nothing is created; the caller writes instead).
+pub fn cloneUnchanged(fd: c_int, before: sys.Stat, dest: []const u8) Error!bool {
+    if (force_copy or !try cloneFd(fd, dest)) return false;
+    if (!unchanged(before, try sys.fstat(fd))) {
+        sys.unlinkIfExists(dest);
+        return error.DigestMismatch;
+    }
+    return true;
+}
+
 // ------------------------------------------------------------------ space
 
 const ATTR_BIT_MAP_COUNT: u16 = 5;
