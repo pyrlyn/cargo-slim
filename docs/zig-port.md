@@ -1,6 +1,7 @@
 # Zig port of the Cargo Slim tooling
 
-Status: in progress (branch `zig-port`, based on `i5-diagnostics-bench`).
+Status: done (branch `zig-port`, based on `i5-diagnostics-bench`). Results
+below; the Python scripts stay and remain the reference.
 
 ## Why
 
@@ -44,6 +45,14 @@ one-off experiments whose reports are already in `docs/`.
 - **Copy-on-write:** APFS `fclonefileat` on macOS; `ioctl(FICLONE)` on Linux
   (Btrfs, XFS with reflink, bcachefs). Unsupported filesystems fall back to a
   verified copy, as before.
+- **`DYLD_*` stays out of keys (both implementations).** Cargo sets
+  `DYLD_FALLBACK_LIBRARY_PATH` for rustc, but macOS SIP strips `DYLD_*` when
+  a process starts through `/usr/bin/env`, so the Python wrapper never saw it
+  while a native wrapper does. Hashing it would split the key space between
+  the two; the variable only points the loader at the toolchain, which the
+  key already covers through the rustc identity.
+- **Linux `stat` goes through `statx`.** `std.c` on Linux exposes no
+  `struct stat`; the port reads the same fields from `statx(2)`.
 - **Zig toolchain:** 0.17.1 through mise, recorded in `zig/build.zig.zon`
   (`minimum_zig_version`).
 
@@ -65,3 +74,43 @@ one-off experiments whose reports are already in `docs/`.
    - wrapper start-up and the pinned Tokio benchmark: stock vs Python wrapper
      vs Zig wrapper, alternating runs.
 6. Docs, README, draft PR linked to #3, #4 and #5.
+
+## Results
+
+Checked 2026-12-06 on an Apple M3 Max (macOS 27.0.1, APFS) and in a Lima VM
+(Ubuntu 26.04, kernel 7.0.0, aarch64, Ubuntu's rustc 1.93.1) with loop-mounted
+XFS (`mkfs.xfs -m reflink=1`), Btrfs and ext4.
+
+- `zig build test` passes on macOS and, cross-compiled for
+  `aarch64-linux-musl`, on all three Linux filesystems. With
+  `CARGO_SLIM_TEST_REFLINK=1` the clone test demands a real clone: it passes
+  on XFS and Btrfs and fails on ext4, as it should.
+- The stock Cargo suite (`tests/test_slim_cache_stock.py`) passes against the
+  Python and the Zig CLI on macOS, and against the Zig CLI on XFS and Btrfs
+  (every hit restored by `clone`) and ext4 (verified copy).
+- `tests/test_zig_port.py`: each implementation hits the other's entries with
+  the same keys; `stats`, `verify`, `explain` and `timings` print identical
+  JSON. Passes on macOS and on XFS.
+- On XFS a restored `.rlib` reports `FIEMAP_EXTENT_SHARED` (`xfs_io fiemap`),
+  so the blocks are shared with the store, not copied.
+- `cargo-slim-bench report` renders byte-identical Markdown to
+  `report_bench_cache.py` for [stock-vs-slim-2026-12-06.json](stock-vs-slim-2026-12-06.json).
+- Pinned Tokio, [zig-vs-python-2026-12-06.md](zig-vs-python-2026-12-06.md):
+  cold build CPU overhead +5.0% with the Zig wrapper versus +14.8% with
+  Python; a second worktree takes 14.75 s CPU (Zig) versus 17.57 s (Python)
+  and 31.07 s (stock). Wrapper start-up: 4.7 ms versus 31.9 ms.
+
+Found on the way and fixed in both implementations:
+
+- `DYLD_*` in keys (see Decisions).
+- Without rustup, Cargo runs the wrapper with a bare `rustc`; the toolchain
+  identity now resolves it through `PATH` instead of failing every lookup.
+
+## Limitations
+
+- Physical-size accounting (`clone.space`, the benchmark's clone-aware
+  column) uses APFS private size and is macOS only; on Linux it reports
+  allocated blocks per file, which counts shared reflink extents twice.
+- The Python wrapper still copies on Linux; reflink is in the Zig port only.
+- Linux is checked on aarch64 only; x86_64 builds with
+  `-Dtarget=x86_64-linux-musl` but was not run.
