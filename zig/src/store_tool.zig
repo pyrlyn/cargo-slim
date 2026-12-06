@@ -15,6 +15,7 @@ const sys = slim.sys;
 const json = slim.json;
 const cache = slim.cache;
 const clone = slim.clone;
+const timing = slim.timing;
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
 
@@ -550,61 +551,6 @@ fn explain(ctx: Ctx, crate_filter: ?[]const u8, since: ?f64) !Value {
 
 // ------------------------------------------------------------------ timings
 
-pub fn cargoUnits(gpa: Allocator, html: []const u8) ![]Value {
-    const marker = "const UNIT_DATA = ";
-    const start = (std.mem.indexOf(u8, html, marker) orelse return error.NoUnitData) + marker.len;
-    const end = (std.mem.indexOfPos(u8, html, start, "];") orelse return error.NoUnitData) + 1;
-    const v = try json.parse(gpa, html[start..end]);
-    if (v != .array) return error.NoUnitData;
-    return v.array.items;
-}
-
-fn finish(u: Value) f64 {
-    return (json.getNum(u, "start") orelse 0) + (json.getNum(u, "duration") orelse 0);
-}
-
-/// Longest dependency chain ending at the last unit to finish.
-pub fn criticalPath(gpa: Allocator, units: []const Value) ![]Value {
-    if (units.len == 0) return &.{};
-    var by_id: std.AutoHashMapUnmanaged(i64, Value) = .empty;
-    var preds: std.AutoHashMapUnmanaged(i64, std.ArrayList(i64)) = .empty;
-    for (units) |u| try by_id.put(gpa, json.getInt(u, "i") orelse -1, u);
-    for (units) |u| {
-        for ([_][]const u8{ "unblocked_units", "unblocked_rmeta_units" }) |key| {
-            const list = json.get(u, key) orelse continue;
-            if (list != .array) continue;
-            for (list.array.items) |child| {
-                const id = switch (child) {
-                    .integer => |i| i,
-                    else => continue,
-                };
-                const slot = try preds.getOrPut(gpa, id);
-                if (!slot.found_existing) slot.value_ptr.* = .empty;
-                try slot.value_ptr.append(gpa, json.getInt(u, "i") orelse -1);
-            }
-        }
-    }
-    var current = units[0];
-    for (units[1..]) |u| if (finish(u) > finish(current)) {
-        current = u;
-    };
-    var path: std.ArrayList(Value) = .empty;
-    try path.append(gpa, current);
-    // A well-formed unit graph is acyclic; the bound only stops bad input.
-    while (path.items.len <= units.len) {
-        const ps = preds.get(json.getInt(current, "i") orelse -1) orelse break;
-        if (ps.items.len == 0) break;
-        var best: ?Value = null;
-        for (ps.items) |id| if (by_id.get(id)) |u| if (best == null or finish(u) > finish(best.?)) {
-            best = u;
-        };
-        current = best orelse break;
-        try path.append(gpa, current);
-    }
-    std.mem.reverse(Value, path.items);
-    return path.items;
-}
-
 fn timings(ctx: Ctx, html_path: ?[]const u8, since: ?f64) !Value {
     const gpa = ctx.gpa;
     var events: std.ArrayList(Value) = .empty;
@@ -631,10 +577,10 @@ fn timings(ctx: Ctx, html_path: ?[]const u8, since: ?f64) !Value {
     try json.put(gpa, &report, "wrapper_units", arr);
     if (html_path) |hp| {
         const html = sys.readFile(gpa, hp) catch return fatal(gpa, "cannot read {s}", .{hp});
-        const cargo = cargoUnits(gpa, html) catch return fatal(gpa, "no UNIT_DATA in {s}", .{hp});
+        const cargo = timing.cargoUnits(gpa, html) catch return fatal(gpa, "no UNIT_DATA in {s}", .{hp});
         var path = json.array(gpa);
         var total = Num{};
-        for (try criticalPath(gpa, cargo)) |unit| {
+        for (try timing.criticalPath(gpa, cargo)) |unit| {
             const name = json.getStr(unit, "name") orelse "";
             const version = json.getStr(unit, "version") orelse "";
             const target = std.mem.trim(u8, json.getStr(unit, "target") orelse "", " \t\r\n");
@@ -661,7 +607,7 @@ fn timings(ctx: Ctx, html_path: ?[]const u8, since: ?f64) !Value {
         var latest: ?Value = null;
         var latest_f: f64 = 0;
         for (cargo) |u| {
-            const f = finish(u);
+            const f = timing.finish(u);
             if (latest == null or f > latest_f) {
                 latest_f = f;
                 // start + duration keeps Python's int/float type.
@@ -898,14 +844,14 @@ test "critical path follows the latest predecessor" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
-    const units = try cargoUnits(a,
+    const units = try timing.cargoUnits(a,
         \\<script>
         \\const UNIT_DATA = [{"i":0,"name":"app","start":3.0,"duration":2.0,"unblocked_units":[],"unblocked_rmeta_units":[]},
         \\{"i":1,"name":"dep","start":0.0,"duration":3.0,"unblocked_units":[0],"unblocked_rmeta_units":[]},
         \\{"i":2,"name":"small","start":0.0,"duration":0.5,"unblocked_units":[0],"unblocked_rmeta_units":[]}];
         \\</script>
     );
-    const path = try criticalPath(a, units);
+    const path = try timing.criticalPath(a, units);
     try std.testing.expectEqual(@as(usize, 2), path.len);
     try std.testing.expectEqualStrings("dep", json.getStr(path[0], "name").?);
 }
