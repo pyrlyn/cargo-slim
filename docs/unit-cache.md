@@ -118,5 +118,5 @@ vendored directory source with a build script, a proc macro and a feature:
   files or variables it does not declare is not tracked.
 - Only library units are reused; build scripts, proc macros, binaries and
   workspace members always compile (the latter incrementally, as stock).
-- Restores copy bytes; copy-on-write materialization is issue #4.
+- Restores and inserts clone on APFS and copy elsewhere: [apfs-clone.md](apfs-clone.md).
 - No eviction yet; diagnostics, verification and pruning are issue #5.

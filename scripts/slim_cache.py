@@ -24,6 +24,8 @@ import stat
 import sys
 import time
 
+import slim_clone
+
 SCHEMA = 1
 STORE_ENV = "CARGO_SLIM_STORE"
 DISABLE_ENV = "CARGO_SLIM_CACHE"
@@ -329,12 +331,29 @@ class Store:
         except FileNotFoundError:
             pass  # Another process already moved it.
 
-    def put_blob(self, data: bytes, digest: str) -> None:
+    def put_blob(self, data: bytes, digest: str, source: Path | None = None) -> str:
+        """Publish an immutable blob; clone it from source when possible."""
         final = self.object_path(digest)
         if final.exists():
-            return
+            return "present"
         final.parent.mkdir(mode=0o700, exist_ok=True)
-        write_atomic(self, final, data, 0o444)
+        if source is None:
+            write_atomic(self, final, data, 0o444)
+            return "write"
+        tmp = self.tmp_path(final.name)
+        try:
+            # The blob must hold exactly the bytes that were hashed and scanned.
+            try:
+                method = slim_clone.materialize_verified(source, tmp, digest, durable=True)
+            except slim_clone.DigestMismatch:
+                raise Ineligible("output-changed") from None
+            os.chmod(tmp, 0o444)
+            os.replace(tmp, final)
+            fsync_dir(final.parent)
+            return method
+        finally:
+            if tmp.exists():
+                tmp.unlink()
 
     def log(self, event: dict) -> None:
         line = (json.dumps(event, sort_keys=True, separators=(",", ":")) + "\n").encode()
@@ -578,14 +597,10 @@ def decide(argv: list[str], env: dict[str, str], cwd: str, store_root: Path | No
 
 # ---------------------------------------------------------------- restore
 
-def materialize_copy(source: Path, dest: Path) -> None:
-    """Fresh private copy: the store blob is never linked into the target."""
-    with open(source, "rb") as src, open(dest, "xb") as dst:
-        while chunk := src.read(CHUNK):
-            dst.write(chunk)
-
-
-MATERIALIZE = materialize_copy
+def MATERIALIZE(source: Path, dest: Path, digest: str) -> str:
+    # A fresh inode (clone or copy), never a link to the store blob, holding
+    # bytes proven to match the digest.
+    return slim_clone.materialize_verified(source, dest, digest)
 
 
 def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
@@ -595,6 +610,7 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
     entry, roots, inv = decision.entry, decision.roots, decision.inv
     staged: list[tuple[Path, Path]] = []
     restored = 0
+    methods: dict[str, int] = {}
     try:
         for output in entry["outputs"]:
             final = inv.out_dir / output["name"]
@@ -609,11 +625,18 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
                 with open(tmp, "xb") as handle:
                     handle.write(render_bytes(data, roots))
             else:
-                MATERIALIZE(blob, tmp)
-                # Verify what Cargo will read, not the store's copy.
-                if sha256_file(tmp) != output["sha256"]:
+                try:
+                    method = MATERIALIZE(blob, tmp, output["sha256"])
+                except FileNotFoundError:
+                    raise Ineligible("missing-blob") from None
+                except slim_clone.DigestMismatch:
                     store.quarantine(blob, "blob")
-                    raise Ineligible("corrupt-blob")
+                    raise Ineligible("corrupt-blob") from None
+                except OSError as error:
+                    if error.errno == errno.ENOSPC:
+                        raise Ineligible("disk-full") from None
+                    raise
+                methods[method] = methods.get(method, 0) + 1
             os.chmod(tmp, output["mode"] & 0o777)
             # Fresh mtimes: Cargo compares dependency output times, and a
             # restored file must look exactly as new as a compiled one.
@@ -644,7 +667,7 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
     if "stderr" in streams:
         err.write(streams["stderr"])
         err.flush()
-    return {"bytes": restored}
+    return {"bytes": restored, "methods": methods}
 
 
 # ---------------------------------------------------------------- insert
@@ -688,7 +711,7 @@ def collect(decision: Decision, started_ns: int) -> tuple[list[dict], dict[str, 
                     pinned[root_name] = root
         digest = sha256_bytes(data)
         record["sha256"] = digest
-        blobs[digest] = data
+        blobs[digest] = (data, None if record.get("template") else path)
         outputs.append(record)
     return outputs, blobs, pinned
 
@@ -714,7 +737,7 @@ def insert(decision: Decision, stdout: bytes, stderr: bytes, env: dict[str, str]
     store, inv, roots = decision.store, decision.inv, decision.roots
     outputs, blobs, pinned = collect(decision, started_ns)
     dep_info = next(o for o in outputs if o["kind"] == "dep-info")
-    text = render_bytes(blobs[dep_info["sha256"]], roots).decode()
+    text = render_bytes(blobs[dep_info["sha256"]][0], roots).decode()
     inputs, env_deps = dep_info_record(decision, text, env, cwd)
     streams = {}
     for name, data in (("stdout", stdout), ("stderr", stderr)):
@@ -722,9 +745,11 @@ def insert(decision: Decision, stdout: bytes, stderr: bytes, env: dict[str, str]
         if data:
             data = template_bytes(data, roots)
             streams[name] = sha256_bytes(data)
-            blobs[streams[name]] = data
-    for digest, data in blobs.items():
-        store.put_blob(data, digest)
+            blobs[streams[name]] = (data, None)
+    methods: dict[str, int] = {}
+    for digest, (data, source) in blobs.items():
+        method = store.put_blob(data, digest, source)
+        methods[method] = methods.get(method, 0) + 1
     entry = {
         "schema": SCHEMA, "l1": decision.key.l1, "crate": inv.crate_name, "extra": inv.extra,
         "created": time.time(), "pinned": pinned, "inputs": inputs, "env_deps": env_deps,
@@ -735,7 +760,8 @@ def insert(decision: Decision, stdout: bytes, stderr: bytes, env: dict[str, str]
     directory = store.entry_dir(decision.key.l1)
     directory.mkdir(parents=True, mode=0o700, exist_ok=True)
     write_atomic(store, directory / f"{variant}.json", canonical(entry), 0o600)
-    return {"variant": variant, "pinned": sorted(pinned), "bytes": sum(o["size"] for o in outputs)}
+    return {"variant": variant, "pinned": sorted(pinned), "bytes": sum(o["size"] for o in outputs),
+            "methods": methods}
 
 
 def record_identity(decision: Decision, env: dict[str, str], cwd: str) -> dict:
