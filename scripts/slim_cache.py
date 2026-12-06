@@ -12,14 +12,12 @@ incremental state, debug maps and build-script behaviour stay stock.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import errno
 import hashlib
 import hmac
 import json
 import os
 from pathlib import Path
-import secrets
 import stat
 import sys
 import time
@@ -91,20 +89,17 @@ def default_store() -> Path:
 
 # ---------------------------------------------------------------- arguments
 
-@dataclass
+# Plain classes: the wrapper starts once per rustc call, and importing
+# dataclasses/secrets costs more than the classes save.
 class Invocation:
-    rustc: str
-    args: list[str]
-    crate_name: str = ""
-    extra: str = ""
-    out_dir: Path | None = None
-    crate_types: list[str] = field(default_factory=list)
-    emits: list[str] = field(default_factory=list)
-    externs: list[tuple[str, str]] = field(default_factory=list)
-    input: str = ""
-    incremental: bool = False
-    test: bool = False
-    native: bool = False
+    def __init__(self, rustc: str, args: list[str]):
+        self.rustc, self.args = rustc, args
+        self.crate_name = self.extra = self.input = ""
+        self.out_dir: Path | None = None
+        self.crate_types: list[str] = []
+        self.emits: list[str] = []
+        self.externs: list[tuple[str, str]] = []
+        self.incremental = self.test = self.native = False
 
     @property
     def unit(self) -> str:
@@ -304,7 +299,7 @@ class Store:
             pass
         else:
             with os.fdopen(fd, "wb") as handle:
-                handle.write(secrets.token_bytes(32))
+                handle.write(os.urandom(32))
                 handle.flush()
                 os.fsync(handle.fileno())
         data = path.read_bytes()
@@ -322,7 +317,7 @@ class Store:
         return self.root / "ident" / digest[:2] / digest
 
     def tmp_path(self, label: str) -> Path:
-        return self.root / "tmp" / f"{label}.{os.getpid()}.{secrets.token_hex(6)}"
+        return self.root / "tmp" / f"{label}.{os.getpid()}.{os.urandom(6).hex()}"
 
     def quarantine(self, path: Path, reason: str) -> None:
         target = self.root / "quarantine" / f"{int(time.time())}-{reason}-{path.name}"
@@ -457,10 +452,9 @@ def extern_identity(store: Store, hasher: Hasher, path: str) -> str:
     return "raw:" + digest
 
 
-@dataclass
 class Key:
-    l1: str
-    dims: dict
+    def __init__(self, l1: str, dims: dict):
+        self.l1, self.dims = l1, dims
 
 
 def compute_key(store: Store, inv: Invocation, env: dict[str, str], cwd: str,
@@ -477,11 +471,31 @@ def compute_key(store: Store, inv: Invocation, env: dict[str, str], cwd: str,
     return Key(l1=sha256_bytes(canonical(dims)), dims=dims)
 
 
+def arg_labels(args: list[str]) -> list[str]:
+    """Option names for each argument position, never option values."""
+    labels, expect = [], None
+    for arg in args:
+        if expect is not None:
+            key = arg.split("=", 1)[0] if expect in ("-C", "--codegen", "-Z") else ""
+            labels.append(f"{expect} {key}".strip() + "=...")
+            expect = None
+        elif not arg.startswith("-"):
+            labels.append("(input)")
+        elif arg in VALUE_OPTIONS or arg in SHORT_VALUE_OPTIONS:
+            labels.append(arg)
+            expect = arg
+        elif arg[:2] in ("-C", "-Z") and len(arg) > 2:
+            labels.append(arg[:2] + " " + arg[2:].split("=", 1)[0] + "=...")
+        else:
+            labels.append(arg.split("=", 1)[0] + ("=..." if "=" in arg else ""))
+    return labels
+
+
 def short_dims(dims: dict) -> dict:
     """Compact per-dimension digests for the event log (no raw values)."""
     return {
         "toolchain": dims["toolchain"][:16],
-        "args": sha256_bytes(canonical(dims["args"]))[:16],
+        "args": [value[:12] for value in dims["args"]],
         "cwd": (dims["cwd"] or "")[:16],
         "env": {name: (value or "")[:12] for name, value in dims["env"].items()},
         "externs": {name: value[:24] for name, value in dims["externs"].items()},
@@ -490,18 +504,15 @@ def short_dims(dims: dict) -> dict:
 
 # ---------------------------------------------------------------- lookup
 
-@dataclass
 class Decision:
-    kind: str  # "pass", "hit", "miss" or "observe"
-    reason: str
-    inv: Invocation | None = None
-    key: Key | None = None
-    roots: dict | None = None
-    entry: dict | None = None
-    entry_path: Path | None = None
-    store: Store | None = None
-    secret: bytes = b""
-    hasher: Hasher | None = None
+    def __init__(self, kind: str, reason: str, inv: Invocation | None = None, key: Key | None = None,
+                 roots: dict | None = None, entry: dict | None = None, entry_path: Path | None = None,
+                 store: "Store | None" = None, secret: bytes = b"", hasher: "Hasher | None" = None):
+        self.kind = kind  # "pass", "hit", "miss" or "observe"
+        self.reason = reason
+        self.inv, self.key, self.roots = inv, key, roots
+        self.entry, self.entry_path = entry, entry_path
+        self.store, self.secret, self.hasher = store, secret, hasher
 
 
 def resolve_input(text: str, roots: dict[str, str]) -> Path:
@@ -614,7 +625,7 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
     try:
         for output in entry["outputs"]:
             final = inv.out_dir / output["name"]
-            tmp = inv.out_dir / f".{output['name']}.slim-{os.getpid()}-{secrets.token_hex(4)}"
+            tmp = inv.out_dir / f".{output['name']}.slim-{os.getpid()}-{os.urandom(4).hex()}"
             blob = store.object_path(output["sha256"])
             staged.append((tmp, final))
             if output.get("template"):

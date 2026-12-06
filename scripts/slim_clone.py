@@ -11,7 +11,6 @@ lengths or ``st_blocks`` (which count shared blocks once per file).
 """
 from __future__ import annotations
 
-import ctypes
 import errno
 import hashlib
 import os
@@ -31,6 +30,8 @@ _libc = None
 def _darwin_libc():
     global _libc
     if _libc is None:
+        import ctypes  # Only when cloning: keeps wrapper start-up cheap.
+
         _libc = ctypes.CDLL(None, use_errno=True)
         _libc.clonefile.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
         _libc.clonefile.restype = ctypes.c_int
@@ -46,6 +47,8 @@ def clone_file(source: Path, dest: Path) -> bool:
     """Clone source to a new dest; False when cloning is not supported here."""
     if sys.platform != "darwin":
         return False
+    import ctypes
+
     libc = _darwin_libc()
     if libc.clonefile(os.fsencode(source), os.fsencode(dest), CLONE_NOFOLLOW | CLONE_NOOWNERCOPY) == 0:
         return True
@@ -65,6 +68,8 @@ class DigestMismatch(Exception):
 def _fclone(fd: int, dest: Path) -> bool:
     if sys.platform != "darwin":
         return False
+    import ctypes
+
     libc = _darwin_libc()
     if libc.fclonefileat(fd, AT_FDCWD, os.fsencode(dest), CLONE_NOFOLLOW | CLONE_NOOWNERCOPY) == 0:
         return True
@@ -169,13 +174,6 @@ def materialize(source: Path, dest: Path, *, durable: bool = False) -> str:
     return "copy"
 
 
-class _AttrList(ctypes.Structure):
-    _fields_ = [("bitmapcount", ctypes.c_ushort), ("reserved", ctypes.c_uint16),
-                ("commonattr", ctypes.c_uint32), ("volattr", ctypes.c_uint32),
-                ("dirattr", ctypes.c_uint32), ("fileattr", ctypes.c_uint32),
-                ("forkattr", ctypes.c_uint32)]
-
-
 ATTR_CMNEXT_PRIVATESIZE = 0x00000008
 FSOPT_NOFOLLOW = 0x00000001
 FSOPT_ATTR_CMN_EXTENDED = 0x00000020
@@ -185,8 +183,16 @@ def private_size(path: Path) -> int | None:
     """Bytes allocated only to this file (APFS), or None where unknown."""
     if sys.platform != "darwin":
         return None
+    import ctypes
+
+    class AttrList(ctypes.Structure):
+        _fields_ = [("bitmapcount", ctypes.c_ushort), ("reserved", ctypes.c_uint16),
+                    ("commonattr", ctypes.c_uint32), ("volattr", ctypes.c_uint32),
+                    ("dirattr", ctypes.c_uint32), ("fileattr", ctypes.c_uint32),
+                    ("forkattr", ctypes.c_uint32)]
+
     libc = _darwin_libc()
-    attrs = _AttrList(5, 0, 0, 0, 0, 0, ATTR_CMNEXT_PRIVATESIZE)
+    attrs = AttrList(5, 0, 0, 0, 0, 0, ATTR_CMNEXT_PRIVATESIZE)
     buffer = ctypes.create_string_buffer(16)
     if libc.getattrlist(os.fsencode(path), ctypes.byref(attrs), buffer, len(buffer),
                         FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED) != 0:
