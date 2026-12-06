@@ -7,7 +7,7 @@ pub const Value = std.json.Value;
 pub const ObjectMap = std.json.ObjectMap;
 pub const Array = std.json.Array;
 
-pub const Style = enum { compact, pretty };
+pub const Style = enum { compact, spaced, pretty };
 
 pub fn parse(arena: Allocator, text: []const u8) !Value {
     return std.json.parseFromSliceLeaky(Value, arena, text, .{ .duplicate_field_behavior = .use_last });
@@ -164,7 +164,7 @@ pub const Writer = struct {
                 if (a.items.len == 0) return w.raw("[]");
                 try w.byte('[');
                 for (a.items, 0..) |item, i| {
-                    if (i > 0) try w.raw(if (style == .compact) "," else ",");
+                    if (i > 0) try w.raw(if (style == .spaced) ", " else ",");
                     if (style == .pretty) try w.indent(level + 1, width);
                     try w.value(item, style, width, level + 1);
                 }
@@ -179,7 +179,7 @@ pub const Writer = struct {
                 std.mem.sort([]const u8, keys, {}, lessThan);
                 try w.byte('{');
                 for (keys, 0..) |k, i| {
-                    if (i > 0) try w.byte(',');
+                    if (i > 0) try w.raw(if (style == .spaced) ", " else ",");
                     if (style == .pretty) try w.indent(level + 1, width);
                     try writeString(w, k);
                     try w.raw(if (style == .compact) ":" else ": ");
@@ -259,6 +259,13 @@ pub fn canonical(gpa: Allocator, v: Value) Allocator.Error![]u8 {
     return w.out.toOwnedSlice(gpa);
 }
 
+/// json.dumps(v, sort_keys=True) with the default separators.
+pub fn spaced(gpa: Allocator, v: Value) Allocator.Error![]u8 {
+    var w = Writer.init(gpa);
+    try w.value(v, .spaced, 0, 0);
+    return w.out.toOwnedSlice(gpa);
+}
+
 /// json.dumps(v, indent=width, sort_keys=True)
 pub fn pretty(gpa: Allocator, v: Value, width: usize) Allocator.Error![]u8 {
     var w = Writer.init(gpa);
@@ -288,4 +295,48 @@ test "canonical matches Python json.dumps" {
         try put(a, &p, "e", object());
         break :blk p;
     }, 2));
+}
+
+/// Python's f"{x:.{places}f}": the exact binary value rounded half to even
+/// (std.fmt rounds the shortest decimal instead, which differs on ties).
+pub fn fixed(gpa: Allocator, x: f64, comptime places: u5) Allocator.Error![]u8 {
+    const scale: u128 = comptime std.math.pow(u128, 10, places);
+    const neg = x < 0;
+    const a = @abs(x);
+    var q: u128 = 0;
+    if (a != 0) {
+        const bits: u64 = @bitCast(a);
+        const exp_bits: i32 = @intCast((bits >> 52) & 0x7ff);
+        const frac: u64 = bits & ((1 << 52) - 1);
+        const m: u128 = if (exp_bits == 0) frac else frac | (1 << 52);
+        const e: i32 = (if (exp_bits == 0) -1074 else exp_bits - 1075);
+        if (e >= 0) {
+            q = (m << @intCast(@min(e, 60))) * scale;
+        } else {
+            const k: u32 = @intCast(-e);
+            const num = m * scale;
+            if (k < 128) {
+                q = num >> @intCast(k);
+                const rem = num & ((@as(u128, 1) << @intCast(k)) - 1);
+                const half = @as(u128, 1) << @intCast(k - 1);
+                if (rem > half or (rem == half and q & 1 == 1)) q += 1;
+            }
+        }
+    }
+    const whole = q / scale;
+    const part = q % scale;
+    if (places == 0) return std.fmt.allocPrint(gpa, "{s}{d}", .{ if (neg and q != 0) "-" else "", whole });
+    return std.fmt.allocPrint(gpa, "{s}{d}.{d:0>" ++ std.fmt.comptimePrint("{d}", .{places}) ++ "}", .{ if (neg and q != 0) "-" else "", whole, part });
+}
+
+test "fixed matches Python formatting" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectEqualStrings("10.06", try fixed(a, 10.065, 2));
+    try std.testing.expectEqualStrings("0.12", try fixed(a, 0.125, 2));
+    try std.testing.expectEqualStrings("508", try fixed(a, 507.5, 0));
+    try std.testing.expectEqualStrings("2", try fixed(a, 2.5, 0));
+    try std.testing.expectEqualStrings("1234.6", try fixed(a, 1234.56, 1));
+    try std.testing.expectEqualStrings("0.00", try fixed(a, 0, 2));
 }

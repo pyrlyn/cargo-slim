@@ -597,3 +597,44 @@ pub fn selfExe(gpa: Allocator) (Error || Allocator.Error)![]u8 {
     }
     return realpath(gpa, "/proc/self/exe");
 }
+
+/// Remove a tree this program created, never following symlinks.
+pub fn removeTree(gpa: Allocator, path: []const u8) (Error || Allocator.Error)!void {
+    const info = lstat(path) catch |err| {
+        if (err == error.NotFound) return;
+        return err;
+    };
+    if (!info.isDir()) return unlink(path);
+    for (try listDir(gpa, path)) |name| {
+        const child = try std.fs.path.join(gpa, &.{ path, name });
+        defer gpa.free(child);
+        try removeTree(gpa, child);
+    }
+    try rmdir(path);
+}
+
+pub fn sleepMs(ms: u64) void {
+    const ts = c.timespec{ .sec = @intCast(ms / 1000), .nsec = @intCast((ms % 1000) * 1_000_000) };
+    _ = c.nanosleep(&ts, null);
+}
+
+extern "c" fn getloadavg(loadavg: [*]f64, nelem: c_int) c_int;
+
+pub fn loadavg() [3]f64 {
+    var out: [3]f64 = .{ 0, 0, 0 };
+    _ = getloadavg(&out, 3);
+    return out;
+}
+
+pub fn killGroup(pgid: c.pid_t, sig: c.SIG) void {
+    _ = c.kill(-pgid, sig);
+}
+
+/// Exit code if the child finished, null while it runs.
+pub fn tryWait(child: Child) Error!?u8 {
+    var status: c_int = 0;
+    const r = c.waitpid(child.pid, &status, 1); // WNOHANG
+    if (r < 0) return fail();
+    if (r == 0) return null;
+    return exitCode(status);
+}
