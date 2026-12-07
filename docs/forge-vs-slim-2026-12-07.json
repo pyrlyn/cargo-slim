@@ -3,18 +3,18 @@
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
   "cpu": "Apple M3 Max",
   "harness": "cargo-slim-bench (Zig)",
-  "harness_commit": "1b5261e981b5a9f27f3839afd02ab2d7ce667488",
+  "harness_commit": "0232c5812cda670322db16e3069501abb6821e0a",
   "harness_dirty": false,
   "jobs": 8,
   "load_avg_end": [
-   12.03369140625,
-   15.56298828125,
-   15.17578125
+   16.10546875,
+   16.38671875,
+   16.802734375
   ],
   "load_avg_start": [
-   12.09033203125,
-   17.1572265625,
-   15.060546875
+   18.97412109375,
+   22.6083984375,
+   18.68798828125
   ],
   "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
   "machine": "arm64",
@@ -23,7 +23,7 @@
   "platform": "Darwin-27.0.0-arm64",
   "profile": "test, debug=2, incremental on (Cargo default for workspace members)",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
-  "scratch_free_bytes": 7187218432,
+  "scratch_free_bytes": 11698118656,
   "tokio_revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2"
  },
  "phases": [
@@ -51,7 +51,7 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 30.16,
+     "cpu_s": 31.8,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -62,11 +62,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 7.96,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.27,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165927,
+       "bytes": 162165931,
        "sessions": 7
       },
       "checkout2": {
@@ -74,15 +74,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510836736,
-     "peak_group_rss_bytes": 1302347776,
+     "max_process_rss_bytes": 509591552,
+     "peak_group_rss_bytes": 1264697344,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435744768,
        "files": 1528,
-       "logical_bytes": 431503491,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503499,
+       "physical_bytes": 435744768,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -93,25 +93,25 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435744768,
        "files": 1528,
-       "logical_bytes": 431503491,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503499,
+       "physical_bytes": 435744768,
        "private_sizes_known": true
       }
      },
-     "wall_s": 8.474
+     "wall_s": 7.728
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.086,
+     "cpu_s": 0.101,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165927,
+       "bytes": 162165931,
        "sessions": 7
       },
       "checkout2": {
@@ -119,15 +119,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66715648,
-     "peak_group_rss_bytes": 819200,
+     "max_process_rss_bytes": 66584576,
+     "peak_group_rss_bytes": 1523712,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435744768,
        "files": 1528,
-       "logical_bytes": 431503491,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503499,
+       "physical_bytes": 435744768,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -138,28 +138,28 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435744768,
        "files": 1528,
-       "logical_bytes": 431503491,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503499,
+       "physical_bytes": 435744768,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.273
+     "wall_s": 0.277
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 2.954,
+     "cpu_s": 2.92,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.81,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.62,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160347369,
+       "bytes": 160347375,
        "sessions": 7
       },
       "checkout2": {
@@ -167,14 +167,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443744256,
-     "peak_group_rss_bytes": 568082432,
+     "max_process_rss_bytes": 443973632,
+     "peak_group_rss_bytes": 543604736,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748885,
+       "logical_bytes": 429748895,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       },
@@ -188,26 +188,26 @@
       "union": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748885,
+       "logical_bytes": 429748895,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       }
      },
-     "wall_s": 2.261
+     "wall_s": 2.044
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 2.781,
+     "cpu_s": 2.78,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.63,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.41,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355758,
+       "bytes": 160355766,
        "sessions": 7
       },
       "checkout2": {
@@ -215,14 +215,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 441925632,
-     "peak_group_rss_bytes": 521764864,
+     "max_process_rss_bytes": 441761792,
+     "peak_group_rss_bytes": 500678656,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821218,
+       "logical_bytes": 429821230,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
@@ -236,17 +236,17 @@
       "union": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821218,
+       "logical_bytes": 429821230,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.967
+     "wall_s": 1.662
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 30.277,
+     "cpu_s": 33.007,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -257,53 +257,53 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.95,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.74,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355758,
+       "bytes": 160355766,
        "sessions": 7
       },
       "checkout2": {
-       "bytes": 162165920,
+       "bytes": 162165902,
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 509427712,
-     "peak_group_rss_bytes": 1343356928,
+     "max_process_rss_bytes": 510312448,
+     "peak_group_rss_bytes": 1305608192,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821218,
+       "logical_bytes": 429821230,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 436461568,
        "files": 1528,
-       "logical_bytes": 431503484,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503470,
+       "physical_bytes": 436461568,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 869314560,
+       "allocated_bytes": 870277120,
        "files": 3058,
-       "logical_bytes": 861324702,
-       "physical_bytes": 869314560,
+       "logical_bytes": 861324700,
+       "physical_bytes": 870277120,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.369
+     "wall_s": 7.882
     }
    ],
    "repeat": 0,
    "test_run": {
-    "cpu_s": 0.202,
-    "max_process_rss_bytes": 66945024,
-    "peak_group_rss_bytes": 74170368,
-    "wall_s": 1.393
+    "cpu_s": 0.193,
+    "max_process_rss_bytes": 66846720,
+    "peak_group_rss_bytes": 68747264,
+    "wall_s": 1.114
    },
    "variant": "stock"
   },
@@ -331,7 +331,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 33.265,
+     "cpu_s": 33.61,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -342,11 +342,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 7.08,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.25,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164582,
+       "bytes": 162164601,
        "sessions": 7
       },
       "checkout2": {
@@ -354,15 +354,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510902272,
-     "peak_group_rss_bytes": 1451016192,
+     "max_process_rss_bytes": 508428288,
+     "peak_group_rss_bytes": 1320517632,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 300752896,
        "files": 1528,
-       "logical_bytes": 431498974,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498996,
+       "physical_bytes": 300720128,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -373,32 +373,32 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63123456,
        "files": 544,
        "logical_bytes": 196800019,
-       "physical_bytes": 62300160,
+       "physical_bytes": 63123456,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 363876352,
        "files": 2072,
-       "logical_bytes": 628298993,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628299015,
+       "physical_bytes": 303456256,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.368
+     "wall_s": 7.579
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.101,
+     "cpu_s": 0.084,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164582,
+       "bytes": 162164601,
        "sessions": 7
       },
       "checkout2": {
@@ -406,15 +406,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66207744,
-     "peak_group_rss_bytes": 1703936,
+     "max_process_rss_bytes": 65667072,
+     "peak_group_rss_bytes": 1638400,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 300752896,
        "files": 1528,
-       "logical_bytes": 431498974,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498996,
+       "physical_bytes": 300720128,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -425,37 +425,37 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63123456,
        "files": 544,
        "logical_bytes": 196800019,
-       "physical_bytes": 62300160,
+       "physical_bytes": 63123456,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 363876352,
        "files": 2072,
-       "logical_bytes": 628298993,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628299015,
+       "physical_bytes": 303456256,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.278
+     "wall_s": 0.276
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.882,
+     "cpu_s": 2.829,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.49,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.44,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160346042,
+       "bytes": 160346039,
        "sessions": 7
       },
       "checkout2": {
@@ -463,15 +463,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443711488,
-     "peak_group_rss_bytes": 568541184,
+     "max_process_rss_bytes": 444071936,
+     "peak_group_rss_bytes": 550240256,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298151936,
+       "allocated_bytes": 298942464,
        "files": 1529,
        "logical_bytes": 429744386,
-       "physical_bytes": 298119168,
+       "physical_bytes": 298909696,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -482,34 +482,34 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62304256,
+       "allocated_bytes": 63127552,
        "files": 545,
        "logical_bytes": 196801038,
-       "physical_bytes": 62304256,
+       "physical_bytes": 63127552,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360456192,
+       "allocated_bytes": 362070016,
        "files": 2074,
        "logical_bytes": 626545424,
-       "physical_bytes": 300826624,
+       "physical_bytes": 301649920,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.696
+     "wall_s": 1.739
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.865,
+     "cpu_s": 2.689,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.49,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.39,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
        "bytes": 160354405,
@@ -520,15 +520,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 442351616,
-     "peak_group_rss_bytes": 534659072,
+     "max_process_rss_bytes": 442449920,
+     "peak_group_rss_bytes": 573751296,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816693,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816696,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -539,21 +539,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62308352,
+       "allocated_bytes": 63131648,
        "files": 546,
        "logical_bytes": 196802057,
-       "physical_bytes": 62308352,
+       "physical_bytes": 63131648,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360538112,
+       "allocated_bytes": 362151936,
        "files": 2076,
-       "logical_bytes": 626618750,
-       "physical_bytes": 300908544,
+       "logical_bytes": 626618753,
+       "physical_bytes": 301731840,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.694
+     "wall_s": 1.669
     },
     {
      "cache_events": {
@@ -564,7 +564,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 13.663,
+     "cpu_s": 13.747,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -575,60 +575,60 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 5.5,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 5.42,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
        "bytes": 160354405,
        "sessions": 7
       },
       "checkout2": {
-       "bytes": 162164590,
+       "bytes": 162164573,
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 509329408,
-     "peak_group_rss_bytes": 706494464,
+     "max_process_rss_bytes": 523075584,
+     "peak_group_rss_bytes": 731856896,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816693,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816696,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 300818432,
        "files": 1528,
-       "logical_bytes": 431498982,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498968,
+       "physical_bytes": 300785664,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 63021056,
+       "allocated_bytes": 63893504,
        "files": 613,
-       "logical_bytes": 197264582,
-       "physical_bytes": 63021056,
+       "logical_bytes": 197264594,
+       "physical_bytes": 63893504,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 661164032,
+       "allocated_bytes": 663732224,
        "files": 3671,
-       "logical_bytes": 1058580257,
-       "physical_bytes": 541904896,
+       "logical_bytes": 1058580258,
+       "physical_bytes": 542892032,
        "private_sizes_known": true
       }
      },
-     "wall_s": 5.904
+     "wall_s": 5.703
     }
    ],
    "repeat": 0,
    "test_run": {
-    "cpu_s": 0.199,
-    "max_process_rss_bytes": 66060288,
-    "peak_group_rss_bytes": 67993600,
-    "wall_s": 1.109
+    "cpu_s": 0.195,
+    "max_process_rss_bytes": 66895872,
+    "peak_group_rss_bytes": 68796416,
+    "wall_s": 1.116
    },
    "variant": "slim"
   },
@@ -653,7 +653,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 36.488,
+     "cpu_s": 33.897,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -664,11 +664,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 8.22,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.77,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043576,
+       "bytes": 162043551,
        "sessions": 7
       },
       "checkout2": {
@@ -676,15 +676,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 518062080,
-     "peak_group_rss_bytes": 1250066432,
+     "max_process_rss_bytes": 508821504,
+     "peak_group_rss_bytes": 1393491968,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170201088,
+       "allocated_bytes": 177135616,
        "files": 1830,
-       "logical_bytes": 484302921,
-       "physical_bytes": 154419200,
+       "logical_bytes": 484302899,
+       "physical_bytes": 160636928,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -695,32 +695,32 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108359680,
        "files": 1264,
-       "logical_bytes": 328381155,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381149,
+       "physical_bytes": 108359680,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275849216,
+       "allocated_bytes": 285495296,
        "files": 3094,
-       "logical_bytes": 812684076,
-       "physical_bytes": 167473152,
+       "logical_bytes": 812684048,
+       "physical_bytes": 174227456,
        "private_sizes_known": true
       }
      },
-     "wall_s": 8.555
+     "wall_s": 8.141
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.11,
+     "cpu_s": 0.082,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043576,
+       "bytes": 162043551,
        "sessions": 7
       },
       "checkout2": {
@@ -728,15 +728,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66895872,
-     "peak_group_rss_bytes": 67305472,
+     "max_process_rss_bytes": 66453504,
+     "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170201088,
+       "allocated_bytes": 177135616,
        "files": 1830,
-       "logical_bytes": 484302921,
-       "physical_bytes": 154419200,
+       "logical_bytes": 484302899,
+       "physical_bytes": 160636928,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -747,21 +747,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108359680,
        "files": 1264,
-       "logical_bytes": 328381155,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381149,
+       "physical_bytes": 108359680,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275849216,
+       "allocated_bytes": 285495296,
        "files": 3094,
-       "logical_bytes": 812684076,
-       "physical_bytes": 167473152,
+       "logical_bytes": 812684048,
+       "physical_bytes": 174227456,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.565
+     "wall_s": 0.278
     },
     {
      "cache_events": {
@@ -769,16 +769,16 @@
       "miss:no-entry": 5
      },
      "cargo_units": 6,
-     "cpu_s": 3.175,
+     "cpu_s": 2.839,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 3.54,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.53,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225002,
+       "bytes": 160225029,
        "sessions": 7
       },
       "checkout2": {
@@ -786,15 +786,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443973632,
-     "peak_group_rss_bytes": 543784960,
+     "max_process_rss_bytes": 444186624,
+     "peak_group_rss_bytes": 548864000,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 261210112,
+       "allocated_bytes": 263548928,
        "files": 1827,
-       "logical_bytes": 472006106,
-       "physical_bytes": 249028608,
+       "logical_bytes": 472006136,
+       "physical_bytes": 250810368,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -805,39 +805,39 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105717760,
+       "allocated_bytes": 108429312,
        "files": 1265,
-       "logical_bytes": 328446857,
-       "physical_bytes": 105717760,
+       "logical_bytes": 328446852,
+       "physical_bytes": 108429312,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 366927872,
+       "allocated_bytes": 371978240,
        "files": 3092,
-       "logical_bytes": 800452963,
-       "physical_bytes": 277405696,
+       "logical_bytes": 800452988,
+       "physical_bytes": 280518656,
        "private_sizes_known": true
       }
      },
-     "wall_s": 3.926
+     "wall_s": 1.684
     },
     {
      "cache_events": {
       "hit:match": 6
      },
      "cargo_units": 6,
-     "cpu_s": 0.75,
+     "cpu_s": 0.725,
      "critical_path": [
       "tokio",
       "tokio-stream",
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.3,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 0.29,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225002,
+       "bytes": 160225029,
        "sessions": 7
       },
       "checkout2": {
@@ -845,15 +845,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66519040,
-     "peak_group_rss_bytes": 68141056,
+     "max_process_rss_bytes": 66682880,
+     "peak_group_rss_bytes": 73121792,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237203456,
        "files": 2132,
-       "logical_bytes": 486884774,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884804,
+       "physical_bytes": 219672576,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -864,21 +864,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105787392,
+       "allocated_bytes": 108498944,
        "files": 1266,
-       "logical_bytes": 328512607,
-       "physical_bytes": 105787392,
+       "logical_bytes": 328512602,
+       "physical_bytes": 108498944,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 339623936,
+       "allocated_bytes": 345702400,
        "files": 3398,
-       "logical_bytes": 815397381,
-       "physical_bytes": 230055936,
+       "logical_bytes": 815397406,
+       "physical_bytes": 233402368,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.561
+     "wall_s": 0.555
     },
     {
      "cache_events": {
@@ -886,24 +886,19 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 2.077,
+     "cpu_s": 2.004,
      "critical_path": [
-      "proc-macro2 build-script",
-      "proc-macro2 build-script (run)",
-      "proc-macro2",
-      "quote",
-      "syn",
-      "tokio-macros",
-      "tokio",
-      "tokio-stream",
-      "tokio-test",
+      "cfg_aliases",
+      "nix build-script",
+      "nix build-script (run)",
+      "nix",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.83,
-     "dependency_manifest": "467ae5b4219e3488ed384076a915db857380470c3f081843c8a5d1450aed7533",
+     "critical_path_s": 0.42,
+     "dependency_manifest": "90b3b4cfda2d8770a9c0c196f2dcbec11dc6b387b65bd0fe5740d973e0ae9ee2",
      "incremental": {
       "checkout1": {
-       "bytes": 160225002,
+       "bytes": 160225029,
        "sessions": 7
       },
       "checkout2": {
@@ -911,48 +906,48 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 80969728,
-     "peak_group_rss_bytes": 166526976,
+     "max_process_rss_bytes": 80953344,
+     "peak_group_rss_bytes": 87900160,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237203456,
        "files": 2132,
-       "logical_bytes": 486884774,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884804,
+       "physical_bytes": 219672576,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 104972288,
+       "allocated_bytes": 107675648,
        "files": 1418,
-       "logical_bytes": 326659746,
-       "physical_bytes": 104939520,
+       "logical_bytes": 326659749,
+       "physical_bytes": 107642880,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 106647552,
+       "allocated_bytes": 109395968,
        "files": 1339,
-       "logical_bytes": 329100733,
-       "physical_bytes": 106647552,
+       "logical_bytes": 329100730,
+       "physical_bytes": 109395968,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 445456384,
+       "allocated_bytes": 454275072,
        "files": 4889,
-       "logical_bytes": 1142645253,
-       "physical_bytes": 237158400,
+       "logical_bytes": 1142645283,
+       "physical_bytes": 240775168,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.132
+     "wall_s": 1.375
     }
    ],
    "repeat": 0,
    "test_run": {
-    "cpu_s": 0.178,
-    "max_process_rss_bytes": 66387968,
-    "peak_group_rss_bytes": 68288512,
-    "wall_s": 1.132
+    "cpu_s": 0.182,
+    "max_process_rss_bytes": 66322432,
+    "peak_group_rss_bytes": 68222976,
+    "wall_s": 1.104
    },
    "variant": "slim-reloc"
   },
@@ -974,7 +969,7 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 23.982,
+     "cpu_s": 23.345,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -986,8 +981,8 @@
       "futures-concurrency",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.14,
-     "dependency_manifest": "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
+     "critical_path_s": 5.88,
+     "dependency_manifest": "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -998,14 +993,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 457474048,
-     "peak_group_rss_bytes": 1146257408,
+     "max_process_rss_bytes": 457211904,
+     "peak_group_rss_bytes": 1336410112,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708453,
+       "logical_bytes": 227708409,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -1019,27 +1014,27 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208370,
+       "logical_bytes": 227208346,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916823,
+       "logical_bytes": 454916755,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.09
+     "wall_s": 6.943
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.123,
+     "cpu_s": 0.127,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
+     "dependency_manifest": "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -1050,14 +1045,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66600960,
+     "max_process_rss_bytes": 66568192,
      "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708453,
+       "logical_bytes": 227708409,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -1071,35 +1066,33 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208370,
+       "logical_bytes": 227208346,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916823,
+       "logical_bytes": 454916755,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.28
+     "wall_s": 0.277
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 5.019,
+     "cpu_s": 5.028,
      "critical_path": [
       "tokio",
-      "tokio-stream",
-      "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 3.75,
-     "dependency_manifest": "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
+     "critical_path_s": 3.19,
+     "dependency_manifest": "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
      "incremental": {
       "checkout1": {
-       "bytes": 119881428,
+       "bytes": 119881440,
        "sessions": 6
       },
       "checkout2": {
@@ -1107,15 +1100,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 472219648,
-     "peak_group_rss_bytes": 614154240,
+     "max_process_rss_bytes": 471498752,
+     "peak_group_rss_bytes": 629800960,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 345722880,
+       "allocated_bytes": 346562560,
        "files": 2381,
-       "logical_bytes": 338352116,
-       "physical_bytes": 345722880,
+       "logical_bytes": 338351936,
+       "physical_bytes": 346562560,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1128,33 +1121,33 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208370,
+       "logical_bytes": 227208346,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 573665280,
+       "allocated_bytes": 574504960,
        "files": 2758,
-       "logical_bytes": 565560486,
-       "physical_bytes": 385241088,
+       "logical_bytes": 565560282,
+       "physical_bytes": 386080768,
        "private_sizes_known": true
       }
      },
-     "wall_s": 3.658
+     "wall_s": 3.596
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 3.155,
+     "cpu_s": 3.065,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.85,
-     "dependency_manifest": "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
+     "critical_path_s": 1.51,
+     "dependency_manifest": "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
      "incremental": {
       "checkout1": {
-       "bytes": 119652491,
+       "bytes": 119652494,
        "sessions": 6
       },
       "checkout2": {
@@ -1162,14 +1155,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 460947456,
-     "peak_group_rss_bytes": 665763840,
+     "max_process_rss_bytes": 461045760,
+     "peak_group_rss_bytes": 617349120,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911771,
+       "logical_bytes": 344911584,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
@@ -1183,24 +1176,24 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208370,
+       "logical_bytes": 227208346,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 581775360,
        "files": 3270,
-       "logical_bytes": 572120141,
+       "logical_bytes": 572119930,
        "physical_bytes": 393351168,
        "private_sizes_known": true
       }
      },
-     "wall_s": 2.247
+     "wall_s": 1.66
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 1.711,
+     "cpu_s": 1.739,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -1213,11 +1206,11 @@
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.83,
-     "dependency_manifest": "d3c3e6126bdde67281aa16673274042859991f083951c1f83cd9b4b08262e67d",
+     "critical_path_s": 0.97,
+     "dependency_manifest": "07538812083ec258cefc01457d4b2f7590d9d870ac2a162f222691f25aa19b57",
      "incremental": {
       "checkout1": {
-       "bytes": 119652491,
+       "bytes": 119652494,
        "sessions": 6
       },
       "checkout2": {
@@ -1225,48 +1218,48 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 80936960,
-     "peak_group_rss_bytes": 175783936,
+     "max_process_rss_bytes": 81051648,
+     "peak_group_rss_bytes": 140869632,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911771,
+       "logical_bytes": 344911584,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
       "checkout2_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708405,
+       "logical_bytes": 227708464,
        "physical_bytes": 231424000,
        "private_sizes_known": true
       },
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227210183,
+       "logical_bytes": 227210147,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 813232128,
        "files": 4425,
-       "logical_bytes": 799830359,
+       "logical_bytes": 799830195,
        "physical_bytes": 397463552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.112
+     "wall_s": 1.114
     }
    ],
    "repeat": 0,
    "test_run": {
-    "cpu_s": 0.212,
-    "max_process_rss_bytes": 66355200,
-    "peak_group_rss_bytes": 80576512,
-    "wall_s": 1.121
+    "cpu_s": 0.214,
+    "max_process_rss_bytes": 66387968,
+    "peak_group_rss_bytes": 80642048,
+    "wall_s": 1.102
    },
    "variant": "forge"
   },
@@ -1288,7 +1281,7 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 23.52,
+     "cpu_s": 23.931,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -1300,8 +1293,8 @@
       "futures-concurrency",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 5.64,
-     "dependency_manifest": "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
+     "critical_path_s": 5.51,
+     "dependency_manifest": "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -1312,14 +1305,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 458293248,
-     "peak_group_rss_bytes": 1327677440,
+     "max_process_rss_bytes": 457310208,
+     "peak_group_rss_bytes": 1360494592,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708326,
+       "logical_bytes": 227708419,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -1333,27 +1326,27 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208340,
+       "logical_bytes": 227208360,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916666,
+       "logical_bytes": 454916779,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 6.458
+     "wall_s": 6.395
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.116,
+     "cpu_s": 0.13,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
+     "dependency_manifest": "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -1364,14 +1357,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66469888,
+     "max_process_rss_bytes": 66813952,
      "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708326,
+       "logical_bytes": 227708419,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -1385,35 +1378,35 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208340,
+       "logical_bytes": 227208360,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916666,
+       "logical_bytes": 454916779,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.281
+     "wall_s": 0.273
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 4.908,
+     "cpu_s": 5.041,
      "critical_path": [
       "tokio",
       "tokio-stream",
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 3.82,
-     "dependency_manifest": "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
+     "critical_path_s": 3.69,
+     "dependency_manifest": "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411",
      "incremental": {
       "checkout1": {
-       "bytes": 119881433,
+       "bytes": 119881449,
        "sessions": 6
       },
       "checkout2": {
@@ -1421,15 +1414,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 475267072,
-     "peak_group_rss_bytes": 557416448,
+     "max_process_rss_bytes": 473546752,
+     "peak_group_rss_bytes": 603095040,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 345722880,
+       "allocated_bytes": 346562560,
        "files": 2381,
-       "logical_bytes": 338352068,
-       "physical_bytes": 345722880,
+       "logical_bytes": 338352146,
+       "physical_bytes": 346562560,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1442,33 +1435,33 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208340,
+       "logical_bytes": 227208360,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 573665280,
+       "allocated_bytes": 574504960,
        "files": 2758,
-       "logical_bytes": 565560408,
-       "physical_bytes": 385241088,
+       "logical_bytes": 565560506,
+       "physical_bytes": 386080768,
        "private_sizes_known": true
       }
      },
-     "wall_s": 3.652
+     "wall_s": 3.606
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 3.158,
+     "cpu_s": 3.097,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.65,
-     "dependency_manifest": "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
+     "critical_path_s": 2.08,
+     "dependency_manifest": "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411",
      "incremental": {
       "checkout1": {
-       "bytes": 119652497,
+       "bytes": 119652492,
        "sessions": 6
       },
       "checkout2": {
@@ -1476,14 +1469,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 461225984,
-     "peak_group_rss_bytes": 603193344,
+     "max_process_rss_bytes": 461651968,
+     "peak_group_rss_bytes": 690962432,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911708,
+       "logical_bytes": 344911658,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
@@ -1497,34 +1490,34 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208340,
+       "logical_bytes": 227208360,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 581775360,
        "files": 3270,
-       "logical_bytes": 572120048,
+       "logical_bytes": 572120018,
        "physical_bytes": 393351168,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.964
+     "wall_s": 2.5
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 1.749,
+     "cpu_s": 1.723,
      "critical_path": [
       "regex-syntax",
       "proptest",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.33,
-     "dependency_manifest": "a45aef2305beb41b58a7345d74f8728600e635c4b9392a6985c910cab913f880",
+     "critical_path_s": 0.27,
+     "dependency_manifest": "c8b395444e8f23446471b7c7d3af3c1ba44a7e836e060704c3d25083eebd5dff",
      "incremental": {
       "checkout1": {
-       "bytes": 119652497,
+       "bytes": 119652492,
        "sessions": 6
       },
       "checkout2": {
@@ -1532,48 +1525,48 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 81035264,
-     "peak_group_rss_bytes": 138313728,
+     "max_process_rss_bytes": 81002496,
+     "peak_group_rss_bytes": 157007872,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911708,
+       "logical_bytes": 344911658,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
       "checkout2_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708456,
+       "logical_bytes": 227708458,
        "physical_bytes": 231424000,
        "private_sizes_known": true
       },
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227210138,
+       "logical_bytes": 227210168,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 813232128,
        "files": 4425,
-       "logical_bytes": 799830302,
+       "logical_bytes": 799830284,
        "physical_bytes": 397463552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.118
+     "wall_s": 0.833
     }
    ],
    "repeat": 1,
    "test_run": {
-    "cpu_s": 0.217,
-    "max_process_rss_bytes": 66502656,
-    "peak_group_rss_bytes": 81117184,
-    "wall_s": 0.599
+    "cpu_s": 0.225,
+    "max_process_rss_bytes": 66879488,
+    "peak_group_rss_bytes": 85901312,
+    "wall_s": 0.832
    },
    "variant": "forge"
   },
@@ -1598,7 +1591,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 35.652,
+     "cpu_s": 33.88,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -1609,11 +1602,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 7.9,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.4,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043588,
+       "bytes": 162043559,
        "sessions": 7
       },
       "checkout2": {
@@ -1621,15 +1614,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510869504,
-     "peak_group_rss_bytes": 1358610432,
+     "max_process_rss_bytes": 516947968,
+     "peak_group_rss_bytes": 1312669696,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170201088,
+       "allocated_bytes": 177143808,
        "files": 1830,
-       "logical_bytes": 484302933,
-       "physical_bytes": 154419200,
+       "logical_bytes": 484302907,
+       "physical_bytes": 160645120,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1640,32 +1633,32 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108359680,
        "files": 1264,
-       "logical_bytes": 328381148,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381139,
+       "physical_bytes": 108359680,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275849216,
+       "allocated_bytes": 285503488,
        "files": 3094,
-       "logical_bytes": 812684081,
-       "physical_bytes": 167473152,
+       "logical_bytes": 812684046,
+       "physical_bytes": 174235648,
        "private_sizes_known": true
       }
      },
-     "wall_s": 8.017
+     "wall_s": 7.785
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.093,
+     "cpu_s": 0.086,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043588,
+       "bytes": 162043559,
        "sessions": 7
       },
       "checkout2": {
@@ -1673,15 +1666,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66109440,
-     "peak_group_rss_bytes": 1703936,
+     "max_process_rss_bytes": 66666496,
+     "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170201088,
+       "allocated_bytes": 177143808,
        "files": 1830,
-       "logical_bytes": 484302933,
-       "physical_bytes": 154419200,
+       "logical_bytes": 484302907,
+       "physical_bytes": 160645120,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1692,21 +1685,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108359680,
        "files": 1264,
-       "logical_bytes": 328381148,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381139,
+       "physical_bytes": 108359680,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275849216,
+       "allocated_bytes": 285503488,
        "files": 3094,
-       "logical_bytes": 812684081,
-       "physical_bytes": 167473152,
+       "logical_bytes": 812684046,
+       "physical_bytes": 174235648,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.279
+     "wall_s": 0.276
     },
     {
      "cache_events": {
@@ -1714,16 +1707,16 @@
       "miss:no-entry": 5
      },
      "cargo_units": 6,
-     "cpu_s": 3.024,
+     "cpu_s": 2.928,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.86,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.68,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225009,
+       "bytes": 160224998,
        "sessions": 7
       },
       "checkout2": {
@@ -1731,15 +1724,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 444006400,
-     "peak_group_rss_bytes": 556384256,
+     "max_process_rss_bytes": 443924480,
+     "peak_group_rss_bytes": 554647552,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 261210112,
+       "allocated_bytes": 263553024,
        "files": 1827,
-       "logical_bytes": 472006113,
-       "physical_bytes": 249028608,
+       "logical_bytes": 472006105,
+       "physical_bytes": 250814464,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1750,21 +1743,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105717760,
+       "allocated_bytes": 108429312,
        "files": 1265,
-       "logical_bytes": 328446851,
-       "physical_bytes": 105717760,
+       "logical_bytes": 328446842,
+       "physical_bytes": 108429312,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 366927872,
+       "allocated_bytes": 371982336,
        "files": 3092,
-       "logical_bytes": 800452964,
-       "physical_bytes": 277405696,
+       "logical_bytes": 800452947,
+       "physical_bytes": 280522752,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.991
+     "wall_s": 1.947
     },
     {
      "cache_events": {
@@ -1778,11 +1771,11 @@
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.29,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 0.28,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225009,
+       "bytes": 160224998,
        "sessions": 7
       },
       "checkout2": {
@@ -1790,15 +1783,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 67141632,
-     "peak_group_rss_bytes": 72122368,
+     "max_process_rss_bytes": 66928640,
+     "peak_group_rss_bytes": 156401664,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237207552,
        "files": 2132,
-       "logical_bytes": 486884781,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884773,
+       "physical_bytes": 219676672,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1809,21 +1802,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105787392,
+       "allocated_bytes": 108498944,
        "files": 1266,
-       "logical_bytes": 328512600,
-       "physical_bytes": 105787392,
+       "logical_bytes": 328512590,
+       "physical_bytes": 108498944,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 339623936,
+       "allocated_bytes": 345706496,
        "files": 3398,
-       "logical_bytes": 815397381,
-       "physical_bytes": 230055936,
+       "logical_bytes": 815397363,
+       "physical_bytes": 233406464,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.56
+     "wall_s": 0.555
     },
     {
      "cache_events": {
@@ -1831,7 +1824,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 2.014,
+     "cpu_s": 2.017,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -1844,11 +1837,11 @@
       "futures-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.63,
-     "dependency_manifest": "467ae5b4219e3488ed384076a915db857380470c3f081843c8a5d1450aed7533",
+     "critical_path_s": 0.62,
+     "dependency_manifest": "90b3b4cfda2d8770a9c0c196f2dcbec11dc6b387b65bd0fe5740d973e0ae9ee2",
      "incremental": {
       "checkout1": {
-       "bytes": 160225009,
+       "bytes": 160224998,
        "sessions": 7
       },
       "checkout2": {
@@ -1857,47 +1850,47 @@
       }
      },
      "max_process_rss_bytes": 80953344,
-     "peak_group_rss_bytes": 172015616,
+     "peak_group_rss_bytes": 176242688,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237207552,
        "files": 2132,
-       "logical_bytes": 486884781,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884773,
+       "physical_bytes": 219676672,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 104972288,
+       "allocated_bytes": 107675648,
        "files": 1418,
-       "logical_bytes": 326659746,
-       "physical_bytes": 104939520,
+       "logical_bytes": 326659749,
+       "physical_bytes": 107642880,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 106647552,
+       "allocated_bytes": 109359104,
        "files": 1339,
-       "logical_bytes": 329100719,
-       "physical_bytes": 106647552,
+       "logical_bytes": 329100709,
+       "physical_bytes": 109359104,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 445456384,
+       "allocated_bytes": 454242304,
        "files": 4889,
-       "logical_bytes": 1142645246,
-       "physical_bytes": 237158400,
+       "logical_bytes": 1142645231,
+       "physical_bytes": 240742400,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.106
+     "wall_s": 1.105
     }
    ],
    "repeat": 1,
    "test_run": {
-    "cpu_s": 0.176,
-    "max_process_rss_bytes": 66355200,
-    "peak_group_rss_bytes": 68255744,
-    "wall_s": 0.844
+    "cpu_s": 0.19,
+    "max_process_rss_bytes": 66174976,
+    "peak_group_rss_bytes": 68075520,
+    "wall_s": 1.114
    },
    "variant": "slim-reloc"
   },
@@ -1925,7 +1918,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 32.601,
+     "cpu_s": 31.598,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -1936,11 +1929,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.96,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 6.54,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164598,
+       "bytes": 162164569,
        "sessions": 7
       },
       "checkout2": {
@@ -1948,15 +1941,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510443520,
-     "peak_group_rss_bytes": 1324892160,
+     "max_process_rss_bytes": 509165568,
+     "peak_group_rss_bytes": 1432649728,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 300781568,
        "files": 1528,
-       "logical_bytes": 431498990,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498964,
+       "physical_bytes": 300748800,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -1967,21 +1960,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63148032,
        "files": 544,
-       "logical_bytes": 196800006,
-       "physical_bytes": 62300160,
+       "logical_bytes": 196800011,
+       "physical_bytes": 63148032,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 363929600,
        "files": 2072,
-       "logical_bytes": 628298996,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628298975,
+       "physical_bytes": 303509504,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.325
+     "wall_s": 6.925
     },
     {
      "cache_events": {},
@@ -1989,10 +1982,10 @@
      "cpu_s": 0.087,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164598,
+       "bytes": 162164569,
        "sessions": 7
       },
       "checkout2": {
@@ -2000,15 +1993,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 65912832,
-     "peak_group_rss_bytes": 1949696,
+     "max_process_rss_bytes": 66617344,
+     "peak_group_rss_bytes": 3293184,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 300781568,
        "files": 1528,
-       "logical_bytes": 431498990,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498964,
+       "physical_bytes": 300748800,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2019,37 +2012,37 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63148032,
        "files": 544,
-       "logical_bytes": 196800006,
-       "physical_bytes": 62300160,
+       "logical_bytes": 196800011,
+       "physical_bytes": 63148032,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 363929600,
        "files": 2072,
-       "logical_bytes": 628298996,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628298975,
+       "physical_bytes": 303509504,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.28
+     "wall_s": 0.279
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.869,
+     "cpu_s": 2.742,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.52,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.32,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160346053,
+       "bytes": 160346024,
        "sessions": 7
       },
       "checkout2": {
@@ -2057,15 +2050,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443875328,
-     "peak_group_rss_bytes": 479920128,
+     "max_process_rss_bytes": 444039168,
+     "peak_group_rss_bytes": 557645824,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298151936,
+       "allocated_bytes": 298942464,
        "files": 1529,
-       "logical_bytes": 429744397,
-       "physical_bytes": 298119168,
+       "logical_bytes": 429744371,
+       "physical_bytes": 298909696,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2076,37 +2069,37 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62304256,
+       "allocated_bytes": 63152128,
        "files": 545,
-       "logical_bytes": 196801025,
-       "physical_bytes": 62304256,
+       "logical_bytes": 196801028,
+       "physical_bytes": 63152128,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360456192,
+       "allocated_bytes": 362094592,
        "files": 2074,
-       "logical_bytes": 626545422,
-       "physical_bytes": 300826624,
+       "logical_bytes": 626545399,
+       "physical_bytes": 301674496,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.949
+     "wall_s": 1.656
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.837,
+     "cpu_s": 2.751,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.53,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.45,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160354434,
+       "bytes": 160354407,
        "sessions": 7
       },
       "checkout2": {
@@ -2114,15 +2107,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 442433536,
-     "peak_group_rss_bytes": 577323008,
+     "max_process_rss_bytes": 442318848,
+     "peak_group_rss_bytes": 532283392,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816722,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816698,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2133,21 +2126,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62308352,
+       "allocated_bytes": 63156224,
        "files": 546,
-       "logical_bytes": 196802044,
-       "physical_bytes": 62308352,
+       "logical_bytes": 196802046,
+       "physical_bytes": 63156224,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360538112,
+       "allocated_bytes": 362176512,
        "files": 2076,
-       "logical_bytes": 626618766,
-       "physical_bytes": 300908544,
+       "logical_bytes": 626618744,
+       "physical_bytes": 301756416,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.698
+     "wall_s": 1.674
     },
     {
      "cache_events": {
@@ -2158,7 +2151,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 13.285,
+     "cpu_s": 13.49,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2169,60 +2162,60 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 5.38,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 5.31,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160354434,
+       "bytes": 160354407,
        "sessions": 7
       },
       "checkout2": {
-       "bytes": 162164575,
+       "bytes": 162164568,
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 509018112,
-     "peak_group_rss_bytes": 712015872,
+     "max_process_rss_bytes": 510197760,
+     "peak_group_rss_bytes": 714276864,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816722,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816698,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 301342720,
        "files": 1528,
-       "logical_bytes": 431498967,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498963,
+       "physical_bytes": 301309952,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 63021056,
+       "allocated_bytes": 63918080,
        "files": 613,
-       "logical_bytes": 197264576,
-       "physical_bytes": 63021056,
+       "logical_bytes": 197264575,
+       "physical_bytes": 63918080,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 661164032,
+       "allocated_bytes": 664281088,
        "files": 3671,
-       "logical_bytes": 1058580265,
-       "physical_bytes": 541904896,
+       "logical_bytes": 1058580236,
+       "physical_bytes": 543440896,
        "private_sizes_known": true
       }
      },
-     "wall_s": 5.864
+     "wall_s": 5.823
     }
    ],
    "repeat": 1,
    "test_run": {
-    "cpu_s": 0.185,
-    "max_process_rss_bytes": 66371584,
-    "peak_group_rss_bytes": 68272128,
-    "wall_s": 0.857
+    "cpu_s": 0.18,
+    "max_process_rss_bytes": 66453504,
+    "peak_group_rss_bytes": 68354048,
+    "wall_s": 1.109
    },
    "variant": "slim"
   },
@@ -2243,7 +2236,7 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 29.472,
+     "cpu_s": 30.699,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2254,11 +2247,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.55,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 6.99,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165934,
+       "bytes": 162165925,
        "sessions": 7
       },
       "checkout2": {
@@ -2266,15 +2259,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510590976,
-     "peak_group_rss_bytes": 1260781568,
+     "max_process_rss_bytes": 511082496,
+     "peak_group_rss_bytes": 1433747456,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435875840,
        "files": 1528,
-       "logical_bytes": 431503498,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435875840,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2285,25 +2278,25 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435875840,
        "files": 1528,
-       "logical_bytes": 431503498,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435875840,
        "private_sizes_known": true
       }
      },
-     "wall_s": 6.776
+     "wall_s": 7.281
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.084,
+     "cpu_s": 0.092,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165934,
+       "bytes": 162165925,
        "sessions": 7
       },
       "checkout2": {
@@ -2311,15 +2304,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66453504,
-     "peak_group_rss_bytes": 1949696,
+     "max_process_rss_bytes": 66748416,
+     "peak_group_rss_bytes": 1703936,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435875840,
        "files": 1528,
-       "logical_bytes": 431503498,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435875840,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2330,28 +2323,28 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435875840,
        "files": 1528,
-       "logical_bytes": 431503498,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435875840,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.286
+     "wall_s": 0.277
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 2.757,
+     "cpu_s": 2.81,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.4,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.43,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160347392,
+       "bytes": 160347364,
        "sessions": 7
       },
       "checkout2": {
@@ -2359,14 +2352,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 444055552,
-     "peak_group_rss_bytes": 516390912,
+     "max_process_rss_bytes": 444039168,
+     "peak_group_rss_bytes": 565673984,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748908,
+       "logical_bytes": 429748884,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       },
@@ -2380,12 +2373,12 @@
       "union": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748908,
+       "logical_bytes": 429748884,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.693
+     "wall_s": 1.665
     },
     {
      "cache_events": {},
@@ -2396,10 +2389,10 @@
       "tokio sync_mpsc \"test\" (test)"
      ],
      "critical_path_s": 1.39,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355754,
+       "bytes": 160355762,
        "sessions": 7
       },
       "checkout2": {
@@ -2407,14 +2400,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 442433536,
-     "peak_group_rss_bytes": 594788352,
+     "max_process_rss_bytes": 441892864,
+     "peak_group_rss_bytes": 564854784,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821214,
+       "logical_bytes": 429821226,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
@@ -2428,17 +2421,17 @@
       "union": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821214,
+       "logical_bytes": 429821226,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.7
+     "wall_s": 1.665
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 30.037,
+     "cpu_s": 30.669,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2449,53 +2442,53 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.85,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 6.77,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355754,
+       "bytes": 160355762,
        "sessions": 7
       },
       "checkout2": {
-       "bytes": 162165930,
+       "bytes": 162165942,
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 511541248,
-     "peak_group_rss_bytes": 1271152640,
+     "max_process_rss_bytes": 510263296,
+     "peak_group_rss_bytes": 1270415360,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821214,
+       "logical_bytes": 429821226,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 436297728,
        "files": 1528,
-       "logical_bytes": 431503494,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503510,
+       "physical_bytes": 436297728,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 869314560,
+       "allocated_bytes": 870113280,
        "files": 3058,
-       "logical_bytes": 861324708,
-       "physical_bytes": 869314560,
+       "logical_bytes": 861324736,
+       "physical_bytes": 870113280,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.17
+     "wall_s": 7.232
     }
    ],
    "repeat": 1,
    "test_run": {
-    "cpu_s": 0.185,
-    "max_process_rss_bytes": 66469888,
-    "peak_group_rss_bytes": 68370432,
-    "wall_s": 1.127
+    "cpu_s": 0.178,
+    "max_process_rss_bytes": 66650112,
+    "peak_group_rss_bytes": 68550656,
+    "wall_s": 1.101
    },
    "variant": "stock"
   },
@@ -2516,7 +2509,7 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 30.308,
+     "cpu_s": 32.662,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2527,11 +2520,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 7.4,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.97,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165899,
+       "bytes": 162165925,
        "sessions": 7
       },
       "checkout2": {
@@ -2539,15 +2532,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 514686976,
-     "peak_group_rss_bytes": 1245822976,
+     "max_process_rss_bytes": 515244032,
+     "peak_group_rss_bytes": 1380335616,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435613696,
        "files": 1528,
-       "logical_bytes": 431503463,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435613696,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2558,25 +2551,25 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435613696,
        "files": 1528,
-       "logical_bytes": 431503463,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435613696,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.686
+     "wall_s": 8.444
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.089,
+     "cpu_s": 0.087,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162165899,
+       "bytes": 162165925,
        "sessions": 7
       },
       "checkout2": {
@@ -2584,15 +2577,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66994176,
+     "max_process_rss_bytes": 66486272,
      "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435613696,
        "files": 1528,
-       "logical_bytes": 431503463,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435613696,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2603,28 +2596,28 @@
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 435613696,
        "files": 1528,
-       "logical_bytes": 431503463,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503493,
+       "physical_bytes": 435613696,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.285
+     "wall_s": 0.279
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 2.902,
+     "cpu_s": 2.705,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.46,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.44,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160347376,
+       "bytes": 160347375,
        "sessions": 7
       },
       "checkout2": {
@@ -2632,14 +2625,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443891712,
-     "peak_group_rss_bytes": 496910336,
+     "max_process_rss_bytes": 444006400,
+     "peak_group_rss_bytes": 516194304,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748892,
+       "logical_bytes": 429748895,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       },
@@ -2653,26 +2646,26 @@
       "union": {
        "allocated_bytes": 433737728,
        "files": 1529,
-       "logical_bytes": 429748892,
+       "logical_bytes": 429748895,
        "physical_bytes": 433737728,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.681
+     "wall_s": 1.676
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 2.852,
+     "cpu_s": 2.781,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
      "critical_path_s": 1.55,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355759,
+       "bytes": 160355782,
        "sessions": 7
       },
       "checkout2": {
@@ -2680,14 +2673,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 441958400,
-     "peak_group_rss_bytes": 501137408,
+     "max_process_rss_bytes": 442318848,
+     "peak_group_rss_bytes": 522272768,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821219,
+       "logical_bytes": 429821246,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
@@ -2701,17 +2694,17 @@
       "union": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821219,
+       "logical_bytes": 429821246,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.999
+     "wall_s": 1.949
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 29.948,
+     "cpu_s": 31.066,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2722,11 +2715,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.72,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.34,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160355759,
+       "bytes": 160355782,
        "sessions": 7
       },
       "checkout2": {
@@ -2734,41 +2727,41 @@
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 512294912,
-     "peak_group_rss_bytes": 1253818368,
+     "max_process_rss_bytes": 510689280,
+     "peak_group_rss_bytes": 1280262144,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 433815552,
        "files": 1530,
-       "logical_bytes": 429821219,
+       "logical_bytes": 429821246,
        "physical_bytes": 433815552,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 435499008,
+       "allocated_bytes": 436531200,
        "files": 1528,
-       "logical_bytes": 431503492,
-       "physical_bytes": 435499008,
+       "logical_bytes": 431503496,
+       "physical_bytes": 436531200,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 869314560,
+       "allocated_bytes": 870346752,
        "files": 3058,
-       "logical_bytes": 861324711,
-       "physical_bytes": 869314560,
+       "logical_bytes": 861324742,
+       "physical_bytes": 870346752,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.081
+     "wall_s": 7.655
     }
    ],
    "repeat": 2,
    "test_run": {
-    "cpu_s": 0.185,
-    "max_process_rss_bytes": 66977792,
-    "peak_group_rss_bytes": 68878336,
-    "wall_s": 1.155
+    "cpu_s": 0.189,
+    "max_process_rss_bytes": 66928640,
+    "peak_group_rss_bytes": 68829184,
+    "wall_s": 1.144
    },
    "variant": "stock"
   },
@@ -2796,7 +2789,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 32.369,
+     "cpu_s": 32.626,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -2807,11 +2800,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 6.87,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 7.3,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164573,
+       "bytes": 162164572,
        "sessions": 7
       },
       "checkout2": {
@@ -2819,15 +2812,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 510427136,
-     "peak_group_rss_bytes": 1333035008,
+     "max_process_rss_bytes": 509870080,
+     "peak_group_rss_bytes": 1256210432,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 301408256,
        "files": 1528,
-       "logical_bytes": 431498965,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498967,
+       "physical_bytes": 301375488,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2838,32 +2831,32 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63111168,
        "files": 544,
-       "logical_bytes": 196800023,
-       "physical_bytes": 62300160,
+       "logical_bytes": 196800036,
+       "physical_bytes": 63111168,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 364519424,
        "files": 2072,
-       "logical_bytes": 628298988,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628299003,
+       "physical_bytes": 304099328,
        "private_sizes_known": true
       }
      },
-     "wall_s": 7.366
+     "wall_s": 7.631
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.086,
+     "cpu_s": 0.101,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162164573,
+       "bytes": 162164572,
        "sessions": 7
       },
       "checkout2": {
@@ -2871,15 +2864,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66371584,
-     "peak_group_rss_bytes": 1703936,
+     "max_process_rss_bytes": 66748416,
+     "peak_group_rss_bytes": 1851392,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 301408256,
        "files": 1528,
-       "logical_bytes": 431498965,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498967,
+       "physical_bytes": 301375488,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2890,37 +2883,37 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62300160,
+       "allocated_bytes": 63111168,
        "files": 544,
-       "logical_bytes": 196800023,
-       "physical_bytes": 62300160,
+       "logical_bytes": 196800036,
+       "physical_bytes": 63111168,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 362213376,
+       "allocated_bytes": 364519424,
        "files": 2072,
-       "logical_bytes": 628298988,
-       "physical_bytes": 302583808,
+       "logical_bytes": 628299003,
+       "physical_bytes": 304099328,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.284
+     "wall_s": 0.279
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.902,
+     "cpu_s": 2.84,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.52,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.51,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160346020,
+       "bytes": 160346051,
        "sessions": 7
       },
       "checkout2": {
@@ -2928,15 +2921,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 443777024,
-     "peak_group_rss_bytes": 502759424,
+     "max_process_rss_bytes": 443990016,
+     "peak_group_rss_bytes": 570114048,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298151936,
+       "allocated_bytes": 298942464,
        "files": 1529,
-       "logical_bytes": 429744364,
-       "physical_bytes": 298119168,
+       "logical_bytes": 429744398,
+       "physical_bytes": 298909696,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -2947,37 +2940,37 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62304256,
+       "allocated_bytes": 63115264,
        "files": 545,
-       "logical_bytes": 196801042,
-       "physical_bytes": 62304256,
+       "logical_bytes": 196801055,
+       "physical_bytes": 63115264,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360456192,
+       "allocated_bytes": 362057728,
        "files": 2074,
-       "logical_bytes": 626545406,
-       "physical_bytes": 300826624,
+       "logical_bytes": 626545453,
+       "physical_bytes": 301637632,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.685
+     "wall_s": 1.71
     },
     {
      "cache_events": {
       "pass:incremental": 6
      },
      "cargo_units": 6,
-     "cpu_s": 2.825,
+     "cpu_s": 2.803,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.42,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.59,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160354424,
+       "bytes": 160354415,
        "sessions": 7
       },
       "checkout2": {
@@ -2985,15 +2978,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 442105856,
-     "peak_group_rss_bytes": 571703296,
+     "max_process_rss_bytes": 442335232,
+     "peak_group_rss_bytes": 565329920,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816712,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816706,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3004,21 +2997,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 62308352,
+       "allocated_bytes": 63119360,
        "files": 546,
-       "logical_bytes": 196802060,
-       "physical_bytes": 62308352,
+       "logical_bytes": 196802073,
+       "physical_bytes": 63119360,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 360538112,
+       "allocated_bytes": 362139648,
        "files": 2076,
-       "logical_bytes": 626618772,
-       "physical_bytes": 300908544,
+       "logical_bytes": 626618779,
+       "physical_bytes": 301719552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.7
+     "wall_s": 1.964
     },
     {
      "cache_events": {
@@ -3029,7 +3022,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 13.866,
+     "cpu_s": 13.401,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -3040,60 +3033,60 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 5.42,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 5.39,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160354424,
+       "bytes": 160354415,
        "sessions": 7
       },
       "checkout2": {
-       "bytes": 162164571,
+       "bytes": 162164600,
        "sessions": 7
       }
      },
-     "max_process_rss_bytes": 513622016,
-     "peak_group_rss_bytes": 712196096,
+     "max_process_rss_bytes": 509362176,
+     "peak_group_rss_bytes": 717881344,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 298229760,
+       "allocated_bytes": 299020288,
        "files": 1530,
-       "logical_bytes": 429816712,
-       "physical_bytes": 298196992,
+       "logical_bytes": 429816706,
+       "physical_bytes": 298987520,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 299913216,
+       "allocated_bytes": 301297664,
        "files": 1528,
-       "logical_bytes": 431498963,
-       "physical_bytes": 299880448,
+       "logical_bytes": 431498995,
+       "physical_bytes": 301264896,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 63021056,
+       "allocated_bytes": 63881216,
        "files": 613,
-       "logical_bytes": 197264590,
-       "physical_bytes": 63021056,
+       "logical_bytes": 197264612,
+       "physical_bytes": 63881216,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 661164032,
+       "allocated_bytes": 664199168,
        "files": 3671,
-       "logical_bytes": 1058580265,
-       "physical_bytes": 541904896,
+       "logical_bytes": 1058580313,
+       "physical_bytes": 543358976,
        "private_sizes_known": true
       }
      },
-     "wall_s": 5.653
+     "wall_s": 5.728
     }
    ],
    "repeat": 2,
    "test_run": {
-    "cpu_s": 0.191,
-    "max_process_rss_bytes": 66633728,
-    "peak_group_rss_bytes": 68534272,
-    "wall_s": 1.138
+    "cpu_s": 0.184,
+    "max_process_rss_bytes": 66273280,
+    "peak_group_rss_bytes": 68173824,
+    "wall_s": 1.119
    },
    "variant": "slim"
   },
@@ -3118,7 +3111,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 36.206,
+     "cpu_s": 34.237,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -3129,11 +3122,11 @@
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 7.97,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 8.11,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043563,
+       "bytes": 162043554,
        "sessions": 7
       },
       "checkout2": {
@@ -3141,15 +3134,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 513146880,
-     "peak_group_rss_bytes": 1395736576,
+     "max_process_rss_bytes": 512524288,
+     "peak_group_rss_bytes": 1343422464,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170205184,
+       "allocated_bytes": 177156096,
        "files": 1830,
-       "logical_bytes": 484302908,
-       "physical_bytes": 154423296,
+       "logical_bytes": 484302902,
+       "physical_bytes": 160657408,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3160,32 +3153,32 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108392448,
        "files": 1264,
-       "logical_bytes": 328381147,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381173,
+       "physical_bytes": 108392448,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275853312,
+       "allocated_bytes": 285548544,
        "files": 3094,
-       "logical_bytes": 812684055,
-       "physical_bytes": 167477248,
+       "logical_bytes": 812684075,
+       "physical_bytes": 174280704,
        "private_sizes_known": true
       }
      },
-     "wall_s": 8.307
+     "wall_s": 8.686
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.089,
+     "cpu_s": 0.091,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 162043563,
+       "bytes": 162043554,
        "sessions": 7
       },
       "checkout2": {
@@ -3193,15 +3186,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66519040,
-     "peak_group_rss_bytes": 1703936,
+     "max_process_rss_bytes": 66338816,
+     "peak_group_rss_bytes": 1949696,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 170205184,
+       "allocated_bytes": 177156096,
        "files": 1830,
-       "logical_bytes": 484302908,
-       "physical_bytes": 154423296,
+       "logical_bytes": 484302902,
+       "physical_bytes": 160657408,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3212,21 +3205,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105648128,
+       "allocated_bytes": 108392448,
        "files": 1264,
-       "logical_bytes": 328381147,
-       "physical_bytes": 105648128,
+       "logical_bytes": 328381173,
+       "physical_bytes": 108392448,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 275853312,
+       "allocated_bytes": 285548544,
        "files": 3094,
-       "logical_bytes": 812684055,
-       "physical_bytes": 167477248,
+       "logical_bytes": 812684075,
+       "physical_bytes": 174280704,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.285
+     "wall_s": 0.279
     },
     {
      "cache_events": {
@@ -3234,16 +3227,16 @@
       "miss:no-entry": 5
      },
      "cargo_units": 6,
-     "cpu_s": 2.896,
+     "cpu_s": 2.886,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 2.09,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 1.66,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225025,
+       "bytes": 160225024,
        "sessions": 7
       },
       "checkout2": {
@@ -3251,15 +3244,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 444153856,
-     "peak_group_rss_bytes": 509673472,
+     "max_process_rss_bytes": 443940864,
+     "peak_group_rss_bytes": 544980992,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 261210112,
+       "allocated_bytes": 263548928,
        "files": 1827,
-       "logical_bytes": 472006129,
-       "physical_bytes": 249028608,
+       "logical_bytes": 472006131,
+       "physical_bytes": 250810368,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3270,39 +3263,39 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105717760,
+       "allocated_bytes": 108462080,
        "files": 1265,
-       "logical_bytes": 328446850,
-       "physical_bytes": 105717760,
+       "logical_bytes": 328446874,
+       "physical_bytes": 108462080,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 366927872,
+       "allocated_bytes": 372011008,
        "files": 3092,
-       "logical_bytes": 800452979,
-       "physical_bytes": 277405696,
+       "logical_bytes": 800453005,
+       "physical_bytes": 280551424,
        "private_sizes_known": true
       }
      },
-     "wall_s": 2.261
+     "wall_s": 1.961
     },
     {
      "cache_events": {
       "hit:match": 6
      },
      "cargo_units": 6,
-     "cpu_s": 0.769,
+     "cpu_s": 0.711,
      "critical_path": [
       "tokio",
       "tokio-stream",
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.3,
-     "dependency_manifest": "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd",
+     "critical_path_s": 0.27,
+     "dependency_manifest": "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9",
      "incremental": {
       "checkout1": {
-       "bytes": 160225025,
+       "bytes": 160225024,
        "sessions": 7
       },
       "checkout2": {
@@ -3310,15 +3303,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66928640,
-     "peak_group_rss_bytes": 70156288,
+     "max_process_rss_bytes": 66764800,
+     "peak_group_rss_bytes": 94945280,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237203456,
        "files": 2132,
-       "logical_bytes": 486884797,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884799,
+       "physical_bytes": 219672576,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3329,21 +3322,21 @@
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 105787392,
+       "allocated_bytes": 108531712,
        "files": 1266,
-       "logical_bytes": 328512601,
-       "physical_bytes": 105787392,
+       "logical_bytes": 328512623,
+       "physical_bytes": 108531712,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 339623936,
+       "allocated_bytes": 345735168,
        "files": 3398,
-       "logical_bytes": 815397398,
-       "physical_bytes": 230055936,
+       "logical_bytes": 815397422,
+       "physical_bytes": 233435136,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.567
+     "wall_s": 0.556
     },
     {
      "cache_events": {
@@ -3351,7 +3344,7 @@
       "pass:not-a-cargo-unit": 3
      },
      "cargo_units": 93,
-     "cpu_s": 2.015,
+     "cpu_s": 1.985,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
@@ -3364,11 +3357,11 @@
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.71,
-     "dependency_manifest": "467ae5b4219e3488ed384076a915db857380470c3f081843c8a5d1450aed7533",
+     "critical_path_s": 0.69,
+     "dependency_manifest": "90b3b4cfda2d8770a9c0c196f2dcbec11dc6b387b65bd0fe5740d973e0ae9ee2",
      "incremental": {
       "checkout1": {
-       "bytes": 160225025,
+       "bytes": 160225024,
        "sessions": 7
       },
       "checkout2": {
@@ -3377,47 +3370,47 @@
       }
      },
      "max_process_rss_bytes": 80969728,
-     "peak_group_rss_bytes": 189399040,
+     "peak_group_rss_bytes": 288751616,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 233836544,
+       "allocated_bytes": 237203456,
        "files": 2132,
-       "logical_bytes": 486884797,
-       "physical_bytes": 216862720,
+       "logical_bytes": 486884799,
+       "physical_bytes": 219672576,
        "private_sizes_known": true
       },
       "checkout2_target": {
-       "allocated_bytes": 104972288,
+       "allocated_bytes": 107675648,
        "files": 1418,
-       "logical_bytes": 326659746,
-       "physical_bytes": 104939520,
+       "logical_bytes": 326659749,
+       "physical_bytes": 107642880,
        "private_sizes_known": true
       },
       "store": {
-       "allocated_bytes": 106647552,
+       "allocated_bytes": 109391872,
        "files": 1339,
-       "logical_bytes": 329100717,
-       "physical_bytes": 106647552,
+       "logical_bytes": 329100750,
+       "physical_bytes": 109391872,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 445456384,
+       "allocated_bytes": 454270976,
        "files": 4889,
-       "logical_bytes": 1142645260,
-       "physical_bytes": 237158400,
+       "logical_bytes": 1142645298,
+       "physical_bytes": 240771072,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.137
+     "wall_s": 1.11
     }
    ],
    "repeat": 2,
    "test_run": {
-    "cpu_s": 0.187,
-    "max_process_rss_bytes": 66551808,
-    "peak_group_rss_bytes": 68452352,
-    "wall_s": 1.118
+    "cpu_s": 0.185,
+    "max_process_rss_bytes": 66584576,
+    "peak_group_rss_bytes": 68485120,
+    "wall_s": 1.125
    },
    "variant": "slim-reloc"
   },
@@ -3439,19 +3432,20 @@
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 23.593,
+     "cpu_s": 25.601,
      "critical_path": [
       "proc-macro2 build-script",
       "proc-macro2 build-script (run)",
       "proc-macro2",
       "quote",
       "syn",
-      "tokio-macros",
-      "tokio",
+      "pin-project-internal",
+      "pin-project",
+      "futures-concurrency",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 5.75,
-     "dependency_manifest": "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9",
+     "critical_path_s": 5.99,
+     "dependency_manifest": "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -3462,14 +3456,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 458080256,
-     "peak_group_rss_bytes": 1266647040,
+     "max_process_rss_bytes": 457146368,
+     "peak_group_rss_bytes": 1486143488,
      "phase": "cold",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708423,
+       "logical_bytes": 227708438,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -3483,27 +3477,27 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208344,
+       "logical_bytes": 227208370,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916767,
+       "logical_bytes": 454916808,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 6.772
+     "wall_s": 7.114
     },
     {
      "cache_events": {},
      "cargo_units": 0,
-     "cpu_s": 0.12,
+     "cpu_s": 0.132,
      "critical_path": [],
      "critical_path_s": 0.0,
-     "dependency_manifest": "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9",
+     "dependency_manifest": "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
      "incremental": {
       "checkout1": {
        "bytes": 0,
@@ -3514,14 +3508,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 66469888,
-     "peak_group_rss_bytes": 1703936,
+     "max_process_rss_bytes": 66355200,
+     "peak_group_rss_bytes": 1933312,
      "phase": "warm",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708423,
+       "logical_bytes": 227708438,
        "physical_bytes": 231456768,
        "private_sizes_known": true
       },
@@ -3535,35 +3529,35 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208344,
+       "logical_bytes": 227208370,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 459399168,
        "files": 1532,
-       "logical_bytes": 454916767,
+       "logical_bytes": 454916808,
        "physical_bytes": 232087552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 0.28
+     "wall_s": 0.277
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 5.072,
+     "cpu_s": 5.247,
      "critical_path": [
       "tokio",
       "tokio-stream",
       "tokio-test",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 3.92,
-     "dependency_manifest": "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9",
+     "critical_path_s": 4.01,
+     "dependency_manifest": "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
      "incremental": {
       "checkout1": {
-       "bytes": 119881445,
+       "bytes": 119881424,
        "sessions": 6
       },
       "checkout2": {
@@ -3571,15 +3565,15 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 472383488,
-     "peak_group_rss_bytes": 669466624,
+     "max_process_rss_bytes": 473186304,
+     "peak_group_rss_bytes": 589905920,
      "phase": "edit",
      "storage": {
       "checkout1_target": {
-       "allocated_bytes": 345722880,
+       "allocated_bytes": 346423296,
        "files": 2381,
-       "logical_bytes": 338352103,
-       "physical_bytes": 345722880,
+       "logical_bytes": 338352184,
+       "physical_bytes": 346423296,
        "private_sizes_known": true
       },
       "checkout2_target": {
@@ -3592,33 +3586,33 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208344,
+       "logical_bytes": 227208370,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
-       "allocated_bytes": 573665280,
+       "allocated_bytes": 574365696,
        "files": 2758,
-       "logical_bytes": 565560447,
-       "physical_bytes": 385241088,
+       "logical_bytes": 565560554,
+       "physical_bytes": 385941504,
        "private_sizes_known": true
       }
      },
-     "wall_s": 3.66
+     "wall_s": 3.954
     },
     {
      "cache_events": {},
      "cargo_units": 6,
-     "cpu_s": 3.044,
+     "cpu_s": 3.127,
      "critical_path": [
       "tokio",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 1.74,
-     "dependency_manifest": "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9",
+     "critical_path_s": 1.62,
+     "dependency_manifest": "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
      "incremental": {
       "checkout1": {
-       "bytes": 119652498,
+       "bytes": 119652500,
        "sessions": 6
       },
       "checkout2": {
@@ -3626,14 +3620,14 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 460587008,
-     "peak_group_rss_bytes": 627146752,
+     "max_process_rss_bytes": 461225984,
+     "peak_group_rss_bytes": 655982592,
      "phase": "revert",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911749,
+       "logical_bytes": 344911675,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
@@ -3647,34 +3641,34 @@
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227208344,
+       "logical_bytes": 227208370,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 581775360,
        "files": 3270,
-       "logical_bytes": 572120093,
+       "logical_bytes": 572120045,
        "physical_bytes": 393351168,
        "private_sizes_known": true
       }
      },
-     "wall_s": 2.24
+     "wall_s": 1.943
     },
     {
      "cache_events": {},
      "cargo_units": 93,
-     "cpu_s": 1.748,
+     "cpu_s": 1.832,
      "critical_path": [
       "regex-syntax",
       "proptest",
       "tokio sync_mpsc \"test\" (test)"
      ],
-     "critical_path_s": 0.3,
-     "dependency_manifest": "8b1278584d7bd546740fbd003a2b4e7e3893147c4201ae65b74f464766b3a5c3",
+     "critical_path_s": 0.37,
+     "dependency_manifest": "0a3f43889cf4312a9b50850a269e05d50470ee8b4493ba7fff7f4ce875a1d52b",
      "incremental": {
       "checkout1": {
-       "bytes": 119652498,
+       "bytes": 119652500,
        "sessions": 6
       },
       "checkout2": {
@@ -3682,48 +3676,48 @@
        "sessions": 0
       }
      },
-     "max_process_rss_bytes": 81002496,
-     "peak_group_rss_bytes": 143163392,
+     "max_process_rss_bytes": 81018880,
+     "peak_group_rss_bytes": 129826816,
      "phase": "second-worktree",
      "storage": {
       "checkout1_target": {
        "allocated_bytes": 353832960,
        "files": 2893,
-       "logical_bytes": 344911749,
+       "logical_bytes": 344911675,
        "physical_bytes": 353832960,
        "private_sizes_known": true
       },
       "checkout2_target": {
        "allocated_bytes": 231456768,
        "files": 1155,
-       "logical_bytes": 227708452,
+       "logical_bytes": 227708436,
        "physical_bytes": 231424000,
        "private_sizes_known": true
       },
       "store": {
        "allocated_bytes": 227942400,
        "files": 377,
-       "logical_bytes": 227210144,
+       "logical_bytes": 227210183,
        "physical_bytes": 227942400,
        "private_sizes_known": true
       },
       "union": {
        "allocated_bytes": 813232128,
        "files": 4425,
-       "logical_bytes": 799830345,
+       "logical_bytes": 799830294,
        "physical_bytes": 397463552,
        "private_sizes_known": true
       }
      },
-     "wall_s": 1.114
+     "wall_s": 1.154
     }
    ],
    "repeat": 2,
    "test_run": {
-    "cpu_s": 0.208,
-    "max_process_rss_bytes": 66551808,
-    "peak_group_rss_bytes": 80805888,
-    "wall_s": 0.839
+    "cpu_s": 0.216,
+    "max_process_rss_bytes": 67043328,
+    "peak_group_rss_bytes": 81297408,
+    "wall_s": 0.837
    },
    "variant": "forge"
   }
@@ -3782,9 +3776,9 @@
     "cold": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 227.708453,
-      "median": 227.708423,
-      "min": 227.708326,
+      "max": 227.708438,
+      "median": 227.708419,
+      "min": 227.708409,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -3794,21 +3788,21 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 23.982,
-      "median": 23.593,
-      "min": 23.52,
+      "max": 25.601,
+      "median": 23.931,
+      "min": 23.345,
       "n": 3
      },
      "critical_path_s": {
-      "max": 6.14,
-      "median": 5.75,
-      "min": 5.64,
+      "max": 5.99,
+      "median": 5.88,
+      "min": 5.51,
       "n": 3
      },
      "dependency_manifests": [
-      "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
-      "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
-      "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9"
+      "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
+      "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
+      "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411"
      ],
      "incremental_checkout1_mb": {
       "max": 0.0,
@@ -3817,21 +3811,21 @@
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 458.293248,
-      "median": 458.080256,
-      "min": 457.474048,
+      "max": 457.310208,
+      "median": 457.211904,
+      "min": 457.146368,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1327.67744,
-      "median": 1266.64704,
-      "min": 1146.257408,
+      "max": 1486.143488,
+      "median": 1360.494592,
+      "min": 1336.410112,
       "n": 3
      },
      "store_logical_mb": {
       "max": 227.20837,
-      "median": 227.208344,
-      "min": 227.20834,
+      "median": 227.20836,
+      "min": 227.208346,
       "n": 3
      },
      "union_allocated_mb": {
@@ -3841,9 +3835,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 454.916823,
-      "median": 454.916767,
-      "min": 454.916666,
+      "max": 454.916808,
+      "median": 454.916779,
+      "min": 454.916755,
       "n": 3
      },
      "union_physical_mb": {
@@ -3853,18 +3847,18 @@
       "n": 3
      },
      "wall_s": {
-      "max": 7.09,
-      "median": 6.772,
-      "min": 6.458,
+      "max": 7.114,
+      "median": 6.943,
+      "min": 6.395,
       "n": 3
      }
     },
     "edit": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 338.352116,
-      "median": 338.352103,
-      "min": 338.352068,
+      "max": 338.352184,
+      "median": 338.352146,
+      "min": 338.351936,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -3874,77 +3868,77 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 5.072,
-      "median": 5.019,
-      "min": 4.908,
+      "max": 5.247,
+      "median": 5.041,
+      "min": 5.028,
       "n": 3
      },
      "critical_path_s": {
-      "max": 3.92,
-      "median": 3.82,
-      "min": 3.75,
+      "max": 4.01,
+      "median": 3.69,
+      "min": 3.19,
       "n": 3
      },
      "dependency_manifests": [
-      "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
-      "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
-      "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9"
+      "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
+      "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
+      "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411"
      ],
      "incremental_checkout1_mb": {
-      "max": 119.881445,
-      "median": 119.881433,
-      "min": 119.881428,
+      "max": 119.881449,
+      "median": 119.88144,
+      "min": 119.881424,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 475.267072,
-      "median": 472.383488,
-      "min": 472.219648,
+      "max": 473.546752,
+      "median": 473.186304,
+      "min": 471.498752,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 669.466624,
-      "median": 614.15424,
-      "min": 557.416448,
+      "max": 629.80096,
+      "median": 603.09504,
+      "min": 589.90592,
       "n": 3
      },
      "store_logical_mb": {
       "max": 227.20837,
-      "median": 227.208344,
-      "min": 227.20834,
+      "median": 227.20836,
+      "min": 227.208346,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 573.66528,
-      "median": 573.66528,
-      "min": 573.66528,
+      "max": 574.50496,
+      "median": 574.50496,
+      "min": 574.365696,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 565.560486,
-      "median": 565.560447,
-      "min": 565.560408,
+      "max": 565.560554,
+      "median": 565.560506,
+      "min": 565.560282,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 385.241088,
-      "median": 385.241088,
-      "min": 385.241088,
+      "max": 386.080768,
+      "median": 386.080768,
+      "min": 385.941504,
       "n": 3
      },
      "wall_s": {
-      "max": 3.66,
-      "median": 3.658,
-      "min": 3.652,
+      "max": 3.954,
+      "median": 3.606,
+      "min": 3.596,
       "n": 3
      }
     },
     "revert": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 344.911771,
-      "median": 344.911749,
-      "min": 344.911708,
+      "max": 344.911675,
+      "median": 344.911658,
+      "min": 344.911584,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -3954,44 +3948,44 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 3.158,
-      "median": 3.155,
-      "min": 3.044,
+      "max": 3.127,
+      "median": 3.097,
+      "min": 3.065,
       "n": 3
      },
      "critical_path_s": {
-      "max": 1.85,
-      "median": 1.74,
-      "min": 1.65,
+      "max": 2.08,
+      "median": 1.62,
+      "min": 1.51,
       "n": 3
      },
      "dependency_manifests": [
-      "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
-      "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
-      "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9"
+      "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
+      "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
+      "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411"
      ],
      "incremental_checkout1_mb": {
-      "max": 119.652498,
-      "median": 119.652497,
-      "min": 119.652491,
+      "max": 119.6525,
+      "median": 119.652494,
+      "min": 119.652492,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 461.225984,
-      "median": 460.947456,
-      "min": 460.587008,
+      "max": 461.651968,
+      "median": 461.225984,
+      "min": 461.04576,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 665.76384,
-      "median": 627.146752,
-      "min": 603.193344,
+      "max": 690.962432,
+      "median": 655.982592,
+      "min": 617.34912,
       "n": 3
      },
      "store_logical_mb": {
       "max": 227.20837,
-      "median": 227.208344,
-      "min": 227.20834,
+      "median": 227.20836,
+      "min": 227.208346,
       "n": 3
      },
      "union_allocated_mb": {
@@ -4001,9 +3995,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 572.120141,
-      "median": 572.120093,
-      "min": 572.120048,
+      "max": 572.120045,
+      "median": 572.120018,
+      "min": 572.11993,
       "n": 3
      },
      "union_physical_mb": {
@@ -4013,65 +4007,65 @@
       "n": 3
      },
      "wall_s": {
-      "max": 2.247,
-      "median": 2.24,
-      "min": 1.964,
+      "max": 2.5,
+      "median": 1.943,
+      "min": 1.66,
       "n": 3
      }
     },
     "second-worktree": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 344.911771,
-      "median": 344.911749,
-      "min": 344.911708,
+      "max": 344.911675,
+      "median": 344.911658,
+      "min": 344.911584,
       "n": 3
      },
      "checkout2_target_logical_mb": {
-      "max": 227.708456,
-      "median": 227.708452,
-      "min": 227.708405,
+      "max": 227.708464,
+      "median": 227.708458,
+      "min": 227.708436,
       "n": 3
      },
      "cpu_s": {
-      "max": 1.749,
-      "median": 1.748,
-      "min": 1.711,
+      "max": 1.832,
+      "median": 1.739,
+      "min": 1.723,
       "n": 3
      },
      "critical_path_s": {
-      "max": 0.83,
-      "median": 0.33,
-      "min": 0.3,
+      "max": 0.97,
+      "median": 0.37,
+      "min": 0.27,
       "n": 3
      },
      "dependency_manifests": [
-      "8b1278584d7bd546740fbd003a2b4e7e3893147c4201ae65b74f464766b3a5c3",
-      "a45aef2305beb41b58a7345d74f8728600e635c4b9392a6985c910cab913f880",
-      "d3c3e6126bdde67281aa16673274042859991f083951c1f83cd9b4b08262e67d"
+      "07538812083ec258cefc01457d4b2f7590d9d870ac2a162f222691f25aa19b57",
+      "0a3f43889cf4312a9b50850a269e05d50470ee8b4493ba7fff7f4ce875a1d52b",
+      "c8b395444e8f23446471b7c7d3af3c1ba44a7e836e060704c3d25083eebd5dff"
      ],
      "incremental_checkout1_mb": {
-      "max": 119.652498,
-      "median": 119.652497,
-      "min": 119.652491,
+      "max": 119.6525,
+      "median": 119.652494,
+      "min": 119.652492,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 81.035264,
-      "median": 81.002496,
-      "min": 80.93696,
+      "max": 81.051648,
+      "median": 81.01888,
+      "min": 81.002496,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 175.783936,
-      "median": 143.163392,
-      "min": 138.313728,
+      "max": 157.007872,
+      "median": 140.869632,
+      "min": 129.826816,
       "n": 3
      },
      "store_logical_mb": {
       "max": 227.210183,
-      "median": 227.210144,
-      "min": 227.210138,
+      "median": 227.210168,
+      "min": 227.210147,
       "n": 3
      },
      "union_allocated_mb": {
@@ -4081,9 +4075,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 799.830359,
-      "median": 799.830345,
-      "min": 799.830302,
+      "max": 799.830294,
+      "median": 799.830284,
+      "min": 799.830195,
       "n": 3
      },
      "union_physical_mb": {
@@ -4093,18 +4087,18 @@
       "n": 3
      },
      "wall_s": {
-      "max": 1.118,
+      "max": 1.154,
       "median": 1.114,
-      "min": 1.112,
+      "min": 0.833,
       "n": 3
      }
     },
     "warm": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 227.708453,
-      "median": 227.708423,
-      "min": 227.708326,
+      "max": 227.708438,
+      "median": 227.708419,
+      "min": 227.708409,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4114,9 +4108,9 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 0.123,
-      "median": 0.12,
-      "min": 0.116,
+      "max": 0.132,
+      "median": 0.13,
+      "min": 0.127,
       "n": 3
      },
      "critical_path_s": {
@@ -4126,9 +4120,9 @@
       "n": 3
      },
      "dependency_manifests": [
-      "274ab76c86fb4426dd695a8c8e0be895484fb958e5305f1db55b3baeebe4c9bd",
-      "337d6507e6316005a02e9d7811e2d9c745d2b0fc27f1d20f57cf40e51b8fe284",
-      "ce35edf0d03b0dc5ce3cbfd3c75a7d9cf1f89233f085c8a955d18418e02777f9"
+      "144dd70249d2a1f4637abd4bf86a6640130e7c85b688ecf76357912cc8b28648",
+      "7140083d290be816fcbaf0bdb9497272fb5e091e404fc6a1d1a2fd533c4930a4",
+      "f2e0f29f1434b4920a19ea7ecb93aa2c6da01eaacabde9d2ea7be7651350a411"
      ],
      "incremental_checkout1_mb": {
       "max": 0.0,
@@ -4137,21 +4131,21 @@
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 66.60096,
-      "median": 66.469888,
-      "min": 66.469888,
+      "max": 66.813952,
+      "median": 66.568192,
+      "min": 66.3552,
       "n": 3
      },
      "peak_group_rss_mb": {
       "max": 1.949696,
       "median": 1.949696,
-      "min": 1.703936,
+      "min": 1.933312,
       "n": 3
      },
      "store_logical_mb": {
       "max": 227.20837,
-      "median": 227.208344,
-      "min": 227.20834,
+      "median": 227.20836,
+      "min": 227.208346,
       "n": 3
      },
      "union_allocated_mb": {
@@ -4161,9 +4155,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 454.916823,
-      "median": 454.916767,
-      "min": 454.916666,
+      "max": 454.916808,
+      "median": 454.916779,
+      "min": 454.916755,
       "n": 3
      },
      "union_physical_mb": {
@@ -4173,9 +4167,9 @@
       "n": 3
      },
      "wall_s": {
-      "max": 0.281,
-      "median": 0.28,
-      "min": 0.28,
+      "max": 0.277,
+      "median": 0.277,
+      "min": 0.273,
       "n": 3
      }
     }
@@ -4236,9 +4230,9 @@
       "pass:not-a-cargo-unit": 3
      },
      "checkout1_target_logical_mb": {
-      "max": 431.49899,
-      "median": 431.498974,
-      "min": 431.498965,
+      "max": 431.498996,
+      "median": 431.498967,
+      "min": 431.498964,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4248,66 +4242,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 33.265,
-      "median": 32.601,
-      "min": 32.369,
+      "max": 33.61,
+      "median": 32.626,
+      "min": 31.598,
       "n": 3
      },
      "critical_path_s": {
-      "max": 7.08,
-      "median": 6.96,
-      "min": 6.87,
+      "max": 7.3,
+      "median": 7.25,
+      "min": 6.54,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.164598,
-      "median": 162.164582,
-      "min": 162.164573,
+      "max": 162.164601,
+      "median": 162.164572,
+      "min": 162.164569,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 510.902272,
-      "median": 510.44352,
-      "min": 510.427136,
+      "max": 509.87008,
+      "median": 509.165568,
+      "min": 508.428288,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1451.016192,
-      "median": 1333.035008,
-      "min": 1324.89216,
+      "max": 1432.649728,
+      "median": 1320.517632,
+      "min": 1256.210432,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 196.800023,
+      "max": 196.800036,
       "median": 196.800019,
-      "min": 196.800006,
+      "min": 196.800011,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 362.213376,
-      "median": 362.213376,
-      "min": 362.213376,
+      "max": 364.519424,
+      "median": 363.9296,
+      "min": 363.876352,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 628.298996,
-      "median": 628.298993,
-      "min": 628.298988,
+      "max": 628.299015,
+      "median": 628.299003,
+      "min": 628.298975,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 302.583808,
-      "median": 302.583808,
-      "min": 302.583808,
+      "max": 304.099328,
+      "median": 303.509504,
+      "min": 303.456256,
       "n": 3
      },
      "wall_s": {
-      "max": 7.368,
-      "median": 7.366,
-      "min": 7.325,
+      "max": 7.631,
+      "median": 7.579,
+      "min": 6.925,
       "n": 3
      }
     },
@@ -4316,9 +4310,9 @@
       "pass:incremental": 6
      },
      "checkout1_target_logical_mb": {
-      "max": 429.744397,
+      "max": 429.744398,
       "median": 429.744386,
-      "min": 429.744364,
+      "min": 429.744371,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4328,66 +4322,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 2.902,
-      "median": 2.882,
-      "min": 2.869,
+      "max": 2.84,
+      "median": 2.829,
+      "min": 2.742,
       "n": 3
      },
      "critical_path_s": {
-      "max": 1.52,
-      "median": 1.52,
-      "min": 1.49,
+      "max": 1.51,
+      "median": 1.44,
+      "min": 1.32,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.346053,
-      "median": 160.346042,
-      "min": 160.34602,
+      "max": 160.346051,
+      "median": 160.346039,
+      "min": 160.346024,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 443.875328,
-      "median": 443.777024,
-      "min": 443.711488,
+      "max": 444.071936,
+      "median": 444.039168,
+      "min": 443.990016,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 568.541184,
-      "median": 502.759424,
-      "min": 479.920128,
+      "max": 570.114048,
+      "median": 557.645824,
+      "min": 550.240256,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 196.801042,
+      "max": 196.801055,
       "median": 196.801038,
-      "min": 196.801025,
+      "min": 196.801028,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 360.456192,
-      "median": 360.456192,
-      "min": 360.456192,
+      "max": 362.094592,
+      "median": 362.070016,
+      "min": 362.057728,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 626.545424,
-      "median": 626.545422,
-      "min": 626.545406,
+      "max": 626.545453,
+      "median": 626.545424,
+      "min": 626.545399,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 300.826624,
-      "median": 300.826624,
-      "min": 300.826624,
+      "max": 301.674496,
+      "median": 301.64992,
+      "min": 301.637632,
       "n": 3
      },
      "wall_s": {
-      "max": 1.949,
-      "median": 1.696,
-      "min": 1.685,
+      "max": 1.739,
+      "median": 1.71,
+      "min": 1.656,
       "n": 3
      }
     },
@@ -4396,9 +4390,9 @@
       "pass:incremental": 6
      },
      "checkout1_target_logical_mb": {
-      "max": 429.816722,
-      "median": 429.816712,
-      "min": 429.816693,
+      "max": 429.816706,
+      "median": 429.816698,
+      "min": 429.816696,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4408,66 +4402,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 2.865,
-      "median": 2.837,
-      "min": 2.825,
+      "max": 2.803,
+      "median": 2.751,
+      "min": 2.689,
       "n": 3
      },
      "critical_path_s": {
-      "max": 1.53,
-      "median": 1.49,
-      "min": 1.42,
+      "max": 1.59,
+      "median": 1.45,
+      "min": 1.39,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.354434,
-      "median": 160.354424,
+      "max": 160.354415,
+      "median": 160.354407,
       "min": 160.354405,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 442.433536,
-      "median": 442.351616,
-      "min": 442.105856,
+      "max": 442.44992,
+      "median": 442.335232,
+      "min": 442.318848,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 577.323008,
-      "median": 571.703296,
-      "min": 534.659072,
+      "max": 573.751296,
+      "median": 565.32992,
+      "min": 532.283392,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 196.80206,
+      "max": 196.802073,
       "median": 196.802057,
-      "min": 196.802044,
+      "min": 196.802046,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 360.538112,
-      "median": 360.538112,
-      "min": 360.538112,
+      "max": 362.176512,
+      "median": 362.151936,
+      "min": 362.139648,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 626.618772,
-      "median": 626.618766,
-      "min": 626.61875,
+      "max": 626.618779,
+      "median": 626.618753,
+      "min": 626.618744,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 300.908544,
-      "median": 300.908544,
-      "min": 300.908544,
+      "max": 301.756416,
+      "median": 301.73184,
+      "min": 301.719552,
       "n": 3
      },
      "wall_s": {
-      "max": 1.7,
-      "median": 1.698,
-      "min": 1.694,
+      "max": 1.964,
+      "median": 1.674,
+      "min": 1.669,
       "n": 3
      }
     },
@@ -4480,87 +4474,87 @@
       "pass:not-a-cargo-unit": 3
      },
      "checkout1_target_logical_mb": {
-      "max": 429.816722,
-      "median": 429.816712,
-      "min": 429.816693,
+      "max": 429.816706,
+      "median": 429.816698,
+      "min": 429.816696,
       "n": 3
      },
      "checkout2_target_logical_mb": {
-      "max": 431.498982,
-      "median": 431.498967,
+      "max": 431.498995,
+      "median": 431.498968,
       "min": 431.498963,
       "n": 3
      },
      "cpu_s": {
-      "max": 13.866,
-      "median": 13.663,
-      "min": 13.285,
+      "max": 13.747,
+      "median": 13.49,
+      "min": 13.401,
       "n": 3
      },
      "critical_path_s": {
-      "max": 5.5,
-      "median": 5.42,
-      "min": 5.38,
+      "max": 5.42,
+      "median": 5.39,
+      "min": 5.31,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.354434,
-      "median": 160.354424,
+      "max": 160.354415,
+      "median": 160.354407,
       "min": 160.354405,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 513.622016,
-      "median": 509.329408,
-      "min": 509.018112,
+      "max": 523.075584,
+      "median": 510.19776,
+      "min": 509.362176,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 712.196096,
-      "median": 712.015872,
-      "min": 706.494464,
+      "max": 731.856896,
+      "median": 717.881344,
+      "min": 714.276864,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 197.26459,
-      "median": 197.264582,
-      "min": 197.264576,
+      "max": 197.264612,
+      "median": 197.264594,
+      "min": 197.264575,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 661.164032,
-      "median": 661.164032,
-      "min": 661.164032,
+      "max": 664.281088,
+      "median": 664.199168,
+      "min": 663.732224,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 1058.580265,
-      "median": 1058.580265,
-      "min": 1058.580257,
+      "max": 1058.580313,
+      "median": 1058.580258,
+      "min": 1058.580236,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 541.904896,
-      "median": 541.904896,
-      "min": 541.904896,
+      "max": 543.440896,
+      "median": 543.358976,
+      "min": 542.892032,
       "n": 3
      },
      "wall_s": {
-      "max": 5.904,
-      "median": 5.864,
-      "min": 5.653,
+      "max": 5.823,
+      "median": 5.728,
+      "min": 5.703,
       "n": 3
      }
     },
     "warm": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 431.49899,
-      "median": 431.498974,
-      "min": 431.498965,
+      "max": 431.498996,
+      "median": 431.498967,
+      "min": 431.498964,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4572,7 +4566,7 @@
      "cpu_s": {
       "max": 0.101,
       "median": 0.087,
-      "min": 0.086,
+      "min": 0.084,
       "n": 3
      },
      "critical_path_s": {
@@ -4582,54 +4576,54 @@
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.164598,
-      "median": 162.164582,
-      "min": 162.164573,
+      "max": 162.164601,
+      "median": 162.164572,
+      "min": 162.164569,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 66.371584,
-      "median": 66.207744,
-      "min": 65.912832,
+      "max": 66.748416,
+      "median": 66.617344,
+      "min": 65.667072,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1.949696,
-      "median": 1.703936,
-      "min": 1.703936,
+      "max": 3.293184,
+      "median": 1.851392,
+      "min": 1.6384,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 196.800023,
+      "max": 196.800036,
       "median": 196.800019,
-      "min": 196.800006,
+      "min": 196.800011,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 362.213376,
-      "median": 362.213376,
-      "min": 362.213376,
+      "max": 364.519424,
+      "median": 363.9296,
+      "min": 363.876352,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 628.298996,
-      "median": 628.298993,
-      "min": 628.298988,
+      "max": 628.299015,
+      "median": 628.299003,
+      "min": 628.298975,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 302.583808,
-      "median": 302.583808,
-      "min": 302.583808,
+      "max": 304.099328,
+      "median": 303.509504,
+      "min": 303.456256,
       "n": 3
      },
      "wall_s": {
-      "max": 0.284,
-      "median": 0.28,
-      "min": 0.278,
+      "max": 0.279,
+      "median": 0.279,
+      "min": 0.276,
       "n": 3
      }
     }
@@ -4687,9 +4681,9 @@
       "pass:not-a-cargo-unit": 3
      },
      "checkout1_target_logical_mb": {
-      "max": 484.302933,
-      "median": 484.302921,
-      "min": 484.302908,
+      "max": 484.302907,
+      "median": 484.302902,
+      "min": 484.302899,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4699,66 +4693,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 36.488,
-      "median": 36.206,
-      "min": 35.652,
+      "max": 34.237,
+      "median": 33.897,
+      "min": 33.88,
       "n": 3
      },
      "critical_path_s": {
-      "max": 8.22,
-      "median": 7.97,
-      "min": 7.9,
+      "max": 8.11,
+      "median": 7.77,
+      "min": 7.4,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.043588,
-      "median": 162.043576,
-      "min": 162.043563,
+      "max": 162.043559,
+      "median": 162.043554,
+      "min": 162.043551,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 518.06208,
-      "median": 513.14688,
-      "min": 510.869504,
+      "max": 516.947968,
+      "median": 512.524288,
+      "min": 508.821504,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1395.736576,
-      "median": 1358.610432,
-      "min": 1250.066432,
+      "max": 1393.491968,
+      "median": 1343.422464,
+      "min": 1312.669696,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 328.381155,
-      "median": 328.381148,
-      "min": 328.381147,
+      "max": 328.381173,
+      "median": 328.381149,
+      "min": 328.381139,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 275.853312,
-      "median": 275.849216,
-      "min": 275.849216,
+      "max": 285.548544,
+      "median": 285.503488,
+      "min": 285.495296,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 812.684081,
-      "median": 812.684076,
-      "min": 812.684055,
+      "max": 812.684075,
+      "median": 812.684048,
+      "min": 812.684046,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 167.477248,
-      "median": 167.473152,
-      "min": 167.473152,
+      "max": 174.280704,
+      "median": 174.235648,
+      "min": 174.227456,
       "n": 3
      },
      "wall_s": {
-      "max": 8.555,
-      "median": 8.307,
-      "min": 8.017,
+      "max": 8.686,
+      "median": 8.141,
+      "min": 7.785,
       "n": 3
      }
     },
@@ -4768,9 +4762,9 @@
       "miss:no-entry": 5
      },
      "checkout1_target_logical_mb": {
-      "max": 472.006129,
-      "median": 472.006113,
-      "min": 472.006106,
+      "max": 472.006136,
+      "median": 472.006131,
+      "min": 472.006105,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4780,66 +4774,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 3.175,
-      "median": 3.024,
-      "min": 2.896,
+      "max": 2.928,
+      "median": 2.886,
+      "min": 2.839,
       "n": 3
      },
      "critical_path_s": {
-      "max": 3.54,
-      "median": 2.09,
-      "min": 1.86,
+      "max": 1.68,
+      "median": 1.66,
+      "min": 1.53,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.225025,
-      "median": 160.225009,
-      "min": 160.225002,
+      "max": 160.225029,
+      "median": 160.225024,
+      "min": 160.224998,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 444.153856,
-      "median": 444.0064,
-      "min": 443.973632,
+      "max": 444.186624,
+      "median": 443.940864,
+      "min": 443.92448,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 556.384256,
-      "median": 543.78496,
-      "min": 509.673472,
+      "max": 554.647552,
+      "median": 548.864,
+      "min": 544.980992,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 328.446857,
-      "median": 328.446851,
-      "min": 328.44685,
+      "max": 328.446874,
+      "median": 328.446852,
+      "min": 328.446842,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 366.927872,
-      "median": 366.927872,
-      "min": 366.927872,
+      "max": 372.011008,
+      "median": 371.982336,
+      "min": 371.97824,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 800.452979,
-      "median": 800.452964,
-      "min": 800.452963,
+      "max": 800.453005,
+      "median": 800.452988,
+      "min": 800.452947,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 277.405696,
-      "median": 277.405696,
-      "min": 277.405696,
+      "max": 280.551424,
+      "median": 280.522752,
+      "min": 280.518656,
       "n": 3
      },
      "wall_s": {
-      "max": 3.926,
-      "median": 2.261,
-      "min": 1.991,
+      "max": 1.961,
+      "median": 1.947,
+      "min": 1.684,
       "n": 3
      }
     },
@@ -4848,9 +4842,9 @@
       "hit:match": 6
      },
      "checkout1_target_logical_mb": {
-      "max": 486.884797,
-      "median": 486.884781,
-      "min": 486.884774,
+      "max": 486.884804,
+      "median": 486.884799,
+      "min": 486.884773,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -4860,66 +4854,66 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 0.769,
-      "median": 0.755,
-      "min": 0.75,
+      "max": 0.755,
+      "median": 0.725,
+      "min": 0.711,
       "n": 3
      },
      "critical_path_s": {
-      "max": 0.3,
-      "median": 0.3,
-      "min": 0.29,
+      "max": 0.29,
+      "median": 0.28,
+      "min": 0.27,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.225025,
-      "median": 160.225009,
-      "min": 160.225002,
+      "max": 160.225029,
+      "median": 160.225024,
+      "min": 160.224998,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 67.141632,
-      "median": 66.92864,
-      "min": 66.51904,
+      "max": 66.92864,
+      "median": 66.7648,
+      "min": 66.68288,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 72.122368,
-      "median": 70.156288,
-      "min": 68.141056,
+      "max": 156.401664,
+      "median": 94.94528,
+      "min": 73.121792,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 328.512607,
-      "median": 328.512601,
-      "min": 328.5126,
+      "max": 328.512623,
+      "median": 328.512602,
+      "min": 328.51259,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 339.623936,
-      "median": 339.623936,
-      "min": 339.623936,
+      "max": 345.735168,
+      "median": 345.706496,
+      "min": 345.7024,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 815.397398,
-      "median": 815.397381,
-      "min": 815.397381,
+      "max": 815.397422,
+      "median": 815.397406,
+      "min": 815.397363,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 230.055936,
-      "median": 230.055936,
-      "min": 230.055936,
+      "max": 233.435136,
+      "median": 233.406464,
+      "min": 233.402368,
       "n": 3
      },
      "wall_s": {
-      "max": 0.567,
-      "median": 0.561,
-      "min": 0.56,
+      "max": 0.556,
+      "median": 0.555,
+      "min": 0.555,
       "n": 3
      }
     },
@@ -4929,87 +4923,87 @@
       "pass:not-a-cargo-unit": 3
      },
      "checkout1_target_logical_mb": {
-      "max": 486.884797,
-      "median": 486.884781,
-      "min": 486.884774,
+      "max": 486.884804,
+      "median": 486.884799,
+      "min": 486.884773,
       "n": 3
      },
      "checkout2_target_logical_mb": {
-      "max": 326.659746,
-      "median": 326.659746,
-      "min": 326.659746,
+      "max": 326.659749,
+      "median": 326.659749,
+      "min": 326.659749,
       "n": 3
      },
      "cpu_s": {
-      "max": 2.077,
-      "median": 2.015,
-      "min": 2.014,
+      "max": 2.017,
+      "median": 2.004,
+      "min": 1.985,
       "n": 3
      },
      "critical_path_s": {
-      "max": 0.83,
-      "median": 0.71,
-      "min": 0.63,
+      "max": 0.69,
+      "median": 0.62,
+      "min": 0.42,
       "n": 3
      },
      "dependency_manifests": [
-      "467ae5b4219e3488ed384076a915db857380470c3f081843c8a5d1450aed7533"
+      "90b3b4cfda2d8770a9c0c196f2dcbec11dc6b387b65bd0fe5740d973e0ae9ee2"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.225025,
-      "median": 160.225009,
-      "min": 160.225002,
+      "max": 160.225029,
+      "median": 160.225024,
+      "min": 160.224998,
       "n": 3
      },
      "max_process_rss_mb": {
       "max": 80.969728,
-      "median": 80.969728,
+      "median": 80.953344,
       "min": 80.953344,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 189.39904,
-      "median": 172.015616,
-      "min": 166.526976,
+      "max": 288.751616,
+      "median": 176.242688,
+      "min": 87.90016,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 329.100733,
-      "median": 329.100719,
-      "min": 329.100717,
+      "max": 329.10075,
+      "median": 329.10073,
+      "min": 329.100709,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 445.456384,
-      "median": 445.456384,
-      "min": 445.456384,
+      "max": 454.275072,
+      "median": 454.270976,
+      "min": 454.242304,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 1142.64526,
-      "median": 1142.645253,
-      "min": 1142.645246,
+      "max": 1142.645298,
+      "median": 1142.645283,
+      "min": 1142.645231,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 237.1584,
-      "median": 237.1584,
-      "min": 237.1584,
+      "max": 240.775168,
+      "median": 240.771072,
+      "min": 240.7424,
       "n": 3
      },
      "wall_s": {
-      "max": 1.137,
-      "median": 1.132,
-      "min": 1.106,
+      "max": 1.375,
+      "median": 1.11,
+      "min": 1.105,
       "n": 3
      }
     },
     "warm": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 484.302933,
-      "median": 484.302921,
-      "min": 484.302908,
+      "max": 484.302907,
+      "median": 484.302902,
+      "min": 484.302899,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -5019,9 +5013,9 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 0.11,
-      "median": 0.093,
-      "min": 0.089,
+      "max": 0.091,
+      "median": 0.086,
+      "min": 0.082,
       "n": 3
      },
      "critical_path_s": {
@@ -5031,54 +5025,54 @@
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.043588,
-      "median": 162.043576,
-      "min": 162.043563,
+      "max": 162.043559,
+      "median": 162.043554,
+      "min": 162.043551,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 66.895872,
-      "median": 66.51904,
-      "min": 66.10944,
+      "max": 66.666496,
+      "median": 66.453504,
+      "min": 66.338816,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 67.305472,
-      "median": 1.703936,
-      "min": 1.703936,
+      "max": 1.949696,
+      "median": 1.949696,
+      "min": 1.949696,
       "n": 3
      },
      "store_logical_mb": {
-      "max": 328.381155,
-      "median": 328.381148,
-      "min": 328.381147,
+      "max": 328.381173,
+      "median": 328.381149,
+      "min": 328.381139,
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 275.853312,
-      "median": 275.849216,
-      "min": 275.849216,
+      "max": 285.548544,
+      "median": 285.503488,
+      "min": 285.495296,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 812.684081,
-      "median": 812.684076,
-      "min": 812.684055,
+      "max": 812.684075,
+      "median": 812.684048,
+      "min": 812.684046,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 167.477248,
-      "median": 167.473152,
-      "min": 167.473152,
+      "max": 174.280704,
+      "median": 174.235648,
+      "min": 174.227456,
       "n": 3
      },
      "wall_s": {
-      "max": 0.565,
-      "median": 0.285,
-      "min": 0.279,
+      "max": 0.279,
+      "median": 0.278,
+      "min": 0.276,
       "n": 3
      }
     }
@@ -5130,9 +5124,9 @@
     "cold": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 431.503498,
-      "median": 431.503491,
-      "min": 431.503463,
+      "max": 431.503499,
+      "median": 431.503493,
+      "min": 431.503493,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -5142,36 +5136,36 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 30.308,
-      "median": 30.16,
-      "min": 29.472,
+      "max": 32.662,
+      "median": 31.8,
+      "min": 30.699,
       "n": 3
      },
      "critical_path_s": {
-      "max": 7.96,
-      "median": 7.4,
-      "min": 6.55,
+      "max": 7.97,
+      "median": 7.27,
+      "min": 6.99,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.165934,
-      "median": 162.165927,
-      "min": 162.165899,
+      "max": 162.165931,
+      "median": 162.165925,
+      "min": 162.165925,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 514.686976,
-      "median": 510.836736,
-      "min": 510.590976,
+      "max": 515.244032,
+      "median": 511.082496,
+      "min": 509.591552,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1302.347776,
-      "median": 1260.781568,
-      "min": 1245.822976,
+      "max": 1433.747456,
+      "median": 1380.335616,
+      "min": 1264.697344,
       "n": 3
      },
      "store_logical_mb": {
@@ -5181,36 +5175,36 @@
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 435.499008,
-      "median": 435.499008,
-      "min": 435.499008,
+      "max": 435.87584,
+      "median": 435.744768,
+      "min": 435.613696,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 431.503498,
-      "median": 431.503491,
-      "min": 431.503463,
+      "max": 431.503499,
+      "median": 431.503493,
+      "min": 431.503493,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 435.499008,
-      "median": 435.499008,
-      "min": 435.499008,
+      "max": 435.87584,
+      "median": 435.744768,
+      "min": 435.613696,
       "n": 3
      },
      "wall_s": {
-      "max": 8.474,
-      "median": 7.686,
-      "min": 6.776,
+      "max": 8.444,
+      "median": 7.728,
+      "min": 7.281,
       "n": 3
      }
     },
     "edit": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 429.748908,
-      "median": 429.748892,
-      "min": 429.748885,
+      "max": 429.748895,
+      "median": 429.748895,
+      "min": 429.748884,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -5220,36 +5214,36 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 2.954,
-      "median": 2.902,
-      "min": 2.757,
+      "max": 2.92,
+      "median": 2.81,
+      "min": 2.705,
       "n": 3
      },
      "critical_path_s": {
-      "max": 1.81,
-      "median": 1.46,
-      "min": 1.4,
+      "max": 1.62,
+      "median": 1.44,
+      "min": 1.43,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.347392,
-      "median": 160.347376,
-      "min": 160.347369,
+      "max": 160.347375,
+      "median": 160.347375,
+      "min": 160.347364,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 444.055552,
-      "median": 443.891712,
-      "min": 443.744256,
+      "max": 444.039168,
+      "median": 444.0064,
+      "min": 443.973632,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 568.082432,
-      "median": 516.390912,
-      "min": 496.910336,
+      "max": 565.673984,
+      "median": 543.604736,
+      "min": 516.194304,
       "n": 3
      },
      "store_logical_mb": {
@@ -5265,9 +5259,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 429.748908,
-      "median": 429.748892,
-      "min": 429.748885,
+      "max": 429.748895,
+      "median": 429.748895,
+      "min": 429.748884,
       "n": 3
      },
      "union_physical_mb": {
@@ -5277,18 +5271,18 @@
       "n": 3
      },
      "wall_s": {
-      "max": 2.261,
-      "median": 1.693,
-      "min": 1.681,
+      "max": 2.044,
+      "median": 1.676,
+      "min": 1.665,
       "n": 3
      }
     },
     "revert": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 429.821219,
-      "median": 429.821218,
-      "min": 429.821214,
+      "max": 429.821246,
+      "median": 429.82123,
+      "min": 429.821226,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -5298,36 +5292,36 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 2.852,
-      "median": 2.787,
-      "min": 2.781,
+      "max": 2.787,
+      "median": 2.781,
+      "min": 2.78,
       "n": 3
      },
      "critical_path_s": {
-      "max": 1.63,
-      "median": 1.55,
+      "max": 1.55,
+      "median": 1.41,
       "min": 1.39,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.355759,
-      "median": 160.355758,
-      "min": 160.355754,
+      "max": 160.355782,
+      "median": 160.355766,
+      "min": 160.355762,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 442.433536,
-      "median": 441.9584,
-      "min": 441.925632,
+      "max": 442.318848,
+      "median": 441.892864,
+      "min": 441.761792,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 594.788352,
-      "median": 521.764864,
-      "min": 501.137408,
+      "max": 564.854784,
+      "median": 522.272768,
+      "min": 500.678656,
       "n": 3
      },
      "store_logical_mb": {
@@ -5343,9 +5337,9 @@
       "n": 3
      },
      "union_logical_mb": {
-      "max": 429.821219,
-      "median": 429.821218,
-      "min": 429.821214,
+      "max": 429.821246,
+      "median": 429.82123,
+      "min": 429.821226,
       "n": 3
      },
      "union_physical_mb": {
@@ -5355,57 +5349,57 @@
       "n": 3
      },
      "wall_s": {
-      "max": 1.999,
-      "median": 1.967,
-      "min": 1.7,
+      "max": 1.949,
+      "median": 1.665,
+      "min": 1.662,
       "n": 3
      }
     },
     "second-worktree": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 429.821219,
-      "median": 429.821218,
-      "min": 429.821214,
+      "max": 429.821246,
+      "median": 429.82123,
+      "min": 429.821226,
       "n": 3
      },
      "checkout2_target_logical_mb": {
-      "max": 431.503494,
-      "median": 431.503492,
-      "min": 431.503484,
+      "max": 431.50351,
+      "median": 431.503496,
+      "min": 431.50347,
       "n": 3
      },
      "cpu_s": {
-      "max": 30.277,
-      "median": 30.037,
-      "min": 29.948,
+      "max": 33.007,
+      "median": 31.066,
+      "min": 30.669,
       "n": 3
      },
      "critical_path_s": {
-      "max": 6.95,
-      "median": 6.85,
-      "min": 6.72,
+      "max": 7.74,
+      "median": 7.34,
+      "min": 6.77,
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 160.355759,
-      "median": 160.355758,
-      "min": 160.355754,
+      "max": 160.355782,
+      "median": 160.355766,
+      "min": 160.355762,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 512.294912,
-      "median": 511.541248,
-      "min": 509.427712,
+      "max": 510.68928,
+      "median": 510.312448,
+      "min": 510.263296,
       "n": 3
      },
      "peak_group_rss_mb": {
-      "max": 1343.356928,
-      "median": 1271.15264,
-      "min": 1253.818368,
+      "max": 1305.608192,
+      "median": 1280.262144,
+      "min": 1270.41536,
       "n": 3
      },
      "store_logical_mb": {
@@ -5415,36 +5409,36 @@
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 869.31456,
-      "median": 869.31456,
-      "min": 869.31456,
+      "max": 870.346752,
+      "median": 870.27712,
+      "min": 870.11328,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 861.324711,
-      "median": 861.324708,
-      "min": 861.324702,
+      "max": 861.324742,
+      "median": 861.324736,
+      "min": 861.3247,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 869.31456,
-      "median": 869.31456,
-      "min": 869.31456,
+      "max": 870.346752,
+      "median": 870.27712,
+      "min": 870.11328,
       "n": 3
      },
      "wall_s": {
-      "max": 7.369,
-      "median": 7.17,
-      "min": 7.081,
+      "max": 7.882,
+      "median": 7.655,
+      "min": 7.232,
       "n": 3
      }
     },
     "warm": {
      "cache_events": {},
      "checkout1_target_logical_mb": {
-      "max": 431.503498,
-      "median": 431.503491,
-      "min": 431.503463,
+      "max": 431.503499,
+      "median": 431.503493,
+      "min": 431.503493,
       "n": 3
      },
      "checkout2_target_logical_mb": {
@@ -5454,9 +5448,9 @@
       "n": 3
      },
      "cpu_s": {
-      "max": 0.089,
-      "median": 0.086,
-      "min": 0.084,
+      "max": 0.101,
+      "median": 0.092,
+      "min": 0.087,
       "n": 3
      },
      "critical_path_s": {
@@ -5466,24 +5460,24 @@
       "n": 3
      },
      "dependency_manifests": [
-      "3d21c867fe7215a535dcc619537b59e3d4202b3edb5d62d740666832508cf8cd"
+      "2d1dc0f99aeeca8007b2979d2ef1f5e44111ad5e9d7ec03e0625fb73e604d8d9"
      ],
      "incremental_checkout1_mb": {
-      "max": 162.165934,
-      "median": 162.165927,
-      "min": 162.165899,
+      "max": 162.165931,
+      "median": 162.165925,
+      "min": 162.165925,
       "n": 3
      },
      "max_process_rss_mb": {
-      "max": 66.994176,
-      "median": 66.715648,
-      "min": 66.453504,
+      "max": 66.748416,
+      "median": 66.584576,
+      "min": 66.486272,
       "n": 3
      },
      "peak_group_rss_mb": {
       "max": 1.949696,
-      "median": 1.949696,
-      "min": 0.8192,
+      "median": 1.703936,
+      "min": 1.523712,
       "n": 3
      },
      "store_logical_mb": {
@@ -5493,27 +5487,27 @@
       "n": 3
      },
      "union_allocated_mb": {
-      "max": 435.499008,
-      "median": 435.499008,
-      "min": 435.499008,
+      "max": 435.87584,
+      "median": 435.744768,
+      "min": 435.613696,
       "n": 3
      },
      "union_logical_mb": {
-      "max": 431.503498,
-      "median": 431.503491,
-      "min": 431.503463,
+      "max": 431.503499,
+      "median": 431.503493,
+      "min": 431.503493,
       "n": 3
      },
      "union_physical_mb": {
-      "max": 435.499008,
-      "median": 435.499008,
-      "min": 435.499008,
+      "max": 435.87584,
+      "median": 435.744768,
+      "min": 435.613696,
       "n": 3
      },
      "wall_s": {
-      "max": 0.286,
-      "median": 0.285,
-      "min": 0.273,
+      "max": 0.279,
+      "median": 0.277,
+      "min": 0.277,
       "n": 3
      }
     }
