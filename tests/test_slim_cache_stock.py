@@ -84,8 +84,9 @@ class CrossCheckoutCacheTest(unittest.TestCase):
         self.log = self.store / "log" / "events.jsonl"
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("CARGO_", "RUSTC")) and k not in ("RUSTFLAGS", "RUSTDOCFLAGS")}
+        # The scanner check warns on hosts that run one: not what is tested here.
         env.update(CARGO_HOME=str(self.base / "cargo-home"), CARGO_NET_OFFLINE="true",
-                   CARGO_INCREMENTAL="1", PATH=os.environ["PATH"])
+                   CARGO_INCREMENTAL="1", PATH=os.environ["PATH"], CARGO_SLIM_SCAN_CHECK="0")
         self.env = env
         self.pin = ["+" + TOOLCHAIN] if TOOLCHAIN else []
 

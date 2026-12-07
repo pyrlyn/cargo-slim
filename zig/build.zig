@@ -10,10 +10,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libc = true,
     });
+    // Compression.framework's LZFSE encoder (zig/src/compress.zig).
+    if (target.result.os.tag.isDarwin()) slim.linkSystemLibrary("compression", .{});
 
     const executables = [_]struct { name: []const u8, path: []const u8 }{
         .{ .name = "cargo-slim", .path = "src/cli.zig" },
         .{ .name = "cargo-slim-rustc", .path = "src/wrapper.zig" },
+        .{ .name = "cargo-slim-cc", .path = "src/ccwrap.zig" },
         .{ .name = "cargo-slim-store", .path = "src/store_tool.zig" },
         .{ .name = "cargo-slim-bench", .path = "src/bench.zig" },
     };

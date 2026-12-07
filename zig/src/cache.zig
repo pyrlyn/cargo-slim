@@ -11,11 +11,18 @@
 //! anything the parser does not understand are passed through unchanged, so
 //! incremental state, debug maps and build-script behaviour stay stock.
 //!
+//! Relocatable mode (CARGO_SLIM_RELOCATE=1, opt-in) also caches workspace,
+//! incremental and linked units. Workspace units are compiled with their
+//! root remapped to "." so their outputs do not name the checkout; Mach-O
+//! debug maps are stored with tokens and rewritten for each checkout.
+//!
 //! Store layout, keys and JSON are byte-compatible with scripts/slim_cache.py.
 const std = @import("std");
 const sys = @import("sys.zig");
 const json = @import("json.zig");
 const clone = @import("clone.zig");
+const compress = @import("compress.zig");
+const macho = @import("macho.zig");
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
 const Sha256 = std.crypto.hash.sha2.Sha256;
@@ -55,6 +62,12 @@ const VOLATILE_ENV = [_][]const u8{
 const VOLATILE_PREFIXES = [_][]const u8{ "CARGO_SLIM_", "DYLD_" };
 pub const BUILD_TOKEN = "@@CARGO_SLIM_BUILD_ROOT@@";
 pub const TARGET_TOKEN = "@@CARGO_SLIM_TARGET_ROOT@@";
+pub const WORKSPACE_TOKEN = "@@CARGO_SLIM_WORKSPACE_ROOT@@";
+const TOKENS = [_][]const u8{ BUILD_TOKEN, TARGET_TOKEN, WORKSPACE_TOKEN };
+pub const RELOCATE_ENV = "CARGO_SLIM_RELOCATE";
+
+/// Set by the wrapper from CARGO_SLIM_RELOCATE=1.
+pub var relocate = false;
 
 fn member(list: []const []const u8, s: []const u8) bool {
     for (list) |item| if (std.mem.eql(u8, item, s)) return true;
@@ -121,6 +134,7 @@ pub const Invocation = struct {
     emits: std.ArrayList([]const u8) = .empty,
     externs: std.ArrayList(Extern) = .empty,
     incremental: bool = false,
+    incremental_dir: []const u8 = "",
     is_test: bool = false,
     native: bool = false,
 
@@ -190,6 +204,7 @@ pub fn parse(gpa: Allocator, argv: []const []const u8) Error!*Invocation {
             const parts = splitOnce(v, '=');
             if (std.mem.eql(u8, parts[0], "incremental")) {
                 inv.incremental = true;
+                inv.incremental_dir = parts[1] orelse "";
             } else if (std.mem.eql(u8, parts[0], "extra-filename")) {
                 inv.extra = parts[1] orelse "";
             }
@@ -213,12 +228,38 @@ fn isLibType(t: []const u8) bool {
     return std.mem.eql(u8, t, "lib") or std.mem.eql(u8, t, "rlib");
 }
 
+fn isDylibType(t: []const u8) bool {
+    return member(&.{ "proc-macro", "dylib", "cdylib" }, t);
+}
+
+/// The unit runs the linker: its output is an executable or a shared library.
+pub fn isLinked(inv: *const Invocation) bool {
+    if (inv.is_test or inv.crate_types.items.len == 0) return true;
+    for (inv.crate_types.items) |t| if (!isLibType(t)) return true;
+    return false;
+}
+
+fn linkedSupported(inv: *const Invocation) bool {
+    if (inv.is_test) return inv.crate_types.items.len == 0;
+    // One linked artifact per unit, so its file name is known in advance.
+    if (inv.crate_types.items.len != 1) return false;
+    const t = inv.crate_types.items[0];
+    return std.mem.eql(u8, t, "bin") or isDylibType(t);
+}
+
+pub fn isProcMacro(inv: *const Invocation) bool {
+    return inv.crate_types.items.len == 1 and std.mem.eql(u8, inv.crate_types.items[0], "proc-macro");
+}
+
 pub fn checkEligible(inv: *const Invocation) Error!void {
     // Most specific reason first, so diagnostics name the real cause.
-    if (inv.incremental) return ineligible("incremental");
-    if (inv.is_test or inv.crate_types.items.len == 0) return ineligible("linked-crate-type");
-    for (inv.crate_types.items) |t| if (!isLibType(t)) return ineligible("linked-crate-type");
-    if (inv.crate_name.len == 0 or inv.out_dir == null or inv.extra.len == 0) return ineligible("not-a-cargo-unit");
+    if (inv.incremental and !relocate) return ineligible("incremental");
+    if (isLinked(inv) and !(relocate and linkedSupported(inv))) return ineligible("linked-crate-type");
+    // Cargo's build-dir layout gives bins and build scripts an out dir of
+    // their own instead of an -C extra-filename, so the out dir alone keeps
+    // their file names apart.
+    const unnamed_ok = relocate and isLinked(inv);
+    if (inv.crate_name.len == 0 or inv.out_dir == null or (inv.extra.len == 0 and !unnamed_ok)) return ineligible("not-a-cargo-unit");
     if (!std.fs.path.isAbsolute(inv.out_dir.?)) return ineligible("relative-out-dir");
     if (inv.native) return ineligible("native-link-inputs");
     var dep_info = false;
@@ -242,7 +283,15 @@ fn hasEmit(inv: *const Invocation, kind: []const u8) bool {
 fn expectedOutputs(gpa: Allocator, inv: *const Invocation) Allocator.Error!std.StringArrayHashMapUnmanaged([]const u8) {
     const stem = try inv.unit(gpa);
     var names: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
-    if (hasEmit(inv, "link")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rlib", .{stem}), "link");
+    if (hasEmit(inv, "link")) {
+        const name = if (!isLinked(inv))
+            try std.fmt.allocPrint(gpa, "lib{s}.rlib", .{stem})
+        else if (inv.is_test or std.mem.eql(u8, inv.crate_types.items[0], "bin"))
+            stem
+        else
+            try std.fmt.allocPrint(gpa, "lib{s}.{s}", .{ stem, if (sys.is_darwin) "dylib" else "so" });
+        try names.put(gpa, name, "link");
+    }
     if (hasEmit(inv, "metadata")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rmeta", .{stem}), "metadata");
     if (hasEmit(inv, "dep-info")) try names.put(gpa, try std.fmt.allocPrint(gpa, "{s}.d", .{stem}), "dep-info");
     return names;
@@ -253,21 +302,38 @@ fn expectedOutputs(gpa: Allocator, inv: *const Invocation) Allocator.Error!std.S
 pub const Roots = struct {
     build: []const u8,
     target: ?[]const u8 = null,
+    workspace: ?[]const u8 = null,
 
-    fn ordered(r: Roots) [2]?Root {
+    fn ordered(r: Roots) [3]?Root {
+        var all = [3]?Root{
+            Root{ .name = "BUILD", .path = r.build, .token = BUILD_TOKEN },
+            if (r.target) |p| Root{ .name = "TARGET", .path = p, .token = TARGET_TOKEN } else null,
+            if (r.workspace) |p| Root{ .name = "WORKSPACE", .path = p, .token = WORKSPACE_TOKEN } else null,
+        };
         // Longest root first, so a root nested in another is replaced first.
-        const b = Root{ .name = "BUILD", .path = r.build, .token = BUILD_TOKEN };
-        const t: ?Root = if (r.target) |p| Root{ .name = "TARGET", .path = p, .token = TARGET_TOKEN } else null;
-        if (t != null and t.?.path.len > b.path.len) return .{ t, b };
-        return .{ b, t };
+        std.mem.sort(?Root, &all, {}, longerFirst);
+        return all;
     }
 
     pub fn get(r: Roots, name: []const u8) ?[]const u8 {
         if (std.mem.eql(u8, name, "BUILD")) return r.build;
         if (std.mem.eql(u8, name, "TARGET")) return r.target;
+        if (std.mem.eql(u8, name, "WORKSPACE")) return r.workspace;
         return null;
     }
+
+    fn tokenRoot(r: Roots, token: []const u8) ?[]const u8 {
+        if (std.mem.eql(u8, token, BUILD_TOKEN)) return r.build;
+        if (std.mem.eql(u8, token, TARGET_TOKEN)) return r.target;
+        return r.workspace;
+    }
 };
+
+fn longerFirst(_: void, a: ?Root, b: ?Root) bool {
+    const la = if (a) |x| x.path.len else 0;
+    const lb = if (b) |x| x.path.len else 0;
+    return la > lb;
+}
 
 const Root = struct { name: []const u8, path: []const u8, token: []const u8 };
 
@@ -281,8 +347,33 @@ fn buildRoot(gpa: Allocator, out_dir: []const u8) Error![]const u8 {
     return ineligible("unknown-build-root");
 }
 
-pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env) Error!Roots {
-    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?) };
+/// The workspace root to remap for this unit, if relocatable mode applies:
+/// Cargo compiles workspace members from the workspace root with a
+/// relative input path, and everything else with an absolute one.
+pub fn workspaceRoot(inv: *const Invocation, cwd: []const u8) ?[]const u8 {
+    if (!relocate or std.fs.path.isAbsolute(inv.input) or !std.fs.path.isAbsolute(cwd)) return null;
+    // rustc splits FROM=TO at the last '='; a root containing one is ambiguous.
+    if (std.mem.indexOfScalar(u8, cwd, '=') != null or std.mem.eql(u8, cwd, "/")) return null;
+    return cwd;
+}
+
+/// argv for relocatable mode: the workspace root remapped and, on macOS,
+/// a proc macro's install name made path-free. ld64 otherwise records the
+/// dylib's absolute output path; rustc loads proc macros by path, so the
+/// install name is never used.
+pub fn relocatedArgv(gpa: Allocator, argv: []const []const u8, cwd: []const u8) Allocator.Error![]const []const u8 {
+    if (!relocate) return argv;
+    const inv = parse(gpa, argv) catch return argv;
+    var extra: std.ArrayList([]const u8) = .empty;
+    if (workspaceRoot(inv, cwd)) |root| try extra.append(gpa, try std.fmt.allocPrint(gpa, "--remap-path-prefix={s}=.", .{root}));
+    if (sys.is_darwin and isProcMacro(inv))
+        try extra.append(gpa, try std.fmt.allocPrint(gpa, "-Clink-arg=-Wl,-install_name,@rpath/lib{s}.dylib", .{try inv.unit(gpa)}));
+    if (extra.items.len == 0) return argv;
+    return std.mem.concat(gpa, []const u8, &.{ argv, extra.items });
+}
+
+pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env, cwd: []const u8) Error!Roots {
+    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?), .workspace = workspaceRoot(inv, cwd) };
     if (env.get("CARGO_TARGET_DIR")) |target| {
         if (target.len > 0 and std.fs.path.isAbsolute(target) and !std.mem.eql(u8, target, roots.build)) {
             roots.target = std.mem.trimEnd(u8, target, "/");
@@ -303,8 +394,7 @@ pub fn normalize(gpa: Allocator, text: []const u8, roots: Roots) Allocator.Error
 
 /// Replace local roots in rustc's text outputs (dep-info, JSON diagnostics).
 pub fn templateBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
-    if (std.mem.indexOf(u8, data, BUILD_TOKEN) != null or std.mem.indexOf(u8, data, TARGET_TOKEN) != null)
-        return ineligible("token-collision");
+    for (TOKENS) |t| if (std.mem.indexOf(u8, data, t) != null) return ineligible("token-collision");
     var out = data;
     for (roots.ordered()) |maybe| {
         const root = maybe orelse continue;
@@ -319,7 +409,7 @@ pub fn templateBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]con
 
 pub fn renderBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
     var out = data;
-    inline for (.{ .{ "BUILD", BUILD_TOKEN }, .{ "TARGET", TARGET_TOKEN } }) |pair| {
+    inline for (.{ .{ "BUILD", BUILD_TOKEN }, .{ "TARGET", TARGET_TOKEN }, .{ "WORKSPACE", WORKSPACE_TOKEN } }) |pair| {
         if (std.mem.indexOf(u8, out, pair[1]) != null) {
             const root = roots.get(pair[0]) orelse return ineligible("missing-root");
             out = try std.mem.replaceOwned(u8, gpa, out, pair[1], root);
@@ -398,13 +488,21 @@ pub const Store = struct {
 
     pub fn secret(s: Store) Error![32]u8 {
         const p = try s.path(&.{"secret"});
-        if (sys.createExcl(p, 0o600)) |fd| {
-            defer sys.close(fd);
-            var raw: [32]u8 = undefined;
-            sys.randomBytes(&raw);
-            try sys.writeAll(fd, &raw);
-            try sys.fsync(fd);
-        } else |err| if (err != error.Exists) return err;
+        if (!sys.exists(p)) {
+            // Linked into place whole: a wrapper started beside this one
+            // reads all of the first secret, never a file still empty.
+            const tmp = try s.tmpPath("secret");
+            defer sys.unlinkIfExists(tmp);
+            const fd = try sys.createExcl(tmp, 0o600);
+            {
+                defer sys.close(fd);
+                var raw: [32]u8 = undefined;
+                sys.randomBytes(&raw);
+                try sys.writeAll(fd, &raw);
+                try sys.fsync(fd);
+            }
+            sys.link(tmp, p) catch |err| if (err != error.Exists) return err;
+        }
         const data = try sys.readFile(s.gpa, p);
         if (data.len != 32) return ineligible("store-secret");
         return data[0..32].*;
@@ -434,26 +532,52 @@ pub const Store = struct {
         sys.rename(file, target) catch {};
     }
 
-    /// Publish an immutable blob; clone it from `source` when possible.
-    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?[]const u8) Error![]const u8 {
+    /// Publish an immutable blob holding exactly `data` (hashed to
+    /// `digest`); clone it from `source`, the descriptor `data` was read
+    /// from, when the filesystem can.
+    ///
+    /// Large blobs are written compressed (zig/src/compress.zig) where the
+    /// volume allows; the output is then replaced by a clone of the blob.
+    ///
+    /// Blobs are not fsynced: every restore and `verify` re-proves a blob's
+    /// digest, so one torn by a crash is quarantined and the unit compiled.
+    /// Entries, which name blobs, are still written durably.
+    /// `created`, when given, receives a compressed blob's identity: its
+    /// bytes were proven when it was written, so a clone of the same,
+    /// unchanged inode needs no hash.
+    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?Source, created: ?*sys.Stat) Error![]const u8 {
         const final = try s.objectPath(digest);
         if (sys.exists(final)) return "present";
         try sys.mkdirOk(sys.dirname(final), 0o700);
-        const src = source orelse {
-            try s.writeAtomic(final, data, 0o444);
-            return "write";
-        };
         const tmp = try s.tmpPath(sys.basename(final));
         defer sys.unlinkIfExists(tmp);
-        // The blob must hold exactly the bytes that were hashed and scanned.
-        const method = clone.materializeVerified(src, tmp, digest, true) catch |err| {
-            if (err == error.DigestMismatch) return ineligible("output-changed");
-            return err;
-        };
+        var method: []const u8 = "write";
+        const compressed = try compress.create(s.gpa, tmp, data, 0o600, null);
+        const cloned = if (compressed) false else if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| blk: {
+            if (err != error.DigestMismatch) return err;
+            // The blob must hold exactly the bytes that were hashed and
+            // scanned. The source's ctime moved: ask the clone itself.
+            break :blk clone.cloneHashed(src.fd, tmp, digest) catch |again| {
+                if (again == error.DigestMismatch) return ineligible("output-changed");
+                return again;
+            };
+        } else false;
+        if (compressed) {
+            method = "compress";
+        } else if (cloned) {
+            method = "clone";
+        } else {
+            const fd = try sys.createExcl(tmp, 0o600);
+            defer sys.close(fd);
+            try sys.writeAll(fd, data);
+            if (source != null) method = "copy";
+        }
         try sys.chmod(tmp, 0o444);
         try sys.rename(tmp, final);
-        try sys.fsyncDir(sys.dirname(final));
-        return method.name();
+        if (compressed) if (created) |out| {
+            out.* = sys.lstat(final) catch return method;
+        };
+        return method;
     }
 
     pub fn log(s: Store, event: Value) Error!void {
@@ -579,17 +703,84 @@ fn envDigests(gpa: Allocator, env: sys.Env, roots: Roots, secret: [32]u8) Error!
     return out;
 }
 
-/// Per-process file digest memo keyed by inode identity.
+/// File digests: memoized per process by inode identity and, for large
+/// files (rlibs, test binaries), shared between wrapper processes through
+/// the store, so a dependency is hashed once per build and not once per
+/// dependent.
 pub const Hasher = struct {
     memo: std.AutoHashMapUnmanaged([4]i128, [64]u8) = .empty,
+    shared: ?Shared = null,
+
+    const Shared = struct { store: Store, secret: [32]u8 };
+    // Below this, hashing the file costs less than reading a record.
+    const SHARED_MIN = 256 << 10;
 
     pub fn file(h: *Hasher, gpa: Allocator, p: []const u8) Error![64]u8 {
         const st = try sys.stat(p);
         const id = [4]i128{ st.dev, st.ino, st.size, st.mtime_ns };
         if (h.memo.get(id)) |d| return d;
-        const d = try clone.hashFile(p, false);
+        const d = h.recall(gpa, p, st) orelse blk: {
+            const fd = try sys.openRead(p, false);
+            defer sys.close(fd);
+            const before = try sys.fstat(fd);
+            const digest = try clone.hashFd(fd);
+            if (clone.unchanged(before, try sys.fstat(fd))) h.record(gpa, p, before, &digest);
+            break :blk digest;
+        };
         try h.memo.put(gpa, id, d);
         return d;
+    }
+
+    /// `p` was just written with bytes hashing to `digest`.
+    pub fn remember(h: *Hasher, gpa: Allocator, p: []const u8, digest: []const u8) void {
+        const st = sys.stat(p) catch return;
+        h.record(gpa, p, st, digest);
+    }
+
+    // One record per path, holding the identity it was hashed at and MAC'd
+    // with the store secret. Any write to the file changes its ctime, which
+    // no user can set back, so a record for older contents never matches.
+    fn recordPath(sh: Shared, gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
+        const name = try mac(gpa, sh.secret, try std.mem.concat(gpa, u8, &.{ "digest-path\n", p }));
+        // With `gpa`, not the store's: shareOutput records from worker threads.
+        return std.fs.path.join(gpa, &.{ sh.store.root, "digests", name[0..2], name });
+    }
+
+    fn body(gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) Allocator.Error![]const u8 {
+        return std.fmt.allocPrint(gpa, "{s}\n{d} {d} {d} {d} {d}\n{s}", .{ p, st.dev, st.ino, st.size, st.mtime_ns, st.ctime_ns, digest });
+    }
+
+    fn recall(h: *Hasher, gpa: Allocator, p: []const u8, st: sys.Stat) ?[64]u8 {
+        const sh = h.shared orelse return null;
+        if (st.size < SHARED_MIN) return null;
+        const text = sys.readFile(gpa, recordPath(sh, gpa, p) catch return null) catch return null;
+        const nl = std.mem.lastIndexOfScalar(u8, text, '\n') orelse return null;
+        const stored = text[0..nl];
+        if (stored.len < 64) return null;
+        const digest = stored[stored.len - 64 ..];
+        const expected = body(gpa, p, st, digest) catch return null;
+        if (!std.mem.eql(u8, stored, expected)) return null;
+        const tag = mac(gpa, sh.secret, expected) catch return null;
+        if (!std.mem.eql(u8, std.mem.trim(u8, text[nl + 1 ..], " \r\n"), tag)) return null;
+        return digest[0..64].*;
+    }
+
+    // Best effort, written in place: a lost, torn or interleaved record
+    // fails its MAC and only costs a hash next time.
+    fn record(h: *Hasher, gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) void {
+        const sh = h.shared orelse return;
+        if (st.size < SHARED_MIN or digest.len != 64) return;
+        const final = recordPath(sh, gpa, p) catch return;
+        const text = body(gpa, p, st, digest) catch return;
+        const tag = mac(gpa, sh.secret, text) catch return;
+        const line = std.mem.concat(gpa, u8, &.{ text, "\n", tag }) catch return;
+        const fd = sys.openTruncate(final, 0o600) catch |err| blk: {
+            if (err != error.NotFound) return;
+            sys.mkdirAll(sys.dirname(final), 0o700) catch return;
+            break :blk sys.openTruncate(final, 0o600) catch return;
+        };
+        defer sys.close(fd);
+        sys.writeAll(fd, line) catch {};
     }
 };
 
@@ -614,6 +805,64 @@ fn externIdentity(store: Store, hasher: *Hasher, p: []const u8) Error![]const u8
 
 pub const Key = struct { l1: [64]u8, dims: Value };
 
+fn fileIdentity(gpa: Allocator, list: *Value, p: ?[]const u8) Allocator.Error!void {
+    var row = json.array(gpa);
+    const path = p orelse {
+        try json.push(list, .null);
+        return;
+    };
+    const real = sys.realpath(gpa, path) catch path;
+    try json.push(&row, json.str(real));
+    if (sys.stat(real)) |st| {
+        try json.push(&row, json.int(st.size));
+        try json.push(&row, json.int(st.mtime_ns));
+    } else |_| try json.push(&row, .null);
+    try json.push(list, row);
+}
+
+fn linkerArg(inv: *const Invocation) ?[]const u8 {
+    var i: usize = 0;
+    while (i < inv.args.len) : (i += 1) {
+        const a = inv.args[i];
+        const v = if ((std.mem.eql(u8, a, "-C") or std.mem.eql(u8, a, "--codegen")) and i + 1 < inv.args.len) inv.args[i + 1] else if (std.mem.startsWith(u8, a, "-C")) a[2..] else continue;
+        if (std.mem.startsWith(u8, v, "linker=")) return v["linker=".len..];
+    }
+    return null;
+}
+
+/// What a linked unit's output depends on beyond rustc: the linker driver,
+/// the linker and the SDK or C library, by path, size and mtime. Read from
+/// the file system only (no xcrun), so every linked unit can afford it.
+fn linkerIdentity(gpa: Allocator, inv: *const Invocation, env: sys.Env) Allocator.Error![]const u8 {
+    var parts = json.array(gpa);
+    const driver = linkerArg(inv) orelse "cc";
+    try fileIdentity(gpa, &parts, sys.which(gpa, env, driver));
+    if (sys.is_darwin) {
+        const dev = env.get("DEVELOPER_DIR") orelse (sys.realpath(gpa, "/var/db/xcode_select_link") catch "/Library/Developer/CommandLineTools");
+        try json.push(&parts, json.str(dev));
+        for ([_][]const u8{ "usr/bin/ld", "Toolchains/XcodeDefault.xctoolchain/usr/bin/ld" }) |rel| {
+            const ld = try std.fs.path.join(gpa, &.{ dev, rel });
+            if (sys.exists(ld)) try fileIdentity(gpa, &parts, ld);
+        }
+        const sdk = env.get("SDKROOT") orelse blk: {
+            for ([_][]const u8{ "SDKs/MacOSX.sdk", "Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk" }) |rel| {
+                const candidate = try std.fs.path.join(gpa, &.{ dev, rel });
+                if (sys.exists(candidate)) break :blk candidate;
+            }
+            break :blk "";
+        };
+        try fileIdentity(gpa, &parts, if (sdk.len > 0) try std.fs.path.join(gpa, &.{ sdk, "SDKSettings.json" }) else null);
+    } else {
+        try fileIdentity(gpa, &parts, sys.which(gpa, env, "ld"));
+        const arch = @tagName(@import("builtin").cpu.arch);
+        for ([_][]const u8{ "/usr/lib/{s}-linux-gnu/libc.so.6", "/lib/{s}-linux-gnu/libc.so.6", "/usr/lib64/libc.so.6", "/lib/ld-musl-{s}.so.1" }) |pattern| {
+            const candidate = try std.mem.replaceOwned(u8, gpa, pattern, "{s}", arch);
+            if (sys.exists(candidate)) try fileIdentity(gpa, &parts, candidate);
+        }
+    }
+    return gpa.dupe(u8, &try canonicalHash(gpa, parts));
+}
+
 pub fn computeKey(store: Store, inv: *const Invocation, env: sys.Env, cwd: []const u8, roots: Roots, secret: [32]u8, hasher: *Hasher) Error!Key {
     const gpa = store.gpa;
     var dims = json.object();
@@ -630,6 +879,9 @@ pub fn computeKey(store: Store, inv: *const Invocation, env: sys.Env, cwd: []con
         try json.put(gpa, &externs, try std.fmt.allocPrint(gpa, "{d}:{s}", .{ i, e.name }), json.str(try externIdentity(store, hasher, e.path)));
     }
     try json.put(gpa, &dims, "externs", externs);
+    // Only where linked outputs are stored; an observed proc macro's key
+    // stays the one scripts/slim_cache.py computes, so identities match.
+    if (relocate and isLinked(inv)) try json.put(gpa, &dims, "linker", json.str(try linkerIdentity(gpa, inv, env)));
     return .{ .l1 = try canonicalHash(gpa, dims), .dims = dims };
 }
 
@@ -701,9 +953,67 @@ pub const Decision = struct {
     store: ?Store = null,
     secret: [32]u8 = @splat(0),
     hasher: ?*Hasher = null,
+    /// The unit's outputs as rustc left them, when the store runs after the
+    /// wrapper returned: anything that changed since is not stored.
+    snapshot: ?*const Snapshot = null,
 };
 
-fn loadEntry(store: Store, p: []const u8) ?Value {
+pub const Snapshot = std.StringHashMapUnmanaged(sys.Stat);
+
+/// Names the file `cargo-slim` waits on: every store that outlives its
+/// rustc wrapper holds a shared lock on it.
+pub const PENDING_ENV = "CARGO_SLIM_PENDING";
+
+/// The same file with the same bytes. Unlike `clone.unchanged` this lets
+/// ctime move: Cargo hard-links or renames an output without writing it.
+fn sameBytes(a: sys.Stat, b: sys.Stat) bool {
+    return a.dev == b.dev and a.ino == b.ino and a.size == b.size and a.mtime_ns == b.mtime_ns;
+}
+
+fn unitLockPath(gpa: Allocator, d: Decision) Error![]const u8 {
+    const inv = d.inv.?;
+    const id = sha256Hex(try std.mem.concat(gpa, u8, &.{ inv.out_dir.?, "\x00", try inv.unit(gpa) }));
+    return d.store.?.path(&.{ "tmp", try std.mem.concat(gpa, u8, &.{ "unit-", id[0..32], ".lock" }) });
+}
+
+pub const UnitLock = struct { fd: c_int, path: []const u8 };
+
+/// Taken by a store that outlives its wrapper and held until it is done.
+pub fn lockUnit(gpa: Allocator, d: Decision) Error!UnitLock {
+    const p = try unitLockPath(gpa, d);
+    const fd = try sys.openRw(p, 0o600);
+    errdefer sys.close(fd);
+    try sys.flockExclusiveNb(fd);
+    return .{ .fd = fd, .path = p };
+}
+
+/// Wait for a store of this unit's previous compile that is still running
+/// (an interrupted or overlapping build): it reads and replaces the files
+/// this compile or restore is about to write.
+pub fn awaitUnit(gpa: Allocator, d: Decision) void {
+    if (d.store == null or d.inv == null or d.inv.?.out_dir == null) return;
+    const fd = sys.openRead(unitLockPath(gpa, d) catch return, true) catch return;
+    defer sys.close(fd);
+    sys.flockShared(fd) catch {};
+}
+
+/// Identities of the files in the unit's output directory that carry its
+/// name, taken right after rustc exits.
+pub fn snapshot(gpa: Allocator, d: Decision) Error!Snapshot {
+    const inv = d.inv.?;
+    const out_dir = inv.out_dir.?;
+    const stem = try inv.unit(gpa);
+    const lib_stem = try std.mem.concat(gpa, u8, &.{ "lib", stem });
+    var snap: Snapshot = .empty;
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        if (!std.mem.startsWith(u8, name, stem) and !std.mem.startsWith(u8, name, lib_stem)) continue;
+        const info = sys.lstat(try std.fs.path.join(gpa, &.{ out_dir, name })) catch continue;
+        try snap.put(gpa, name, info);
+    }
+    return snap;
+}
+
+pub fn loadEntry(store: Store, p: []const u8) ?Value {
     const text = sys.readFile(store.gpa, p) catch |err| {
         if (err != error.NotFound) store.quarantine(p, "entry");
         return null;
@@ -735,7 +1045,7 @@ fn validEntry(entry: Value) bool {
 }
 
 /// null when the entry applies here, else the first mismatch reason.
-fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: [32]u8, hasher: *Hasher) Error!?[]const u8 {
+fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: [32]u8) Error!?[]const u8 {
     if (json.get(entry, "pinned")) |pinned| if (pinned == .object) {
         var it = pinned.object.iterator();
         while (it.next()) |kv| {
@@ -754,13 +1064,20 @@ fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: 
             if (!same) return try std.mem.concat(gpa, u8, &.{ "env-dep-changed:", kv.key_ptr.* });
         }
     };
-    if (json.get(entry, "inputs")) |inputs| if (inputs == .array) for (inputs.array.items) |pair| {
+    const inputs = json.get(entry, "inputs") orelse return null;
+    if (inputs != .array) return null;
+    const jobs = try gpa.alloc(InputJob, inputs.array.items.len);
+    for (inputs.array.items, jobs) |pair, *job| {
         if (pair != .array or pair.array.items.len != 2 or pair.array.items[0] != .string or pair.array.items[1] != .string)
             return "input-missing";
-        const p = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing";
-        const digest = hasher.file(gpa, p) catch return "input-missing";
+        job.* = .{ .path = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing" };
+    }
+    sys.forEachParallel(InputJob, jobs, hashInput);
+    // In order, so the reason names the first input that differs.
+    for (inputs.array.items, jobs) |pair, job| {
+        const digest = job.digest orelse return "input-missing";
         if (!std.mem.eql(u8, &digest, pair.array.items[1].string)) return "input-changed";
-    };
+    }
     return null;
 }
 
@@ -797,9 +1114,10 @@ fn prepare(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []const 
         if (err != error.Ineligible or !std.mem.eql(u8, why, "linked-crate-type") or !observable(p.inv.?)) return err;
         p.mode = .observe;
     };
-    p.roots = try localRoots(gpa, p.inv.?, env);
+    p.roots = try localRoots(gpa, p.inv.?, env, cwd);
     p.store = try Store.open(gpa, store_root orelse try defaultStore(gpa, env), true);
     p.secret = try p.store.secret();
+    hasher.shared = .{ .store = p.store, .secret = p.secret };
     p.key = try computeKey(p.store, p.inv.?, env, cwd, p.roots, p.secret, hasher);
 }
 
@@ -837,7 +1155,7 @@ pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []con
             reason = "corrupt-entry";
             continue;
         };
-        const mismatch = matchEntry(gpa, entry, roots, env, secret, hasher) catch |err| {
+        const mismatch = matchEntry(gpa, entry, roots, env, secret) catch |err| {
             if (err == error.Ineligible) {
                 reason = "input-missing";
                 continue;
@@ -863,7 +1181,106 @@ pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []con
 
 pub const Restored = struct { bytes: u64 = 0, clone: u32 = 0, copy: u32 = 0 };
 
-const Staged = struct { tmp: []const u8, final: []const u8 };
+const Staged = struct {
+    tmp: []const u8,
+    final: []const u8,
+    kind: []const u8,
+    digest: []const u8,
+    /// Created at `final`, which did not exist: nothing to rename, and
+    /// removed again if the restore fails.
+    direct: bool = false,
+
+    fn placed(st: Staged) []const u8 {
+        return if (st.direct) st.final else st.tmp;
+    }
+};
+
+/// One store blob to clone (or copy) into place and verify.
+const Job = struct {
+    blob: []const u8,
+    tmp: []const u8,
+    final: []const u8,
+    staged: usize,
+    direct: bool = false,
+    digest: []const u8,
+    mode: u32,
+    method: clone.Method = .copy,
+    err: ?anyerror = null,
+};
+
+fn runJob(job: *Job) void {
+    // A fresh inode (clone or copy), never a link to the store blob,
+    // holding bytes proven to match the digest. Straight at its final name
+    // when that is free (a fresh checkout): a rename costs as much as the
+    // clone.
+    job.direct = true;
+    job.method = clone.materializeVerified(job.blob, job.final, job.digest, false) catch |first| blk: {
+        job.direct = false;
+        if (first != error.Exists) {
+            job.err = first;
+            return;
+        }
+        break :blk clone.materializeVerified(job.blob, job.tmp, job.digest, false) catch |err| {
+            job.err = err;
+            return;
+        };
+    };
+    sys.chmod(if (job.direct) job.final else job.tmp, job.mode) catch |err| {
+        job.err = err;
+    };
+}
+
+const InputJob = struct { path: []const u8, digest: ?[64]u8 = null };
+
+fn hashInput(job: *InputJob) void {
+    job.digest = clone.hashFile(job.path, false) catch null;
+}
+
+fn removeStaleObjects(gpa: Allocator, inv: *const Invocation, kept: []const Staged) Error!void {
+    const out_dir = inv.out_dir.?;
+    const dot_stem = try std.mem.concat(gpa, u8, &.{ try inv.unit(gpa), "." });
+    var names: std.StringHashMapUnmanaged(void) = .empty;
+    for (kept) |st| try names.put(gpa, sys.basename(st.final), {});
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        if (names.contains(name) or !std.mem.startsWith(u8, name, dot_stem)) continue;
+        if (!std.mem.endsWith(u8, name, ".rcgu.o") and !std.mem.endsWith(u8, name, ".rcgu.dwo")) continue;
+        sys.unlinkIfExists(try std.fs.path.join(gpa, &.{ out_dir, name }));
+    }
+}
+
+/// The stored blob a rendered output was made from, still open.
+const Base = struct { fd: c_int, before: sys.Stat, data: []const u8, fork: ?[]const u8 };
+
+/// Create `dest` holding `rendered`. With a base, `dest` starts as a clone
+/// of it and only the 4 KiB blocks that differ are written, so the rest
+/// stays shared with the store. A compressed base would be expanded by the
+/// first write, so `dest` is written compressed instead, reusing the base's
+/// chunks that did not change.
+fn writePatched(gpa: Allocator, dest: []const u8, rendered: []const u8, base: ?Base) (Error || clone.Error)!clone.Method {
+    if (base) |b| if (b.fork) |fork| {
+        if (try compress.create(gpa, dest, rendered, 0o600, .{ .data = b.data, .fork = fork })) return .clone;
+    } else if (try clone.cloneUnchanged(b.fd, b.before, dest)) {
+        errdefer sys.unlinkIfExists(dest);
+        // The clone carries the blob's read-only mode.
+        try sys.chmod(dest, 0o600);
+        const fd = try sys.openWrite(dest);
+        defer sys.close(fd);
+        const block = 4096;
+        var off: usize = 0;
+        while (off < rendered.len) : (off += block) {
+            const end = @min(off + block, rendered.len);
+            if (end > b.data.len or !std.mem.eql(u8, b.data[off..end], rendered[off..end]))
+                try sys.pwriteAll(fd, rendered[off..end], off);
+        }
+        if (rendered.len != b.data.len) try sys.ftruncate(fd, rendered.len);
+        return .clone;
+    };
+    const fd = try sys.createExcl(dest, 0o600);
+    errdefer sys.unlinkIfExists(dest);
+    defer sys.close(fd);
+    try sys.writeAll(fd, rendered);
+    return .copy;
+}
 
 /// Materialize every output under temporary names, verify, then publish.
 pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!Restored {
@@ -872,8 +1289,9 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
     const roots = d.roots.?;
     const out_dir = d.inv.?.out_dir.?;
     var staged: std.ArrayList(Staged) = .empty;
-    defer for (staged.items) |s| sys.unlinkIfExists(s.tmp);
+    defer for (staged.items) |s| sys.unlinkIfExists(s.placed());
     var result: Restored = .{};
+    var jobs: std.ArrayList(Job) = .empty;
     for (json.get(entry, "outputs").?.array.items) |output| {
         const name = json.getStr(output, "name").?;
         const digest = json.getStr(output, "sha256").?;
@@ -881,42 +1299,72 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         const tmp_name = try std.fmt.allocPrint(gpa, ".{s}.slim-{d}-{s}", .{ name, sys.getpid(), sys.randomHex(4) });
         const tmp = try std.fs.path.join(gpa, &.{ out_dir, tmp_name });
         const blob = try store.objectPath(digest);
-        try staged.append(gpa, .{ .tmp = tmp, .final = final });
-        if (json.truthy(json.get(output, "template"))) {
-            const data = sys.readFile(gpa, blob) catch |err| {
+        const mode: u32 = @intCast(json.getInt(output, "mode").? & 0o777);
+        result.bytes += @intCast(json.getInt(output, "size").?);
+        const template = json.truthy(json.get(output, "template"));
+        const relocated = json.truthy(json.get(output, "macho"));
+        var on_disk = digest;
+        if (template or relocated) {
+            const blob_fd = sys.openRead(blob, true) catch |err| {
                 if (err == error.NotFound) return ineligible("missing-blob");
                 return err;
             };
+            defer sys.close(blob_fd);
+            const before = try sys.fstat(blob_fd);
+            const data = try sys.readFd(gpa, blob_fd);
             if (!std.mem.eql(u8, &sha256Hex(data), digest)) {
                 store.quarantine(blob, "blob");
                 return ineligible("corrupt-blob");
             }
-            const fd = try sys.createExcl(tmp, 0o644);
-            defer sys.close(fd);
-            try sys.writeAll(fd, try renderBytes(gpa, data, roots));
-        } else {
-            // A fresh inode (clone or copy), never a link to the store blob,
-            // holding bytes proven to match the digest.
-            const method = clone.materializeVerified(blob, tmp, digest, false) catch |err| switch (err) {
-                error.NotFound => return ineligible("missing-blob"),
-                error.DigestMismatch => {
-                    store.quarantine(blob, "blob");
-                    return ineligible("corrupt-blob");
-                },
-                error.NoSpace => return ineligible("disk-full"),
-                else => return err,
+            const rendered = if (template) try renderBytes(gpa, data, roots) else try renderMachO(gpa, data, roots);
+            // Only a shared library is ever hashed again, as an extern.
+            if (relocated) on_disk = if (std.mem.endsWith(u8, name, ".dylib") or std.mem.endsWith(u8, name, ".so"))
+                try gpa.dupe(u8, &sha256Hex(rendered))
+            else
+                "";
+            var st: Staged = .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk, .direct = true };
+            const base: ?Base = if (relocated) .{ .fd = blob_fd, .before = before, .data = data, .fork = try compress.readFork(gpa, blob_fd) } else null;
+            const method = writePatched(gpa, final, rendered, base) catch |err| blk: {
+                if (err == error.DigestMismatch) return ineligible("corrupt-blob");
+                if (err != error.Exists) return err;
+                st.direct = false;
+                break :blk writePatched(gpa, tmp, rendered, base) catch |e| {
+                    if (e == error.DigestMismatch) return ineligible("corrupt-blob");
+                    return e;
+                };
             };
+            try staged.append(gpa, st);
             switch (method) {
                 .clone => result.clone += 1,
-                .copy => result.copy += 1,
+                .copy => {},
             }
+            try sys.chmod(st.placed(), mode);
+        } else {
+            try staged.append(gpa, .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk });
+            try jobs.append(gpa, .{ .blob = blob, .tmp = tmp, .final = final, .staged = staged.items.len - 1, .digest = digest, .mode = mode });
         }
-        try sys.chmod(tmp, @intCast(json.getInt(output, "mode").? & 0o777));
-        // Fresh mtimes: Cargo compares dependency output times, and a
-        // restored file must look exactly as new as a compiled one.
-        try sys.touch(tmp);
-        result.bytes += @intCast(json.getInt(output, "size").?);
     }
+    sys.forEachParallel(Job, jobs.items, runJob);
+    // Before any early return, so a failure removes what was placed.
+    for (jobs.items) |job| staged.items[job.staged].direct = job.direct;
+    for (jobs.items) |job| {
+        if (job.err) |err| switch (err) {
+            error.NotFound => return ineligible("missing-blob"),
+            error.DigestMismatch => {
+                store.quarantine(job.blob, "blob");
+                return ineligible("corrupt-blob");
+            },
+            error.NoSpace => return ineligible("disk-full"),
+            else => return @as(Error, @errorCast(err)),
+        };
+        switch (job.method) {
+            .clone => result.clone += 1,
+            .copy => result.copy += 1,
+        }
+    }
+    // Fresh mtimes, in output order: Cargo compares dependency output
+    // times, and a restored file must look exactly as new as a compiled one.
+    for (staged.items) |st| try sys.touch(st.placed());
     var streams: [2]?[]const u8 = .{ null, null };
     inline for (.{ "stdout", "stderr" }, 0..) |name, i| {
         if (json.getStr(entry, name)) |digest| if (digest.len > 0) {
@@ -932,7 +1380,18 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
             streams[i] = try renderBytes(gpa, data, roots);
         };
     }
-    for (staged.items) |s| try sys.rename(s.tmp, s.final);
+    for (staged.items) |s| if (!s.direct) try sys.rename(s.tmp, s.final);
+    // Restored over an earlier build of this unit: its other codegen-unit
+    // objects are leftovers no binary of this build names, and they would
+    // make the unit's next compile look stale to collect().
+    for (staged.items) |st| if (!st.direct) {
+        removeStaleObjects(gpa, d.inv.?, staged.items) catch {};
+        break;
+    };
+    // Dependents hash these as externs: spare them the work.
+    if (d.hasher) |h| for (staged.items) |s| {
+        if (std.mem.eql(u8, s.kind, "link") or std.mem.eql(u8, s.kind, "metadata")) h.remember(gpa, s.final, s.digest);
+    };
     staged.clearRetainingCapacity();
     if (streams[0]) |data| sys.writeAll(out_fd, data) catch {};
     if (streams[1]) |data| sys.writeAll(err_fd, data) catch {};
@@ -941,17 +1400,50 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
 
 // ------------------------------------------------------------------ insert
 
-const Blob = struct { data: []const u8, source: ?[]const u8 };
+/// A stored Mach-O with this checkout's roots written back and re-signed.
+fn renderMachO(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
+    var pairs: std.ArrayList(macho.Pair) = .empty;
+    for (TOKENS) |token| {
+        const present = macho.stringsContain(data, &.{token}) catch return ineligible("macho-layout");
+        if (!present) continue;
+        const root = roots.tokenRoot(token) orelse return ineligible("missing-root");
+        try pairs.append(gpa, .{ .from = token, .to = root });
+    }
+    return macho.relocate(gpa, data, pairs.items) catch |err| {
+        if (err == error.Unsupported) return ineligible("macho-layout");
+        return error.OutOfMemory;
+    };
+}
+
+/// An output still open, with its stat from before it was read.
+pub const Source = struct { fd: c_int, before: sys.Stat };
+
+/// The compiled file a blob was made from, to be replaced by a clone of it.
+const Output = struct {
+    path: []const u8,
+    kind: []const u8,
+    fd: c_int,
+    before: sys.Stat,
+    mode: u32,
+    /// The file's own bytes when the blob holds tokens in their place.
+    original: ?[]const u8 = null,
+};
+
+const Blob = struct { data: []const u8, source: ?Source, output: ?Output = null };
 
 const Collected = struct {
+    fds: std.ArrayList(c_int) = .empty,
     outputs: Value,
     blobs: std.StringArrayHashMapUnmanaged(Blob),
     pinned: Value,
     dep_info_digest: []const u8,
+    /// Objects rustc left beside an archive that already holds them.
+    redundant: std.ArrayList([]const u8) = .empty,
 };
 
 /// Read the unit's outputs after a successful compile.
-fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
+fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!void {
+    c.* = .{ .outputs = json.array(gpa), .blobs = .empty, .pinned = json.object(), .dep_info_digest = "" };
     const inv = d.inv.?;
     const roots = d.roots.?;
     const out_dir = inv.out_dir.?;
@@ -962,15 +1454,21 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
     for (try sys.listDir(gpa, out_dir)) |name| {
         if (names.contains(name)) continue;
         if (!std.mem.startsWith(u8, name, dot_stem) and !std.mem.startsWith(u8, name, lib_stem)) continue;
-        // With split-debuginfo=unpacked the objects stay beside the rlib and
-        // the final binary's debug map points at them: they are outputs too.
+        // With split-debuginfo=unpacked the objects stay beside the linked
+        // artifact, whose debug map points at them: they are outputs too.
         if (std.mem.startsWith(u8, name, dot_stem) and (std.mem.endsWith(u8, name, ".rcgu.o") or std.mem.endsWith(u8, name, ".rcgu.dwo"))) {
+            // Not so beside an rlib on macOS: the archive holds every object
+            // whole, and the debug map of whatever links it names them as
+            // its members. Nothing reads the loose copies.
+            if (sys.is_darwin and !isLinked(inv) and std.mem.endsWith(u8, name, ".rcgu.o")) {
+                try c.redundant.append(gpa, try std.fs.path.join(gpa, &.{ out_dir, name }));
+                continue;
+            }
             try names.put(gpa, name, "object");
         } else return ineligible("unexpected-outputs");
     }
     const sorted = try gpa.dupe([]const u8, names.keys());
     std.mem.sort([]const u8, sorted, {}, sys.lessThan);
-    var c: Collected = .{ .outputs = json.array(gpa), .blobs = .empty, .pinned = json.object(), .dep_info_digest = "" };
     for (sorted) |name| {
         const kind = names.get(name).?;
         const p = try std.fs.path.join(gpa, &.{ out_dir, name });
@@ -979,18 +1477,49 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
             return err;
         };
         // Anything older than this compile is a leftover, not its output.
-        if (!info.isReg() or info.mtime_ns < started_ns - 50_000_000) return ineligible("stale-output");
-        var data = try sys.readFile(gpa, p);
+        // An incremental compile hard-links the codegen units it reuses
+        // from its session: their mtime is old, but the new link sets
+        // ctime, which no user can set back.
+        const stale = @max(info.mtime_ns, info.ctime_ns) < started_ns - 50_000_000;
+        // Codegen-unit names change between incremental compiles, so the
+        // last compile's objects stay beside this one's; no binary of this
+        // compile names them.
+        if (stale and info.isReg() and std.mem.eql(u8, kind, "object")) continue;
+        if (!info.isReg() or stale) return ineligible("stale-output");
+        const fd = try sys.openRead(p, true);
+        try c.fds.append(gpa, fd);
+        const before = try sys.fstat(fd);
+        // Stored after the wrapper returned: a later compile may be writing
+        // here, and what gets stored must be what rustc left.
+        if (d.snapshot) |snap| {
+            const then = snap.get(name) orelse return ineligible("output-changed");
+            if (!sameBytes(then, before)) return ineligible("output-changed");
+        }
+        var data = try sys.readFd(gpa, fd);
+        if (!sameBytes(before, try sys.fstat(fd))) return ineligible("output-changed");
+        const raw = data;
         var record = json.object();
         try json.put(gpa, &record, "name", json.str(name));
         try json.put(gpa, &record, "kind", json.str(kind));
         try json.put(gpa, &record, "mode", json.int(info.mode & 0o777));
         try json.put(gpa, &record, "size", json.int(data.len));
         const template = std.mem.eql(u8, kind, "dep-info");
+        const relocated = std.mem.eql(u8, kind, "link") and isLinked(inv) and macho.isMachO(data);
         if (template) {
             data = @constCast(try templateBytes(gpa, data, roots));
             try json.put(gpa, &record, "template", .{ .bool = true });
         } else {
+            if (relocated) {
+                // The debug map names this checkout's objects: store tokens.
+                if (macho.stringsContain(data, &TOKENS) catch return ineligible("macho-layout")) return ineligible("token-collision");
+                var pairs: std.ArrayList(macho.Pair) = .empty;
+                for (roots.ordered()) |maybe| if (maybe) |r| try pairs.append(gpa, .{ .from = r.path, .to = r.token });
+                data = macho.relocate(gpa, data, pairs.items) catch |err| {
+                    if (err == error.Unsupported) return ineligible("macho-layout");
+                    return error.OutOfMemory;
+                };
+                try json.put(gpa, &record, "macho", .{ .bool = true });
+            }
             for (roots.ordered()) |maybe| {
                 const root = maybe orelse continue;
                 // The artifact embeds this worktree's path: reuse it only at
@@ -1001,14 +1530,21 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
         }
         const digest = try gpa.dupe(u8, &sha256Hex(data));
         try json.put(gpa, &record, "sha256", json.str(digest));
-        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template) null else p });
+        try c.blobs.put(gpa, digest, .{
+            .data = data,
+            .source = if (template or relocated) null else .{ .fd = fd, .before = before },
+            .output = if (template) null else .{ .path = p, .kind = kind, .fd = fd, .before = before, .mode = info.mode & 0o777, .original = if (relocated) raw else null },
+        });
+        // Dependents hash this output as an extern: spare them the work.
+        if (!template and !relocated and !std.mem.eql(u8, kind, "dep-info")) if (d.hasher) |h| h.record(gpa, p, before, digest);
         if (template) c.dep_info_digest = digest;
         try json.push(&c.outputs, record);
     }
-    return c;
 }
 
-fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8) Error!struct { Value, Value } {
+/// `since` is when the compile started: an input modified after that may
+/// not be what rustc read, so its hash must not describe the outputs.
+fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8, since: ?i128) Error!struct { Value, Value } {
     const roots = d.roots.?;
     const info = try parseDepInfo(gpa, text);
     if (info.inputs.len == 0) return ineligible("empty-dep-info");
@@ -1017,6 +1553,7 @@ fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cw
         const p = if (std.fs.path.isAbsolute(raw)) raw else try std.fs.path.join(gpa, &.{ cwd, raw });
         const n = try normalize(gpa, p, roots);
         try requireUtf8(n);
+        if (since) |start| if ((try sys.stat(p)).mtime_ns >= start) return ineligible("input-modified");
         var pair = json.array(gpa);
         try json.push(&pair, json.str(n));
         try json.push(&pair, json.str(try gpa.dupe(u8, &try d.hasher.?.file(gpa, p))));
@@ -1042,9 +1579,14 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     const store = d.store.?;
     const roots = d.roots.?;
     const inv = d.inv.?;
-    var c = try collect(gpa, d, started_ns);
+    var c: Collected = undefined;
+    collect(gpa, d, started_ns, &c) catch |err| {
+        for (c.fds.items) |fd| sys.close(fd);
+        return err;
+    };
+    defer for (c.fds.items) |fd| sys.close(fd);
     const text = try renderBytes(gpa, c.blobs.get(c.dep_info_digest).?.data, roots);
-    const record = try depInfoRecord(gpa, d, text, env, cwd);
+    const record = try depInfoRecord(gpa, d, text, env, cwd, started_ns);
     var stream_digests: [2]Value = .{ .null, .null };
     for ([_][]const u8{ stdout, stderr }, 0..) |data, i| {
         if (data.len == 0) continue;
@@ -1054,11 +1596,14 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
         try c.blobs.put(gpa, digest, .{ .data = templated, .source = null });
     }
     var methods = json.object();
-    var it = c.blobs.iterator();
-    while (it.next()) |kv| {
-        const method = try store.putBlob(kv.value_ptr.data, kv.key_ptr.*, kv.value_ptr.source);
-        const prev = json.getInt(methods, method) orelse 0;
-        try json.put(gpa, &methods, method, json.int(prev + 1));
+    const jobs = try gpa.alloc(BlobJob, c.blobs.count());
+    for (c.blobs.keys(), c.blobs.values(), jobs) |digest, blob, *job| job.* = .{ .store = store, .digest = digest, .blob = blob, .d = &d };
+    // A unit can have hundreds of objects, each compressed and read back.
+    sys.forEachParallel(BlobJob, jobs, putBlobJob);
+    for (jobs) |job| {
+        if (job.err) |err| return @as(Error, @errorCast(err));
+        const prev = json.getInt(methods, job.method) orelse 0;
+        try json.put(gpa, &methods, job.method, json.int(prev + 1));
     }
     var entry = json.object();
     try json.put(gpa, &entry, "schema", json.int(SCHEMA));
@@ -1083,11 +1628,228 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     try sys.mkdirAll(directory, 0o700);
     const file = try std.fs.path.join(gpa, &.{ directory, try std.mem.concat(gpa, u8, &.{ variant, ".json" }) });
     try store.writeAtomic(file, try json.canonical(gpa, entry), 0o600);
+    // Before the session is compressed: an incremental compile links these
+    // from it, and dropping a link moves the session file's ctime, which
+    // compaction would take for a rewrite.
+    for (c.redundant.items) |p| sys.unlinkIfExists(p);
+    // Rustc's incremental session holds hard links of the objects just
+    // replaced and other large files: share or compress them too.
+    var compact: std.ArrayList(IncJob) = .empty;
+    if (compress.enabled) for (incrementalFiles(gpa, inv, started_ns) catch &.{}) |f| {
+        const owner = for (jobs) |*job| {
+            const out = job.blob.output orelse continue;
+            if (out.original == null and out.before.dev == f.stat.dev and out.before.ino == f.stat.ino) break job;
+        } else null;
+        if (owner) |job| try job.links.append(gpa, f.path) else try compact.append(gpa, .{ .path = f.path });
+    };
+    sys.forEachParallel(BlobJob, jobs, shareJob);
+    sys.forEachParallel(IncJob, compact.items, compactJob);
     const pinned_names = try gpa.dupe([]const u8, c.pinned.object.keys());
     std.mem.sort([]const u8, pinned_names, {}, sys.lessThan);
     var total: u64 = 0;
     for (c.outputs.array.items) |o| total += @intCast(json.getInt(o, "size").?);
     return .{ .variant = variant, .pinned = @constCast(pinned_names), .bytes = total, .methods = methods };
+}
+
+const BlobJob = struct {
+    store: Store,
+    digest: []const u8,
+    blob: Blob,
+    d: *const Decision,
+    method: []const u8 = "",
+    /// Set when this job wrote the blob compressed.
+    created: sys.Stat = undefined,
+    /// Other names of the output's inode (rustc's incremental session).
+    links: std.ArrayList([]const u8) = .empty,
+    err: ?anyerror = null,
+};
+
+// Each job allocates from its own arena: the wrapper's is not thread-safe.
+// Methods are static strings, so nothing a job returns outlives its arena.
+fn putBlobJob(job: *BlobJob) void {
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    var store = job.store;
+    store.gpa = arena.allocator();
+    job.method = store.putBlob(job.blob.data, job.digest, job.blob.source, &job.created) catch |err| {
+        job.err = err;
+        return;
+    };
+}
+
+fn shareJob(job: *BlobJob) void {
+    const out = job.blob.output orelse return;
+    // A clone of the output already shares its blocks with the blob. So
+    // does a codegen unit an incremental compile reused: rustc linked it
+    // from its session, where an earlier store left a clone of the blob.
+    if (std.mem.eql(u8, job.method, "clone") or compress.isCompressed(out.fd)) return;
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    var d = job.d.*;
+    var store = d.store.?;
+    store.gpa = arena.allocator();
+    d.store = store;
+    const created: ?sys.Stat = if (std.mem.eql(u8, job.method, "compress")) job.created else null;
+    shareOutput(arena.allocator(), d, job.digest, job.blob.data, out, created, job.links.items) catch {};
+}
+
+/// Replace a just-compiled output by a clone of its blob (compressed, or
+/// stored earlier by another checkout), or for a relocated Mach-O by a
+/// compressed copy reusing the blob's chunks, so the target directory and
+/// the store share blocks. Best effort: any failure keeps rustc's file.
+fn shareOutput(gpa: Allocator, d: Decision, digest: []const u8, data: []const u8, out: Output, created: ?sys.Stat, links: []const []const u8) Error!void {
+    const blob = try d.store.?.objectPath(digest);
+    const tmp = try siblingTmp(gpa, out.path);
+    defer sys.unlinkIfExists(tmp);
+    if (out.original) |original| {
+        const fd = try sys.openRead(blob, true);
+        defer sys.close(fd);
+        const fork = try compress.readFork(gpa, fd) orelse return;
+        if (!try compress.create(gpa, tmp, original, 0o600, .{ .data = data, .fork = fork })) return;
+    } else if (created) |id| {
+        // Written and read back by this process: still that inode, unchanged.
+        const fd = try sys.openRead(blob, true);
+        defer sys.close(fd);
+        const now = try sys.fstat(fd);
+        if (!clone.unchanged(id, now)) return;
+        if (!try clone.cloneUnchanged(fd, now, tmp)) return;
+    } else {
+        const method = clone.materializeVerified(blob, tmp, digest, false) catch return;
+        if (method != .clone) return;
+    }
+    try sys.chmod(tmp, out.mode);
+    // Cargo compares output times: the replacement must look as old as rustc's file.
+    try sys.setMtime(tmp, out.before.mtime_ns);
+    if (!sameBytes(out.before, try sys.fstat(out.fd))) return;
+    const link_tmps = try gpa.alloc([]const u8, links.len);
+    var made: usize = 0;
+    defer for (link_tmps[0..made]) |t| sys.unlinkIfExists(t);
+    if (links.len > 0) {
+        const fd = try sys.openRead(tmp, true);
+        defer sys.close(fd);
+        const st = try sys.fstat(fd);
+        for (links, link_tmps) |link, *t| {
+            t.* = try siblingTmp(gpa, link);
+            if (!try clone.cloneUnchanged(fd, st, t.*)) return;
+            made += 1;
+            try sys.chmod(t.*, out.mode);
+            try sys.setMtime(t.*, out.before.mtime_ns);
+        }
+    }
+    if (!try exchange(tmp, out.path, out.before)) return;
+    for (links, link_tmps) |link, t| _ = exchange(t, link, out.before) catch {};
+    if (d.snapshot != null and std.mem.eql(u8, out.kind, "link")) shareUplifted(gpa, d, out, out.original orelse data) catch {};
+    // Dependents hash this output as an extern: spare them the work.
+    if (out.original == null and !std.mem.eql(u8, out.kind, "dep-info")) if (d.hasher) |h| h.remember(gpa, out.path, digest);
+}
+
+/// Put `replacement` at `path` if `path` still names the file that was
+/// read. The two are swapped atomically and what came out is checked: when
+/// a later compile replaced or rewrote the file in the meantime, the swap
+/// is undone. Either way the displaced file ends up at `replacement`,
+/// which the caller removes.
+fn exchange(replacement: []const u8, path: []const u8, expected: sys.Stat) Error!bool {
+    try sys.swap(replacement, path);
+    const displaced = sys.lstat(replacement) catch return true;
+    if (sameBytes(expected, displaced)) return true;
+    try sys.swap(replacement, path);
+    return false;
+}
+
+/// Cargo copies a finished unit's final artifact out of `deps/` (a clone
+/// on macOS, a hard link elsewhere). When the store runs after the wrapper
+/// returned, Cargo may have taken that copy from rustc's file, which would
+/// then keep its blocks to itself: give the copy the shared ones too.
+fn shareUplifted(gpa: Allocator, d: Decision, out: Output, bytes: []const u8) Error!void {
+    // Cargo's layouts differ in how deep a unit's directory sits, but the
+    // directory the copies land in is the one holding its lock file. With a
+    // build directory apart from the target directory there is no finding it.
+    var profile = d.inv.?.out_dir.?;
+    for (0..5) |_| {
+        profile = sys.dirname(profile);
+        if (sys.exists(try std.fs.path.join(gpa, &.{ profile, ".cargo-lock" }))) break;
+    } else return;
+    const fd = try sys.openRead(out.path, true);
+    defer sys.close(fd);
+    const shared = try sys.fstat(fd);
+    for ([_][]const u8{ profile, try std.fs.path.join(gpa, &.{ profile, "examples" }) }) |dir| for (sys.listDir(gpa, dir) catch continue) |name| {
+        const p = try std.fs.path.join(gpa, &.{ dir, name });
+        // Dot names are this store's own temporary files.
+        if (name[0] == '.' or std.mem.eql(u8, p, out.path)) continue;
+        const info = sys.lstat(p) catch continue;
+        if (!info.isReg() or info.size != out.before.size or info.mtime_ns != out.before.mtime_ns) continue;
+        if (info.ino == shared.ino and info.dev == shared.dev) continue;
+        if (info.ino != out.before.ino or info.dev != out.before.dev) {
+            const copy = sys.openRead(p, true) catch continue;
+            defer sys.close(copy);
+            if (!sameBytes(info, try sys.fstat(copy)) or compress.isCompressed(copy)) continue;
+            if (!std.mem.eql(u8, try sys.readFd(gpa, copy), bytes)) continue;
+        }
+        const tmp = try siblingTmp(gpa, p);
+        defer sys.unlinkIfExists(tmp);
+        if (!try clone.cloneUnchanged(fd, shared, tmp)) return;
+        try sys.chmod(tmp, info.mode & 0o777);
+        try sys.setMtime(tmp, info.mtime_ns);
+        _ = try exchange(tmp, p, info);
+    };
+}
+
+pub fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
+    const dir = sys.dirname(p);
+    return std.fmt.allocPrint(gpa, "{s}/.{s}.slim-{d}-{s}", .{ if (dir.len == 0) "." else dir, sys.basename(p), sys.getpid(), sys.randomHex(4) });
+}
+
+const IncFile = struct { path: []const u8, stat: sys.Stat };
+
+/// Large files of the incremental sessions this compile wrote for the
+/// unit's crate (`<incremental>/<crate>-<hash>/s-*/`).
+fn incrementalFiles(gpa: Allocator, inv: *const Invocation, started_ns: i128) Error![]IncFile {
+    var found: std.ArrayList(IncFile) = .empty;
+    if (inv.incremental_dir.len == 0) return found.items;
+    const crate_prefix = try std.mem.concat(gpa, u8, &.{ inv.crate_name, "-" });
+    for (try sys.listDir(gpa, inv.incremental_dir)) |name| {
+        if (!std.mem.startsWith(u8, name, crate_prefix)) continue;
+        const crate_dir = try std.fs.path.join(gpa, &.{ inv.incremental_dir, name });
+        for (sys.listDir(gpa, crate_dir) catch continue) |session| {
+            // A "-working" session belongs to a compile that is still writing it.
+            if (!std.mem.startsWith(u8, session, "s-") or std.mem.endsWith(u8, session, ".lock") or std.mem.endsWith(u8, session, "-working")) continue;
+            const dir = try std.fs.path.join(gpa, &.{ crate_dir, session });
+            const info = sys.lstat(dir) catch continue;
+            if (!info.isDir() or info.mtime_ns < started_ns - 50_000_000) continue;
+            for (sys.listDir(gpa, dir) catch continue) |file| {
+                const p = try std.fs.path.join(gpa, &.{ dir, file });
+                const st = sys.lstat(p) catch continue;
+                if (st.isReg() and compress.wanted(st.size)) try found.append(gpa, .{ .path = p, .stat = st });
+            }
+        }
+    }
+    return found.items;
+}
+
+const IncJob = struct { path: []const u8 };
+
+fn compactJob(job: *IncJob) void {
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    compactInPlace(arena.allocator(), job.path) catch {};
+}
+
+/// Replace `p` by a compressed file with the same bytes, mode and times.
+/// Rustc never writes a finished session's files again: the next session
+/// links or copies them.
+fn compactInPlace(gpa: Allocator, p: []const u8) Error!void {
+    const fd = try sys.openRead(p, true);
+    defer sys.close(fd);
+    if (compress.isCompressed(fd)) return;
+    const before = try sys.fstat(fd);
+    const data = try sys.readFd(gpa, fd);
+    const tmp = try siblingTmp(gpa, p);
+    defer sys.unlinkIfExists(tmp);
+    if (!try compress.create(gpa, tmp, data, 0o600, null)) return;
+    try sys.chmod(tmp, before.mode & 0o777);
+    try sys.setMtime(tmp, before.mtime_ns);
+    if (!clone.unchanged(before, try sys.fstat(fd)) or (try sys.lstat(p)).ino != before.ino) return;
+    try sys.rename(tmp, p);
 }
 
 /// Map a freshly linked proc macro's bytes to the identity of its inputs.
@@ -1097,7 +1859,7 @@ pub fn recordIdentity(gpa: Allocator, d: Decision, env: sys.Env, cwd: []const u8
     const out_dir = inv.out_dir.?;
     const stem = try inv.unit(gpa);
     const dep_info = try sys.readFile(gpa, try std.fs.path.join(gpa, &.{ out_dir, try std.mem.concat(gpa, u8, &.{ stem, ".d" }) }));
-    const record = try depInfoRecord(gpa, d, dep_info, env, cwd);
+    const record = try depInfoRecord(gpa, d, dep_info, env, cwd, null);
     var parts = json.array(gpa);
     try json.push(&parts, json.str(&d.key.?.l1));
     try json.push(&parts, record[0]);
@@ -1170,4 +1932,35 @@ test "arg labels never include values" {
     const labels = try argLabels(a, &.{ "--cfg", "feature=\"x\"", "-Cdebuginfo=2", "-C", "opt-level=3", "src/lib.rs", "--edition=2021", "-g" });
     const text = try json.canonical(a, labels);
     try std.testing.expectEqualStrings("[\"--cfg\",\"--cfg=...\",\"-C debuginfo=...\",\"-C\",\"-C opt-level=...\",\"(input)\",\"--edition=...\",\"-g\"]", text);
+}
+
+test "shared digests: recalled only for the same file contents and key" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const dir = try std.fmt.allocPrint(a, "/tmp/cargo-slim-zig-digest-{d}", .{sys.getpid()});
+    defer sys.removeTree(a, dir) catch {};
+    const store = try Store.open(a, try std.fs.path.join(a, &.{ dir, "store" }), true);
+    const file = try std.fs.path.join(a, &.{ dir, "big.rlib" });
+    const fd = try sys.createExcl(file, 0o644);
+    const big = try a.alloc(u8, Hasher.SHARED_MIN);
+    @memset(big, 'x');
+    try sys.writeAll(fd, big);
+    sys.close(fd);
+    var first = Hasher{ .shared = .{ .store = store, .secret = try store.secret() } };
+    const digest = try first.file(a, file);
+    // Another process with the same secret finds the record.
+    var second = Hasher{ .shared = first.shared };
+    try std.testing.expectEqualStrings(&digest, &(second.recall(a, file, try sys.stat(file)).?));
+    // A different secret (someone else's record) is not trusted.
+    var other = Hasher{ .shared = .{ .store = store, .secret = @splat(7) } };
+    try std.testing.expect(other.recall(a, file, try sys.stat(file)) == null);
+    // Rewriting the file in place (same size) changes ctime: no recall.
+    var buf: sys.Path = undefined;
+    const again = std.c.open(try sys.z(file, &buf), .{ .ACCMODE = .WRONLY });
+    try std.testing.expect(again >= 0);
+    big[0] = 'y';
+    try sys.writeAll(again, big);
+    sys.close(again);
+    try std.testing.expect(second.recall(a, file, try sys.stat(file)) == null);
 }

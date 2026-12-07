@@ -206,6 +206,10 @@ only the selected profile's debug field, not the options above.
 - [x] [Native Zig port](zig-port.md) of the wrapper, CLI, store tool and harness,
   sharing the same store; Linux reflink (`FICLONE`) on XFS and Btrfs.
   Linux clone-aware physical-size accounting remains open.
+- [x] [Relocatable mode and Forge comparison](forge-parity.md): workspace,
+  incremental and linked units reused across checkouts (Zig, opt-in), Mach-O
+  debug maps rewritten per checkout, `--doctor`, `cargo-slim-store du`.
+  Linux (ELF) relocatable mode and an incremental-state cache remain open.
 
 ## P5 — Safe, explicit cleanup and linking
 

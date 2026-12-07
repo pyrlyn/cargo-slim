@@ -191,6 +191,41 @@ pub fn createExcl(path: []const u8, mode: u32) Error!c_int {
     return fd;
 }
 
+/// Create or empty a regular file (never through a symlink) for writing.
+pub fn openTruncate(path: []const u8, mode: u32) Error!c_int {
+    var buf: Path = undefined;
+    const flags: c.O = .{ .ACCMODE = .WRONLY, .CREAT = true, .TRUNC = true, .NOFOLLOW = true, .CLOEXEC = true };
+    const fd = c.open(try z(path, &buf), flags, @as(c.mode_t, @intCast(mode)));
+    if (fd < 0) return fail();
+    return fd;
+}
+
+/// An existing regular file, for writing in place.
+pub fn openWrite(path: []const u8) Error!c_int {
+    var buf: Path = undefined;
+    const flags: c.O = .{ .ACCMODE = .WRONLY, .NOFOLLOW = true, .CLOEXEC = true };
+    const fd = c.open(try z(path, &buf), flags);
+    if (fd < 0) return fail();
+    return fd;
+}
+
+pub fn pwriteAll(fd: c_int, data: []const u8, offset: u64) Error!void {
+    var done: usize = 0;
+    while (done < data.len) {
+        const n = c.pwrite(fd, data[done..].ptr, data.len - done, @intCast(offset + done));
+        if (n < 0) {
+            const err = fail();
+            if (err == error.Interrupted) continue;
+            return err;
+        }
+        done += @intCast(n);
+    }
+}
+
+pub fn ftruncate(fd: c_int, len: u64) Error!void {
+    if (c.ftruncate(fd, @intCast(len)) != 0) return fail();
+}
+
 pub fn openAppend(path: []const u8, mode: u32) Error!c_int {
     var buf: Path = undefined;
     const flags: c.O = .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true };
@@ -277,6 +312,12 @@ pub fn rename(old: []const u8, new: []const u8) Error!void {
     if (c.rename(try z(old, &a), try z(new, &b)) != 0) return fail();
 }
 
+pub fn link(old: []const u8, new: []const u8) Error!void {
+    var a: Path = undefined;
+    var b: Path = undefined;
+    if (c.link(try z(old, &a), try z(new, &b)) != 0) return fail();
+}
+
 pub fn unlink(path: []const u8) Error!void {
     var buf: Path = undefined;
     if (c.unlink(try z(path, &buf)) != 0) return fail();
@@ -323,10 +364,35 @@ pub fn touch(path: []const u8) Error!void {
     if (c.utimensat(c.AT.FDCWD, try z(path, &buf), null, 0) != 0) return fail();
 }
 
+/// Set both access and modification time to `mtime_ns`.
+pub fn setMtime(path: []const u8, mtime_ns: i128) Error!void {
+    var buf: Path = undefined;
+    const ts = c.timespec{ .sec = @intCast(@divFloor(mtime_ns, std.time.ns_per_s)), .nsec = @intCast(@mod(mtime_ns, std.time.ns_per_s)) };
+    const times = [2]c.timespec{ ts, ts };
+    if (c.utimensat(c.AT.FDCWD, try z(path, &buf), &times, 0) != 0) return fail();
+}
+
 pub fn symlink(target: []const u8, path: []const u8) Error!void {
     var a: Path = undefined;
     var b: Path = undefined;
     if (c.symlink(try z(target, &a), try z(path, &b)) != 0) return fail();
+}
+
+extern "c" fn readlink(path: [*:0]const u8, buf: [*]u8, len: usize) isize;
+
+pub fn readLink(gpa: Allocator, path: []const u8) (Error || Allocator.Error)![]u8 {
+    var buf: Path = undefined;
+    var out: [std.posix.PATH_MAX]u8 = undefined;
+    const n = readlink(try z(path, &buf), &out, out.len);
+    if (n < 0) return fail();
+    return gpa.dupe(u8, out[0..@intCast(n)]);
+}
+
+extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
+
+/// For the processes this one starts or becomes.
+pub fn setEnv(gpa: Allocator, name: []const u8, value: []const u8) (Error || Allocator.Error)!void {
+    if (setenv(try gpa.dupeSentinel(u8, name, 0), try gpa.dupeSentinel(u8, value, 0), 1) != 0) return fail();
 }
 
 pub fn realpath(gpa: Allocator, path: []const u8) (Error || Allocator.Error)![]u8 {
@@ -425,6 +491,63 @@ pub fn getuid() u32 {
 
 pub fn flockExclusiveNb(fd: c_int) Error!void {
     if (c.flock(fd, c.LOCK.EX | c.LOCK.NB) != 0) return fail();
+}
+
+pub fn flockShared(fd: c_int) Error!void {
+    if (c.flock(fd, c.LOCK.SH) != 0) return fail();
+}
+
+const RENAME_SWAP: c_uint = 0x2;
+extern "c" fn renamex_np(from: [*:0]const u8, to: [*:0]const u8, flags: c_uint) c_int;
+
+/// Atomically exchange two paths on one volume.
+pub fn swap(a: []const u8, b: []const u8) Error!void {
+    var abuf: Path = undefined;
+    var bbuf: Path = undefined;
+    const az = try z(a, &abuf);
+    const bz = try z(b, &bbuf);
+    if (is_darwin) {
+        if (renamex_np(az, bz, RENAME_SWAP) != 0) return fail();
+        return;
+    }
+    if (is_linux) {
+        const linux = std.os.linux;
+        const rc = linux.renameat2(linux.AT.FDCWD, az, linux.AT.FDCWD, bz, .{ .EXCHANGE = true });
+        const code = linux.errno(rc);
+        if (code != .SUCCESS) return failCode(@intFromEnum(code));
+        return;
+    }
+    return error.Unsupported;
+}
+
+/// User plus system CPU time this process has used, threads included.
+pub fn selfCpuMs() f64 {
+    var ru: c.rusage = undefined;
+    if (c.getrusage(c.rusage.SELF, &ru) != 0) return 0;
+    const us = (@as(f64, @floatFromInt(ru.utime.sec)) + @as(f64, @floatFromInt(ru.stime.sec))) * 1e6 +
+        @as(f64, @floatFromInt(ru.utime.usec)) + @as(f64, @floatFromInt(ru.stime.usec));
+    return us / 1e3;
+}
+
+/// Continue in a child that no longer holds this process's standard
+/// streams (so whoever reads them sees them close when the parent exits).
+/// Returns true in the child, false in the parent.
+pub fn forkDetached() Error!bool {
+    const pid = c.fork();
+    if (pid < 0) return fail();
+    if (pid > 0) return false;
+    const fd = c.open("/dev/null", .{ .ACCMODE = .RDWR });
+    if (fd >= 0) {
+        _ = c.dup2(fd, 0);
+        _ = c.dup2(fd, 1);
+        _ = c.dup2(fd, 2);
+        if (fd > 2) _ = c.close(fd);
+    }
+    return true;
+}
+
+pub fn exitNow(code: u8) noreturn {
+    c._exit(code);
 }
 
 // ------------------------------------------------------------------ environment
@@ -559,6 +682,59 @@ pub const Output = struct { code: u8, stdout: []u8, stderr: []u8 };
 
 /// Run to completion, capturing stdout and stderr.
 pub fn run(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error || Allocator.Error)!Output {
+    var o = opts;
+    o.stdin_null = true;
+    return collect(gpa, try start(gpa, argv, o), &.{ null, null });
+}
+
+var tee_child: c.pid_t = 0;
+
+fn forwardSignal(sig: c.SIG) callconv(.c) void {
+    if (tee_child > 0) _ = c.kill(tee_child, sig);
+}
+
+/// A compiler running in this process's place: its output is forwarded as
+/// it arrives and recorded, and a signal sent to this process reaches it.
+/// Cargo starts dependents when rustc reports the .rmeta artifact on
+/// stderr, so output must not be held back until the compiler exits.
+pub const Tee = struct {
+    started: Started,
+    old_term: c.Sigaction,
+    old_hup: c.Sigaction,
+
+    /// Forward what the compiler wrote meanwhile and writes from now on.
+    pub fn finish(t: Tee, gpa: Allocator) (Error || Allocator.Error)!Output {
+        defer {
+            tee_child = 0;
+            _ = c.sigaction(c.SIG.TERM, &t.old_term, null);
+            _ = c.sigaction(c.SIG.HUP, &t.old_hup, null);
+        }
+        return collect(gpa, t.started, &.{ 1, 2 });
+    }
+};
+
+pub fn startTee(gpa: Allocator, argv: []const []const u8) (Error || Allocator.Error)!Tee {
+    var act = std.mem.zeroes(c.Sigaction);
+    act.handler = .{ .handler = forwardSignal };
+    var t: Tee = undefined;
+    _ = c.sigaction(c.SIG.TERM, &act, &t.old_term);
+    _ = c.sigaction(c.SIG.HUP, &act, &t.old_hup);
+    t.started = start(gpa, argv, .{}) catch |err| {
+        _ = c.sigaction(c.SIG.TERM, &t.old_term, null);
+        _ = c.sigaction(c.SIG.HUP, &t.old_hup, null);
+        return err;
+    };
+    tee_child = t.started.child.pid;
+    return t;
+}
+
+pub fn runTee(gpa: Allocator, argv: []const []const u8) (Error || Allocator.Error)!Output {
+    return (try startTee(gpa, argv)).finish(gpa);
+}
+
+const Started = struct { child: Child, out: c.fd_t, err: c.fd_t };
+
+fn start(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error || Allocator.Error)!Started {
     var out_pipe: [2]c.fd_t = undefined;
     var err_pipe: [2]c.fd_t = undefined;
     if (c.pipe(&out_pipe) != 0) return fail();
@@ -566,18 +742,21 @@ pub fn run(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error 
     var o = opts;
     o.stdout_fd = out_pipe[1];
     o.stderr_fd = err_pipe[1];
-    o.stdin_null = true;
     const child = spawn(gpa, argv, o) catch |err| {
         for ([_]c_int{ out_pipe[0], out_pipe[1], err_pipe[0], err_pipe[1] }) |fd| close(fd);
         return err;
     };
     close(out_pipe[1]);
     close(err_pipe[1]);
+    return .{ .child = child, .out = out_pipe[0], .err = err_pipe[0] };
+}
+
+fn collect(gpa: Allocator, s: Started, sinks: []const ?c_int) (Error || Allocator.Error)!Output {
     var bufs = [2]std.ArrayList(u8){ .empty, .empty };
-    try pump(gpa, &.{ out_pipe[0], err_pipe[0] }, &.{ null, null }, &bufs);
-    close(out_pipe[0]);
-    close(err_pipe[0]);
-    const code = try child.wait();
+    try pump(gpa, &.{ s.out, s.err }, sinks, &bufs);
+    close(s.out);
+    close(s.err);
+    const code = try s.child.wait();
     return .{ .code = code, .stdout = try bufs[0].toOwnedSlice(gpa), .stderr = try bufs[1].toOwnedSlice(gpa) };
 }
 
@@ -666,4 +845,29 @@ pub fn tryWait(child: Child) Error!?u8 {
     if (r < 0) return fail();
     if (r == 0) return null;
     return exitCode(status);
+}
+
+/// Run `f` on every item, on up to 8 threads: a unit's outputs, inputs or
+/// compression chunks, so large units stay off the critical path. `f` must
+/// touch only its own item and allocate nothing.
+pub fn forEachParallel(comptime T: type, items: []T, comptime f: fn (*T) void) void {
+    const Pool = struct {
+        fn worker(all: []T, next: *std.atomic.Value(usize)) void {
+            while (true) {
+                const i = next.fetchAdd(1, .monotonic);
+                if (i >= all.len) return;
+                f(&all[i]);
+            }
+        }
+    };
+    const per_thread = 16;
+    const wanted = @min(8, (items.len + per_thread - 1) / per_thread);
+    var threads: [8]?std.Thread = @splat(null);
+    var next = std.atomic.Value(usize).init(0);
+    // A thread that cannot start leaves its share to the others.
+    if (wanted > 1) for (1..wanted) |t| {
+        threads[t] = std.Thread.spawn(.{ .stack_size = 4 << 20 }, Pool.worker, .{ items, &next }) catch null;
+    };
+    Pool.worker(items, &next);
+    for (threads) |t| if (t) |thread| thread.join();
 }

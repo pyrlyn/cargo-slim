@@ -25,6 +25,10 @@ Ported (behaviour and on-disk formats unchanged):
 | `scripts/slim_store.py` | `cargo-slim-store` | `zig/src/store_tool.zig` |
 | `scripts/bench_cache.py`, `report_bench_cache.py` | `cargo-slim-bench` | `zig/src/bench.zig` |
 
+`cargo-slim-cc` (`zig/src/ccwrap.zig`, `zig/src/native.zig`) has no Python
+counterpart: the C object cache behind `cargo-slim --cc-cache` is Zig only
+([forge-parity.md](forge-parity.md)).
+
 Not ported: the earlier research harnesses (`bench_tokio_*`, `managed_*`,
 `scratch_*`, `artifact_inventory.py`, `probe_incremental.py`). They are
 one-off experiments whose reports are already in `docs/`.
@@ -114,3 +118,18 @@ Found on the way and fixed in both implementations:
 - The Python wrapper still copies on Linux; reflink is in the Zig port only.
 - Linux is checked on aarch64 only; x86_64 builds with
   `-Dtarget=x86_64-linux-musl` but was not run.
+- Relocatable mode (`--relocate`) is Zig only; the Python wrapper ignores
+  `CARGO_SLIM_RELOCATE` and keeps default-mode behavior. Its Mach-O debug-map
+  rewrite was checked on macOS arm64 only. See [forge-parity.md](forge-parity.md).
+- Transparent compression (`zig/src/compress.zig`) is macOS only and links
+  the system's `libcompression`. `cargo-slim-store du` counts a compressed
+  file's blocks as shared with any file of the same content, which holds
+  for the clones the wrapper makes but undercounts unrelated identical
+  copies.
+- Stores that outlive their wrapper (the default under `cargo-slim`, Zig
+  only) are processes Cargo does not know about: they take no jobserver
+  token, and a build interrupted with a signal that reaches only
+  `cargo-slim` leaves them finishing on their own. A later compile or
+  restore of the same unit waits for them. With a Cargo build directory
+  apart from the target directory, the copy Cargo makes of a final artifact
+  is not found and keeps the uncompressed bytes.
