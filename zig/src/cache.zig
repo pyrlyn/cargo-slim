@@ -488,13 +488,21 @@ pub const Store = struct {
 
     pub fn secret(s: Store) Error![32]u8 {
         const p = try s.path(&.{"secret"});
-        if (sys.createExcl(p, 0o600)) |fd| {
-            defer sys.close(fd);
-            var raw: [32]u8 = undefined;
-            sys.randomBytes(&raw);
-            try sys.writeAll(fd, &raw);
-            try sys.fsync(fd);
-        } else |err| if (err != error.Exists) return err;
+        if (!sys.exists(p)) {
+            // Linked into place whole: a wrapper started beside this one
+            // reads all of the first secret, never a file still empty.
+            const tmp = try s.tmpPath("secret");
+            defer sys.unlinkIfExists(tmp);
+            const fd = try sys.createExcl(tmp, 0o600);
+            {
+                defer sys.close(fd);
+                var raw: [32]u8 = undefined;
+                sys.randomBytes(&raw);
+                try sys.writeAll(fd, &raw);
+                try sys.fsync(fd);
+            }
+            sys.link(tmp, p) catch |err| if (err != error.Exists) return err;
+        }
         const data = try sys.readFile(s.gpa, p);
         if (data.len != 32) return ineligible("store-secret");
         return data[0..32].*;

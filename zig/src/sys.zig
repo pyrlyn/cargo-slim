@@ -312,6 +312,12 @@ pub fn rename(old: []const u8, new: []const u8) Error!void {
     if (c.rename(try z(old, &a), try z(new, &b)) != 0) return fail();
 }
 
+pub fn link(old: []const u8, new: []const u8) Error!void {
+    var a: Path = undefined;
+    var b: Path = undefined;
+    if (c.link(try z(old, &a), try z(new, &b)) != 0) return fail();
+}
+
 pub fn unlink(path: []const u8) Error!void {
     var buf: Path = undefined;
     if (c.unlink(try z(path, &buf)) != 0) return fail();
