@@ -1788,7 +1788,7 @@ fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
 
 const IncFile = struct { path: []const u8, stat: sys.Stat };
 
-/// Large objects of the incremental sessions this compile wrote for the
+/// Large files of the incremental sessions this compile wrote for the
 /// unit's crate (`<incremental>/<crate>-<hash>/s-*/`).
 fn incrementalFiles(gpa: Allocator, inv: *const Invocation, started_ns: i128) Error![]IncFile {
     var found: std.ArrayList(IncFile) = .empty;
@@ -1805,10 +1805,6 @@ fn incrementalFiles(gpa: Allocator, inv: *const Invocation, started_ns: i128) Er
             if (!info.isDir() or info.mtime_ns < started_ns - 50_000_000) continue;
             for (sys.listDir(gpa, dir) catch continue) |file| {
                 const p = try std.fs.path.join(gpa, &.{ dir, file });
-                // The dependency graph and the query cache are read back by
-                // the crate's next compile, which would wait on decoding
-                // them; the objects it only links again.
-                if (std.mem.endsWith(u8, file, ".bin")) continue;
                 const st = sys.lstat(p) catch continue;
                 if (st.isReg() and compress.wanted(st.size)) try found.append(gpa, .{ .path = p, .stat = st });
             }
