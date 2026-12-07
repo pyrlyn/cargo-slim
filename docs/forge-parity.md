@@ -77,46 +77,49 @@ Pinned Tokio (`--features full`, tests `sync_mutex`, `sync_semaphore`,
 
 | Phase | stock | Forge 0.1.5 | Cargo Slim | Cargo Slim `--relocate` |
 |---|---|---|---|---|
-| cold | 7.73 s | **6.94 s** | 7.58 s | 8.14 s |
-| cold, CPU | 31.8 s | **23.9 s** | 32.6 s | 33.9 s |
+| cold | 7.35 s | **6.43 s** | 7.28 s | 7.85 s |
+| cold, CPU | 30.9 s | **24.3 s** | 32.7 s | 34.6 s |
 | no-op | 0.28 s | 0.28 s | 0.28 s | 0.28 s |
-| one-line edit | **1.68 s** | 3.61 s | 1.71 s | 1.95 s |
-| one-line edit, CPU | **2.81 s** | 5.04 s | 2.83 s | 2.89 s |
-| exact revert | 1.67 s | 1.94 s | 1.67 s | **0.56 s** |
-| second worktree | 7.66 s | **1.11 s** | 5.73 s | **1.11 s** |
-| second worktree, CPU | 31.1 s | **1.74 s** | 13.5 s | 2.00 s |
+| one-line edit | 1.70 s | 3.65 s | **1.67 s** | 2.23 s |
+| one-line edit, CPU | 2.81 s | 5.17 s | **2.80 s** | 4.10 s |
+| exact revert | 1.95 s | 1.95 s | 1.67 s | **0.56 s** |
+| second worktree | 7.31 s | **1.11 s** | 5.83 s | 1.23 s (1.10-1.40) |
+| second worktree, CPU | 31.3 s | **1.76 s** | 13.6 s | 2.04 s |
 | disk after the cold build, clone-aware | 436 MB | 232 MB | 304 MB | **174 MB** |
 | disk added by the second checkout, clone-aware | 436 MB | **4 MB** | 242 MB | 7 MB |
-| disk after all phases, clone-aware | 870 MB | 398 MB | 543 MB | **241 MB** |
+| disk after all phases, clone-aware | 869 MB | 398 MB | 543 MB | **202 MB** |
 | test binaries with line info from the workspace root | 3/3 | 0/3 | 3/3 | 3/3 |
 | tests passing | 149 | 149 | 149 | 149 |
 
-The machine carried other builds during this run (load 16-23), so wall
+The machine carried other builds during this run (load 10-16), so wall
 times are noisier than in earlier runs; CPU and disk are much less affected.
 
 Where Cargo Slim wins:
 
-- **Disk**, with full debug information: 241 MB against Forge's 398 MB
-  after all phases (39% less), and 174 MB against 232 MB after the cold
+- **Disk**, with full debug information: 202 MB against Forge's 398 MB
+  after all phases (49% less), and 174 MB against 232 MB after the cold
   build. Store blobs, the outputs cloned from them and rustc's incremental
   session are kept in APFS transparent compression; debug info compresses
   about threefold.
-- **Editing**: a one-line edit is 1.85x faster than Forge's (whose edit
-  phase takes longer than stock Cargo's) and an exact revert 3.5x (the old
-  outputs come back from the store).
+- **Editing**: a one-line edit is 1.6x faster than Forge's (whose edit phase
+  takes longer than stock Cargo's), and it is stored, so the same edit in
+  another worktree is restored rather than compiled; an exact revert is
+  3.5x faster (the old outputs come back from the store).
 - **Debugging**: every restored binary keeps its line information.
 
 Where it does not, yet:
 
-- **Second worktree:** a tie on wall time, with 0.26 s more CPU: every
-  restored byte and every source input is re-hashed, and macOS binaries
-  are rewritten and re-signed. Both pay macOS's first-launch check for
-  every restored build script and test binary. A second checkout adds 7 MB
-  (compressed, rewritten debug maps and signatures); Forge's adds 4 MB.
-- **Cold:** compressing what is stored costs about 2 s of CPU and 0.4 s of
-  wall time over stock Cargo; Forge's own code generator is also faster
-  than LLVM. A one-line edit costs the same CPU as stock and about 0.25 s
-  more wall time, most likely spent decoding compressed files on first read.
+- **Second worktree:** within noise of Forge on wall time (1.10-1.40 s
+  against 1.11 s), with 0.3 s more CPU: every restored byte and every
+  source input is re-hashed, and macOS binaries are rewritten and
+  re-signed. Both pay macOS's first-launch check for every restored build
+  script and test binary. A second checkout adds 7 MB (compressed,
+  rewritten debug maps and signatures); Forge's adds 4 MB.
+- **Cold and edit time:** storing costs CPU: compressing what is stored
+  adds about 2-4 s of CPU and 0.5 s of wall time to a cold build over
+  stock Cargo, and storing an edited unit (tokio and the three test
+  binaries) about 1.3 s of CPU and 0.5 s of wall time to a one-line edit.
+  Forge's own code generator is also faster than LLVM.
 
 ## Findings about Forge
 
