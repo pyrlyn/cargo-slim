@@ -116,7 +116,7 @@ Where it does not, yet:
 - **Cold:** compressing what is stored costs about 2 s of CPU and 0.4 s of
   wall time over stock Cargo; Forge's own code generator is also faster
   than LLVM. A one-line edit costs the same CPU as stock and about 0.25 s
-  more wall time, spent reading compressed files.
+  more wall time, most likely spent decoding compressed files on first read.
 
 ## Findings about Forge
 
