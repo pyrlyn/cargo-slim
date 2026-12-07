@@ -83,6 +83,7 @@ The native binaries also have a relocatable mode and two checks:
 
 ```sh
 zig/zig-out/bin/cargo-slim --cache local --relocate -- test   # reuse every unit
+zig/zig-out/bin/cargo-slim --cache local --cc-cache -- build  # reuse C objects too
 zig/zig-out/bin/cargo-slim --doctor                           # is the setup sound?
 zig/zig-out/bin/cargo-slim-store du target ../other/target    # clone-aware disk use
 ```
@@ -110,6 +111,21 @@ exits and stores the unit from a process of its own, so dependents start
 without waiting for hashing and compression; `cargo-slim` exits only when
 every unit of the build is in the store. `CARGO_SLIM_DETACH=0` stores each
 unit before its wrapper returns, as a bare `RUSTC_WRAPPER` always does.
+
+`--cc-cache` also reuses the objects that build scripts compile from C and
+C++. Cargo runs a build script again in every checkout, and the script
+compiles the same sources again; the unit cache never sees it. `cargo-slim`
+then puts `cargo-slim-cc` first on `PATH` under the names `cc`, `c++`,
+`gcc`, `g++`, `clang` and `clang++`, where the `cc` crate and anything else
+that looks its compiler up by name finds it. A compile of one source to one
+object, written with options it knows, is keyed by the compiler's own
+report of its version and target, those options, the preprocessed source
+and the bytes of every file the preprocessor read: a hit costs one run of
+the preprocessor, and the object is cloned from the store with the
+warnings the compiler printed. Everything else (links, dependency files,
+coverage, precompiled headers, assembly, an option it does not know) goes
+to the real compiler untouched. A build script told the compiler's path
+(`CC=/usr/bin/clang`) does not go through it; `--doctor` says so.
 
 An antivirus or endpoint-security scanner that inspects every new file
 slows each restore: the first read of a restored binary waits for it.

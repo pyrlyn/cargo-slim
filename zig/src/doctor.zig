@@ -4,6 +4,7 @@ const sys = @import("sys.zig");
 const cache = @import("cache.zig");
 const clone = @import("clone.zig");
 const scan = @import("scan.zig");
+const native = @import("native.zig");
 const Allocator = std.mem.Allocator;
 
 const Level = enum { pass, warn, fail };
@@ -65,6 +66,8 @@ pub fn run(gpa: Allocator, cargo: []const u8, wrapper: []const u8, store_arg: ?[
             r.line(.warn, "env", "{s}={s} is set: --cache local refuses to replace it", .{ name, v });
     }
 
+    checkCompilers(&r, env, wrapper);
+
     const root = store_arg orelse try cache.defaultStore(gpa, env);
     // A check must not create the store as a side effect.
     if (!sys.exists(root)) {
@@ -101,6 +104,23 @@ pub fn run(gpa: Allocator, cargo: []const u8, wrapper: []const u8, store_arg: ?[
         } else r.line(.pass, "linker", "{s}", .{dev});
     }
     return finish(&r);
+}
+
+/// What `--cc-cache` would stand in for, and what keeps it out.
+fn checkCompilers(r: *Report, env: sys.Env, wrapper: []const u8) void {
+    const stand_in = std.fs.path.join(r.gpa, &.{ sys.dirname(wrapper), native.TOOL }) catch return;
+    if (!sys.isFile(stand_in)) {
+        r.line(.warn, "cc-cache", "{s} is missing: --cc-cache will compile C sources as usual", .{stand_in});
+        return;
+    }
+    const self = sys.realpath(r.gpa, stand_in) catch return;
+    if (native.realCompiler(r.gpa, env, "cc", self)) |cc| {
+        r.line(.pass, "cc-cache", "stands in for {s} and the other compilers on PATH", .{cc});
+    } else r.line(.warn, "cc-cache", "no cc on PATH: nothing for --cc-cache to stand in for", .{});
+    // A build script given a path runs that program, not the first cc on PATH.
+    for ([_][]const u8{ "CC", "CXX" }) |name| if (env.get(name)) |v| if (std.mem.indexOfScalar(u8, v, '/') != null) {
+        r.line(.warn, "cc-cache", "{s}={s} names a path: build scripts that honor it bypass --cc-cache", .{ name, v });
+    };
 }
 
 fn checkClone(r: *Report, store: cache.Store) void {

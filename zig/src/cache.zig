@@ -1001,7 +1001,7 @@ pub fn snapshot(gpa: Allocator, d: Decision) Error!Snapshot {
     return snap;
 }
 
-fn loadEntry(store: Store, p: []const u8) ?Value {
+pub fn loadEntry(store: Store, p: []const u8) ?Value {
     const text = sys.readFile(store.gpa, p) catch |err| {
         if (err != error.NotFound) store.quarantine(p, "entry");
         return null;
@@ -1782,8 +1782,9 @@ fn shareUplifted(gpa: Allocator, d: Decision, out: Output, bytes: []const u8) Er
     };
 }
 
-fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
-    return std.fmt.allocPrint(gpa, "{s}/.{s}.slim-{d}-{s}", .{ sys.dirname(p), sys.basename(p), sys.getpid(), sys.randomHex(4) });
+pub fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
+    const dir = sys.dirname(p);
+    return std.fmt.allocPrint(gpa, "{s}/.{s}.slim-{d}-{s}", .{ if (dir.len == 0) "." else dir, sys.basename(p), sys.getpid(), sys.randomHex(4) });
 }
 
 const IncFile = struct { path: []const u8, stat: sys.Stat };

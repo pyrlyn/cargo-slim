@@ -372,6 +372,23 @@ pub fn symlink(target: []const u8, path: []const u8) Error!void {
     if (c.symlink(try z(target, &a), try z(path, &b)) != 0) return fail();
 }
 
+extern "c" fn readlink(path: [*:0]const u8, buf: [*]u8, len: usize) isize;
+
+pub fn readLink(gpa: Allocator, path: []const u8) (Error || Allocator.Error)![]u8 {
+    var buf: Path = undefined;
+    var out: [std.posix.PATH_MAX]u8 = undefined;
+    const n = readlink(try z(path, &buf), &out, out.len);
+    if (n < 0) return fail();
+    return gpa.dupe(u8, out[0..@intCast(n)]);
+}
+
+extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
+
+/// For the processes this one starts or becomes.
+pub fn setEnv(gpa: Allocator, name: []const u8, value: []const u8) (Error || Allocator.Error)!void {
+    if (setenv(try gpa.dupeSentinel(u8, name, 0), try gpa.dupeSentinel(u8, value, 0), 1) != 0) return fail();
+}
+
 pub fn realpath(gpa: Allocator, path: []const u8) (Error || Allocator.Error)![]u8 {
     var buf: Path = undefined;
     var out: [std.posix.PATH_MAX]u8 = undefined;
@@ -659,6 +676,59 @@ pub const Output = struct { code: u8, stdout: []u8, stderr: []u8 };
 
 /// Run to completion, capturing stdout and stderr.
 pub fn run(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error || Allocator.Error)!Output {
+    var o = opts;
+    o.stdin_null = true;
+    return collect(gpa, try start(gpa, argv, o), &.{ null, null });
+}
+
+var tee_child: c.pid_t = 0;
+
+fn forwardSignal(sig: c.SIG) callconv(.c) void {
+    if (tee_child > 0) _ = c.kill(tee_child, sig);
+}
+
+/// A compiler running in this process's place: its output is forwarded as
+/// it arrives and recorded, and a signal sent to this process reaches it.
+/// Cargo starts dependents when rustc reports the .rmeta artifact on
+/// stderr, so output must not be held back until the compiler exits.
+pub const Tee = struct {
+    started: Started,
+    old_term: c.Sigaction,
+    old_hup: c.Sigaction,
+
+    /// Forward what the compiler wrote meanwhile and writes from now on.
+    pub fn finish(t: Tee, gpa: Allocator) (Error || Allocator.Error)!Output {
+        defer {
+            tee_child = 0;
+            _ = c.sigaction(c.SIG.TERM, &t.old_term, null);
+            _ = c.sigaction(c.SIG.HUP, &t.old_hup, null);
+        }
+        return collect(gpa, t.started, &.{ 1, 2 });
+    }
+};
+
+pub fn startTee(gpa: Allocator, argv: []const []const u8) (Error || Allocator.Error)!Tee {
+    var act = std.mem.zeroes(c.Sigaction);
+    act.handler = .{ .handler = forwardSignal };
+    var t: Tee = undefined;
+    _ = c.sigaction(c.SIG.TERM, &act, &t.old_term);
+    _ = c.sigaction(c.SIG.HUP, &act, &t.old_hup);
+    t.started = start(gpa, argv, .{}) catch |err| {
+        _ = c.sigaction(c.SIG.TERM, &t.old_term, null);
+        _ = c.sigaction(c.SIG.HUP, &t.old_hup, null);
+        return err;
+    };
+    tee_child = t.started.child.pid;
+    return t;
+}
+
+pub fn runTee(gpa: Allocator, argv: []const []const u8) (Error || Allocator.Error)!Output {
+    return (try startTee(gpa, argv)).finish(gpa);
+}
+
+const Started = struct { child: Child, out: c.fd_t, err: c.fd_t };
+
+fn start(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error || Allocator.Error)!Started {
     var out_pipe: [2]c.fd_t = undefined;
     var err_pipe: [2]c.fd_t = undefined;
     if (c.pipe(&out_pipe) != 0) return fail();
@@ -666,18 +736,21 @@ pub fn run(gpa: Allocator, argv: []const []const u8, opts: SpawnOptions) (Error 
     var o = opts;
     o.stdout_fd = out_pipe[1];
     o.stderr_fd = err_pipe[1];
-    o.stdin_null = true;
     const child = spawn(gpa, argv, o) catch |err| {
         for ([_]c_int{ out_pipe[0], out_pipe[1], err_pipe[0], err_pipe[1] }) |fd| close(fd);
         return err;
     };
     close(out_pipe[1]);
     close(err_pipe[1]);
+    return .{ .child = child, .out = out_pipe[0], .err = err_pipe[0] };
+}
+
+fn collect(gpa: Allocator, s: Started, sinks: []const ?c_int) (Error || Allocator.Error)!Output {
     var bufs = [2]std.ArrayList(u8){ .empty, .empty };
-    try pump(gpa, &.{ out_pipe[0], err_pipe[0] }, &.{ null, null }, &bufs);
-    close(out_pipe[0]);
-    close(err_pipe[0]);
-    const code = try child.wait();
+    try pump(gpa, &.{ s.out, s.err }, sinks, &bufs);
+    close(s.out);
+    close(s.err);
+    const code = try s.child.wait();
     return .{ .code = code, .stdout = try bufs[0].toOwnedSlice(gpa), .stderr = try bufs[1].toOwnedSlice(gpa) };
 }
 
