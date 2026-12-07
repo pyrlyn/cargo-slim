@@ -2,6 +2,7 @@
 pub const sys = @import("sys.zig");
 pub const json = @import("json.zig");
 pub const clone = @import("clone.zig");
+pub const compress = @import("compress.zig");
 pub const cache = @import("cache.zig");
 pub const macho = @import("macho.zig");
 pub const doctor = @import("doctor.zig");
@@ -11,6 +12,7 @@ test {
     _ = sys;
     _ = json;
     _ = clone;
+    _ = compress;
     _ = cache;
     _ = macho;
     _ = doctor;

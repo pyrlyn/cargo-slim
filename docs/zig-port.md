@@ -117,3 +117,8 @@ Found on the way and fixed in both implementations:
 - Relocatable mode (`--relocate`) is Zig only; the Python wrapper ignores
   `CARGO_SLIM_RELOCATE` and keeps default-mode behavior. Its Mach-O debug-map
   rewrite was checked on macOS arm64 only. See [forge-parity.md](forge-parity.md).
+- Transparent compression (`zig/src/compress.zig`) is macOS only and links
+  the system's `libcompression`. `cargo-slim-store du` counts a compressed
+  file's blocks as shared with any file of the same content, which holds
+  for the clones the wrapper makes but undercounts unrelated identical
+  copies.

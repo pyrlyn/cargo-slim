@@ -113,6 +113,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
 fn run(gpa: Allocator, original: []const []const u8) !u8 {
     const env = try sys.Env.fromProcess(gpa);
     clone.configure(env);
+    slim.compress.configure(env);
     const cwd = try sys.getcwd(gpa);
     cache.relocate = if (env.get(cache.RELOCATE_ENV)) |v| std.mem.eql(u8, v, "1") else false;
     // The remap applies however the unit ends up compiled, so a workspace

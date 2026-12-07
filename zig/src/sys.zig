@@ -358,6 +358,14 @@ pub fn touch(path: []const u8) Error!void {
     if (c.utimensat(c.AT.FDCWD, try z(path, &buf), null, 0) != 0) return fail();
 }
 
+/// Set both access and modification time to `mtime_ns`.
+pub fn setMtime(path: []const u8, mtime_ns: i128) Error!void {
+    var buf: Path = undefined;
+    const ts = c.timespec{ .sec = @intCast(@divFloor(mtime_ns, std.time.ns_per_s)), .nsec = @intCast(@mod(mtime_ns, std.time.ns_per_s)) };
+    const times = [2]c.timespec{ ts, ts };
+    if (c.utimensat(c.AT.FDCWD, try z(path, &buf), &times, 0) != 0) return fail();
+}
+
 pub fn symlink(target: []const u8, path: []const u8) Error!void {
     var a: Path = undefined;
     var b: Path = undefined;
@@ -701,4 +709,29 @@ pub fn tryWait(child: Child) Error!?u8 {
     if (r < 0) return fail();
     if (r == 0) return null;
     return exitCode(status);
+}
+
+/// Run `f` on every item, on up to 8 threads: a unit's outputs, inputs or
+/// compression chunks, so large units stay off the critical path. `f` must
+/// touch only its own item and allocate nothing.
+pub fn forEachParallel(comptime T: type, items: []T, comptime f: fn (*T) void) void {
+    const Pool = struct {
+        fn worker(all: []T, next: *std.atomic.Value(usize)) void {
+            while (true) {
+                const i = next.fetchAdd(1, .monotonic);
+                if (i >= all.len) return;
+                f(&all[i]);
+            }
+        }
+    };
+    const per_thread = 16;
+    const wanted = @min(8, (items.len + per_thread - 1) / per_thread);
+    var threads: [8]?std.Thread = @splat(null);
+    var next = std.atomic.Value(usize).init(0);
+    // A thread that cannot start leaves its share to the others.
+    if (wanted > 1) for (1..wanted) |t| {
+        threads[t] = std.Thread.spawn(.{ .stack_size = 4 << 20 }, Pool.worker, .{ items, &next }) catch null;
+    };
+    Pool.worker(items, &next);
+    for (threads) |t| if (t) |thread| thread.join();
 }

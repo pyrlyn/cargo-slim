@@ -21,6 +21,7 @@ const std = @import("std");
 const sys = @import("sys.zig");
 const json = @import("json.zig");
 const clone = @import("clone.zig");
+const compress = @import("compress.zig");
 const macho = @import("macho.zig");
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
@@ -133,6 +134,7 @@ pub const Invocation = struct {
     emits: std.ArrayList([]const u8) = .empty,
     externs: std.ArrayList(Extern) = .empty,
     incremental: bool = false,
+    incremental_dir: []const u8 = "",
     is_test: bool = false,
     native: bool = false,
 
@@ -202,6 +204,7 @@ pub fn parse(gpa: Allocator, argv: []const []const u8) Error!*Invocation {
             const parts = splitOnce(v, '=');
             if (std.mem.eql(u8, parts[0], "incremental")) {
                 inv.incremental = true;
+                inv.incremental_dir = parts[1] orelse "";
             } else if (std.mem.eql(u8, parts[0], "extra-filename")) {
                 inv.extra = parts[1] orelse "";
             }
@@ -525,22 +528,31 @@ pub const Store = struct {
     /// `digest`); clone it from `source`, the descriptor `data` was read
     /// from, when the filesystem can.
     ///
+    /// Large blobs are written compressed (zig/src/compress.zig) where the
+    /// volume allows; the output is then replaced by a clone of the blob.
+    ///
     /// Blobs are not fsynced: every restore and `verify` re-proves a blob's
     /// digest, so one torn by a crash is quarantined and the unit compiled.
     /// Entries, which name blobs, are still written durably.
-    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?Source) Error![]const u8 {
+    /// `created`, when given, receives a compressed blob's identity: its
+    /// bytes were proven when it was written, so a clone of the same,
+    /// unchanged inode needs no hash.
+    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?Source, created: ?*sys.Stat) Error![]const u8 {
         const final = try s.objectPath(digest);
         if (sys.exists(final)) return "present";
         try sys.mkdirOk(sys.dirname(final), 0o700);
         const tmp = try s.tmpPath(sys.basename(final));
         defer sys.unlinkIfExists(tmp);
         var method: []const u8 = "write";
-        const cloned = if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| {
+        const compressed = try compress.create(s.gpa, tmp, data, 0o600, null);
+        const cloned = if (compressed) false else if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| {
             // The blob must hold exactly the bytes that were hashed and scanned.
             if (err == error.DigestMismatch) return ineligible("output-changed");
             return err;
         } else false;
-        if (cloned) {
+        if (compressed) {
+            method = "compress";
+        } else if (cloned) {
             method = "clone";
         } else {
             const fd = try sys.createExcl(tmp, 0o600);
@@ -550,6 +562,9 @@ pub const Store = struct {
         }
         try sys.chmod(tmp, 0o444);
         try sys.rename(tmp, final);
+        if (compressed) if (created) |out| {
+            out.* = sys.lstat(final) catch return method;
+        };
         return method;
     }
 
@@ -715,7 +730,8 @@ pub const Hasher = struct {
     // no user can set back, so a record for older contents never matches.
     fn recordPath(sh: Shared, gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
         const name = try mac(gpa, sh.secret, try std.mem.concat(gpa, u8, &.{ "digest-path\n", p }));
-        return sh.store.path(&.{ "digests", name[0..2], name });
+        // With `gpa`, not the store's: shareOutput records from worker threads.
+        return std.fs.path.join(gpa, &.{ sh.store.root, "digests", name[0..2], name });
     }
 
     fn body(gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) Allocator.Error![]const u8 {
@@ -986,7 +1002,7 @@ fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: 
             return "input-missing";
         job.* = .{ .path = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing" };
     }
-    forEachParallel(InputJob, jobs, hashInput);
+    sys.forEachParallel(InputJob, jobs, hashInput);
     // In order, so the reason names the first input that differs.
     for (inputs.array.items, jobs) |pair, job| {
         const digest = job.digest orelse return "input-missing";
@@ -1144,32 +1160,6 @@ fn runJob(job: *Job) void {
     };
 }
 
-/// Run `f` on every item, on up to 8 threads. A unit can have hundreds of
-/// object files (one per codegen unit) and source files; cloning and
-/// hashing them in parallel keeps a hit off the critical path. `f` must
-/// touch only its own item and allocate nothing.
-fn forEachParallel(comptime T: type, items: []T, comptime f: fn (*T) void) void {
-    const Pool = struct {
-        fn worker(all: []T, next: *std.atomic.Value(usize)) void {
-            while (true) {
-                const i = next.fetchAdd(1, .monotonic);
-                if (i >= all.len) return;
-                f(&all[i]);
-            }
-        }
-    };
-    const per_thread = 16;
-    const wanted = @min(8, (items.len + per_thread - 1) / per_thread);
-    var threads: [8]?std.Thread = @splat(null);
-    var next = std.atomic.Value(usize).init(0);
-    // A thread that cannot start leaves its share to the others.
-    if (wanted > 1) for (1..wanted) |t| {
-        threads[t] = std.Thread.spawn(.{ .stack_size = 4 << 20 }, Pool.worker, .{ items, &next }) catch null;
-    };
-    Pool.worker(items, &next);
-    for (threads) |t| if (t) |thread| thread.join();
-}
-
 const InputJob = struct { path: []const u8, digest: ?[64]u8 = null };
 
 fn hashInput(job: *InputJob) void {
@@ -1189,13 +1179,17 @@ fn removeStaleObjects(gpa: Allocator, inv: *const Invocation, kept: []const Stag
 }
 
 /// The stored blob a rendered output was made from, still open.
-const Base = struct { fd: c_int, before: sys.Stat, data: []const u8 };
+const Base = struct { fd: c_int, before: sys.Stat, data: []const u8, fork: ?[]const u8 };
 
 /// Create `dest` holding `rendered`. With a base, `dest` starts as a clone
 /// of it and only the 4 KiB blocks that differ are written, so the rest
-/// stays shared with the store.
-fn writePatched(dest: []const u8, rendered: []const u8, base: ?Base) (Error || clone.Error)!clone.Method {
-    if (base) |b| if (try clone.cloneUnchanged(b.fd, b.before, dest)) {
+/// stays shared with the store. A compressed base would be expanded by the
+/// first write, so `dest` is written compressed instead, reusing the base's
+/// chunks that did not change.
+fn writePatched(gpa: Allocator, dest: []const u8, rendered: []const u8, base: ?Base) (Error || clone.Error)!clone.Method {
+    if (base) |b| if (b.fork) |fork| {
+        if (try compress.create(gpa, dest, rendered, 0o600, .{ .data = b.data, .fork = fork })) return .clone;
+    } else if (try clone.cloneUnchanged(b.fd, b.before, dest)) {
         errdefer sys.unlinkIfExists(dest);
         // The clone carries the blob's read-only mode.
         try sys.chmod(dest, 0o600);
@@ -1259,12 +1253,12 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
             else
                 "";
             var st: Staged = .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk, .direct = true };
-            const base: ?Base = if (relocated) .{ .fd = blob_fd, .before = before, .data = data } else null;
-            const method = writePatched(final, rendered, base) catch |err| blk: {
+            const base: ?Base = if (relocated) .{ .fd = blob_fd, .before = before, .data = data, .fork = try compress.readFork(gpa, blob_fd) } else null;
+            const method = writePatched(gpa, final, rendered, base) catch |err| blk: {
                 if (err == error.DigestMismatch) return ineligible("corrupt-blob");
                 if (err != error.Exists) return err;
                 st.direct = false;
-                break :blk writePatched(tmp, rendered, base) catch |e| {
+                break :blk writePatched(gpa, tmp, rendered, base) catch |e| {
                     if (e == error.DigestMismatch) return ineligible("corrupt-blob");
                     return e;
                 };
@@ -1280,7 +1274,7 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
             try jobs.append(gpa, .{ .blob = blob, .tmp = tmp, .final = final, .staged = staged.items.len - 1, .digest = digest, .mode = mode });
         }
     }
-    forEachParallel(Job, jobs.items, runJob);
+    sys.forEachParallel(Job, jobs.items, runJob);
     // Before any early return, so a failure removes what was placed.
     for (jobs.items) |job| staged.items[job.staged].direct = job.direct;
     for (jobs.items) |job| {
@@ -1354,7 +1348,18 @@ fn renderMachO(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 
 /// An output still open, with its stat from before it was read.
 pub const Source = struct { fd: c_int, before: sys.Stat };
 
-const Blob = struct { data: []const u8, source: ?Source };
+/// The compiled file a blob was made from, to be replaced by a clone of it.
+const Output = struct {
+    path: []const u8,
+    kind: []const u8,
+    fd: c_int,
+    before: sys.Stat,
+    mode: u32,
+    /// The file's own bytes when the blob holds tokens in their place.
+    original: ?[]const u8 = null,
+};
+
+const Blob = struct { data: []const u8, source: ?Source, output: ?Output = null };
 
 const Collected = struct {
     fds: std.ArrayList(c_int) = .empty,
@@ -1398,6 +1403,7 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         try c.fds.append(gpa, fd);
         const before = try sys.fstat(fd);
         var data = try sys.readFd(gpa, fd);
+        const raw = data;
         var record = json.object();
         try json.put(gpa, &record, "name", json.str(name));
         try json.put(gpa, &record, "kind", json.str(kind));
@@ -1430,7 +1436,11 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         }
         const digest = try gpa.dupe(u8, &sha256Hex(data));
         try json.put(gpa, &record, "sha256", json.str(digest));
-        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template or relocated) null else .{ .fd = fd, .before = before } });
+        try c.blobs.put(gpa, digest, .{
+            .data = data,
+            .source = if (template or relocated) null else .{ .fd = fd, .before = before },
+            .output = if (template) null else .{ .path = p, .kind = kind, .fd = fd, .before = before, .mode = info.mode & 0o777, .original = if (relocated) raw else null },
+        });
         // Dependents hash this output as an extern: spare them the work.
         if (!template and !relocated and !std.mem.eql(u8, kind, "dep-info")) if (d.hasher) |h| h.record(gpa, p, before, digest);
         if (template) c.dep_info_digest = digest;
@@ -1489,11 +1499,14 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
         try c.blobs.put(gpa, digest, .{ .data = templated, .source = null });
     }
     var methods = json.object();
-    var it = c.blobs.iterator();
-    while (it.next()) |kv| {
-        const method = try store.putBlob(kv.value_ptr.data, kv.key_ptr.*, kv.value_ptr.source);
-        const prev = json.getInt(methods, method) orelse 0;
-        try json.put(gpa, &methods, method, json.int(prev + 1));
+    const jobs = try gpa.alloc(BlobJob, c.blobs.count());
+    for (c.blobs.keys(), c.blobs.values(), jobs) |digest, blob, *job| job.* = .{ .store = store, .digest = digest, .blob = blob, .d = &d };
+    // A unit can have hundreds of objects, each compressed and read back.
+    sys.forEachParallel(BlobJob, jobs, putBlobJob);
+    for (jobs) |job| {
+        if (job.err) |err| return @as(Error, @errorCast(err));
+        const prev = json.getInt(methods, job.method) orelse 0;
+        try json.put(gpa, &methods, job.method, json.int(prev + 1));
     }
     var entry = json.object();
     try json.put(gpa, &entry, "schema", json.int(SCHEMA));
@@ -1518,11 +1531,172 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     try sys.mkdirAll(directory, 0o700);
     const file = try std.fs.path.join(gpa, &.{ directory, try std.mem.concat(gpa, u8, &.{ variant, ".json" }) });
     try store.writeAtomic(file, try json.canonical(gpa, entry), 0o600);
+    // Rustc's incremental session holds hard links of the objects just
+    // replaced and other large files: share or compress them too.
+    var compact: std.ArrayList(IncJob) = .empty;
+    if (compress.enabled) for (incrementalFiles(gpa, inv, started_ns) catch &.{}) |f| {
+        const owner = for (jobs) |*job| {
+            const out = job.blob.output orelse continue;
+            if (out.original == null and out.before.dev == f.stat.dev and out.before.ino == f.stat.ino) break job;
+        } else null;
+        if (owner) |job| try job.links.append(gpa, f.path) else try compact.append(gpa, .{ .path = f.path });
+    };
+    sys.forEachParallel(BlobJob, jobs, shareJob);
+    sys.forEachParallel(IncJob, compact.items, compactJob);
     const pinned_names = try gpa.dupe([]const u8, c.pinned.object.keys());
     std.mem.sort([]const u8, pinned_names, {}, sys.lessThan);
     var total: u64 = 0;
     for (c.outputs.array.items) |o| total += @intCast(json.getInt(o, "size").?);
     return .{ .variant = variant, .pinned = @constCast(pinned_names), .bytes = total, .methods = methods };
+}
+
+const BlobJob = struct {
+    store: Store,
+    digest: []const u8,
+    blob: Blob,
+    d: *const Decision,
+    method: []const u8 = "",
+    /// Set when this job wrote the blob compressed.
+    created: sys.Stat = undefined,
+    /// Other names of the output's inode (rustc's incremental session).
+    links: std.ArrayList([]const u8) = .empty,
+    err: ?anyerror = null,
+};
+
+// Each job allocates from its own arena: the wrapper's is not thread-safe.
+// Methods are static strings, so nothing a job returns outlives its arena.
+fn putBlobJob(job: *BlobJob) void {
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    var store = job.store;
+    store.gpa = arena.allocator();
+    job.method = store.putBlob(job.blob.data, job.digest, job.blob.source, &job.created) catch |err| {
+        job.err = err;
+        return;
+    };
+}
+
+fn shareJob(job: *BlobJob) void {
+    const out = job.blob.output orelse return;
+    // A clone of the output already shares its blocks with the blob.
+    if (std.mem.eql(u8, job.method, "clone")) return;
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    var d = job.d.*;
+    var store = d.store.?;
+    store.gpa = arena.allocator();
+    d.store = store;
+    const created: ?sys.Stat = if (std.mem.eql(u8, job.method, "compress")) job.created else null;
+    shareOutput(arena.allocator(), d, job.digest, job.blob.data, out, created, job.links.items) catch {};
+}
+
+/// Replace a just-compiled output by a clone of its blob (compressed, or
+/// stored earlier by another checkout), or for a relocated Mach-O by a
+/// compressed copy reusing the blob's chunks, so the target directory and
+/// the store share blocks. Best effort: any failure keeps rustc's file.
+fn shareOutput(gpa: Allocator, d: Decision, digest: []const u8, data: []const u8, out: Output, created: ?sys.Stat, links: []const []const u8) Error!void {
+    const blob = try d.store.?.objectPath(digest);
+    const tmp = try siblingTmp(gpa, out.path);
+    defer sys.unlinkIfExists(tmp);
+    if (out.original) |original| {
+        const fd = try sys.openRead(blob, true);
+        defer sys.close(fd);
+        const fork = try compress.readFork(gpa, fd) orelse return;
+        if (!try compress.create(gpa, tmp, original, 0o600, .{ .data = data, .fork = fork })) return;
+    } else if (created) |id| {
+        // Written and read back by this process: still that inode, unchanged.
+        const fd = try sys.openRead(blob, true);
+        defer sys.close(fd);
+        const now = try sys.fstat(fd);
+        if (!clone.unchanged(id, now)) return;
+        if (!try clone.cloneUnchanged(fd, now, tmp)) return;
+    } else {
+        const method = clone.materializeVerified(blob, tmp, digest, false) catch return;
+        if (method != .clone) return;
+    }
+    try sys.chmod(tmp, out.mode);
+    // Cargo compares output times: the replacement must look as old as rustc's file.
+    try sys.setMtime(tmp, out.before.mtime_ns);
+    // Rustc's file must still be the one that was read and stored, under
+    // every name: replacing one name changes the inode's ctime.
+    if (!clone.unchanged(out.before, try sys.fstat(out.fd))) return;
+    if ((try sys.lstat(out.path)).ino != out.before.ino) return;
+    const link_tmps = try gpa.alloc([]const u8, links.len);
+    var made: usize = 0;
+    defer for (link_tmps[0..made]) |t| sys.unlinkIfExists(t);
+    if (links.len > 0) {
+        const fd = try sys.openRead(tmp, true);
+        defer sys.close(fd);
+        const st = try sys.fstat(fd);
+        for (links, link_tmps) |link, *t| {
+            if ((try sys.lstat(link)).ino != out.before.ino) return;
+            t.* = try siblingTmp(gpa, link);
+            if (!try clone.cloneUnchanged(fd, st, t.*)) return;
+            made += 1;
+            try sys.chmod(t.*, out.mode);
+            try sys.setMtime(t.*, out.before.mtime_ns);
+        }
+    }
+    try sys.rename(tmp, out.path);
+    for (links, link_tmps) |link, t| sys.rename(t, link) catch {};
+    // Dependents hash this output as an extern: spare them the work.
+    if (out.original == null and !std.mem.eql(u8, out.kind, "dep-info")) if (d.hasher) |h| h.remember(gpa, out.path, digest);
+}
+
+fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {
+    return std.fmt.allocPrint(gpa, "{s}/.{s}.slim-{d}-{s}", .{ sys.dirname(p), sys.basename(p), sys.getpid(), sys.randomHex(4) });
+}
+
+const IncFile = struct { path: []const u8, stat: sys.Stat };
+
+/// Large files of the incremental sessions this compile wrote for the
+/// unit's crate (`<incremental>/<crate>-<hash>/s-*/`).
+fn incrementalFiles(gpa: Allocator, inv: *const Invocation, started_ns: i128) Error![]IncFile {
+    var found: std.ArrayList(IncFile) = .empty;
+    if (inv.incremental_dir.len == 0) return found.items;
+    const crate_prefix = try std.mem.concat(gpa, u8, &.{ inv.crate_name, "-" });
+    for (try sys.listDir(gpa, inv.incremental_dir)) |name| {
+        if (!std.mem.startsWith(u8, name, crate_prefix)) continue;
+        const crate_dir = try std.fs.path.join(gpa, &.{ inv.incremental_dir, name });
+        for (sys.listDir(gpa, crate_dir) catch continue) |session| {
+            if (!std.mem.startsWith(u8, session, "s-") or std.mem.endsWith(u8, session, ".lock")) continue;
+            const dir = try std.fs.path.join(gpa, &.{ crate_dir, session });
+            const info = sys.lstat(dir) catch continue;
+            if (!info.isDir() or info.mtime_ns < started_ns - 50_000_000) continue;
+            for (sys.listDir(gpa, dir) catch continue) |file| {
+                const p = try std.fs.path.join(gpa, &.{ dir, file });
+                const st = sys.lstat(p) catch continue;
+                if (st.isReg() and compress.wanted(st.size)) try found.append(gpa, .{ .path = p, .stat = st });
+            }
+        }
+    }
+    return found.items;
+}
+
+const IncJob = struct { path: []const u8 };
+
+fn compactJob(job: *IncJob) void {
+    var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer arena.deinit();
+    compactInPlace(arena.allocator(), job.path) catch {};
+}
+
+/// Replace `p` by a compressed file with the same bytes, mode and times.
+/// Rustc never writes a finished session's files again: the next session
+/// links or copies them.
+fn compactInPlace(gpa: Allocator, p: []const u8) Error!void {
+    const fd = try sys.openRead(p, true);
+    defer sys.close(fd);
+    if (compress.isCompressed(fd)) return;
+    const before = try sys.fstat(fd);
+    const data = try sys.readFd(gpa, fd);
+    const tmp = try siblingTmp(gpa, p);
+    defer sys.unlinkIfExists(tmp);
+    if (!try compress.create(gpa, tmp, data, 0o600, null)) return;
+    try sys.chmod(tmp, before.mode & 0o777);
+    try sys.setMtime(tmp, before.mtime_ns);
+    if (!clone.unchanged(before, try sys.fstat(fd)) or (try sys.lstat(p)).ino != before.ino) return;
+    try sys.rename(tmp, p);
 }
 
 /// Map a freshly linked proc macro's bytes to the identity of its inputs.
