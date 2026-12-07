@@ -1586,8 +1586,10 @@ fn putBlobJob(job: *BlobJob) void {
 
 fn shareJob(job: *BlobJob) void {
     const out = job.blob.output orelse return;
-    // A clone of the output already shares its blocks with the blob.
-    if (std.mem.eql(u8, job.method, "clone")) return;
+    // A clone of the output already shares its blocks with the blob. So
+    // does a codegen unit an incremental compile reused: rustc linked it
+    // from its session, where an earlier store left a clone of the blob.
+    if (std.mem.eql(u8, job.method, "clone") or compress.isCompressed(out.fd)) return;
     var arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
     defer arena.deinit();
     var d = job.d.*;
