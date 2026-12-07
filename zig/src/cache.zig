@@ -1456,7 +1456,9 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
     }
 }
 
-fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8) Error!struct { Value, Value } {
+/// `since` is when the compile started: an input modified after that may
+/// not be what rustc read, so its hash must not describe the outputs.
+fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8, since: ?i128) Error!struct { Value, Value } {
     const roots = d.roots.?;
     const info = try parseDepInfo(gpa, text);
     if (info.inputs.len == 0) return ineligible("empty-dep-info");
@@ -1465,6 +1467,7 @@ fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cw
         const p = if (std.fs.path.isAbsolute(raw)) raw else try std.fs.path.join(gpa, &.{ cwd, raw });
         const n = try normalize(gpa, p, roots);
         try requireUtf8(n);
+        if (since) |start| if ((try sys.stat(p)).mtime_ns >= start) return ineligible("input-modified");
         var pair = json.array(gpa);
         try json.push(&pair, json.str(n));
         try json.push(&pair, json.str(try gpa.dupe(u8, &try d.hasher.?.file(gpa, p))));
@@ -1497,7 +1500,7 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     };
     defer for (c.fds.items) |fd| sys.close(fd);
     const text = try renderBytes(gpa, c.blobs.get(c.dep_info_digest).?.data, roots);
-    const record = try depInfoRecord(gpa, d, text, env, cwd);
+    const record = try depInfoRecord(gpa, d, text, env, cwd, started_ns);
     var stream_digests: [2]Value = .{ .null, .null };
     for ([_][]const u8{ stdout, stderr }, 0..) |data, i| {
         if (data.len == 0) continue;
@@ -1717,7 +1720,7 @@ pub fn recordIdentity(gpa: Allocator, d: Decision, env: sys.Env, cwd: []const u8
     const out_dir = inv.out_dir.?;
     const stem = try inv.unit(gpa);
     const dep_info = try sys.readFile(gpa, try std.fs.path.join(gpa, &.{ out_dir, try std.mem.concat(gpa, u8, &.{ stem, ".d" }) }));
-    const record = try depInfoRecord(gpa, d, dep_info, env, cwd);
+    const record = try depInfoRecord(gpa, d, dep_info, env, cwd, null);
     var parts = json.array(gpa);
     try json.push(&parts, json.str(&d.key.?.l1));
     try json.push(&parts, record[0]);

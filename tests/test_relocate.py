@@ -30,10 +30,11 @@ class RelocateTest(unittest.TestCase):
     checkout = stock.CrossCheckoutCacheTest.checkout
     events = stock.CrossCheckoutCacheTest.events
 
-    def cargo(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+    def cargo(self, root: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
         command = [str(Path(ZIG_BIN).resolve() / "cargo-slim"), "--cache", "local", "--relocate",
                    "--store", str(self.store), "--", *self.pin, *args, "--offline"]
-        result = subprocess.run(command, cwd=root, env=self.env, capture_output=True, text=True, timeout=300)
+        result = subprocess.run(command, cwd=root, env=dict(self.env, **(env or {})),
+                                capture_output=True, text=True, timeout=300)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("cargo-slim: warning", result.stderr)
         return result
@@ -64,6 +65,19 @@ class RelocateTest(unittest.TestCase):
         for path in (second / "target").rglob("*"):
             if path.is_file() and "incremental" not in path.parts:
                 self.assertNotIn(needle, path.read_bytes(), path)
+
+    def test_unit_whose_input_changed_during_its_compile_is_not_stored(self):
+        # A rustc that rewrites the unit's source once it has compiled it:
+        # the bytes on disk are no longer the ones the outputs came from.
+        source = self.base / "vendor" / "leaf-0.1.0" / "src" / "lib.rs"
+        shim = self.base / "rustc-shim"
+        shim.write_text('#!/bin/sh\nrustc "$@"\ncode=$?\n'
+                        f'case " $* " in *" --crate-name leaf "*) touch "{source}";; esac\nexit $code\n')
+        shim.chmod(0o755)
+        self.cargo(self.checkout("first"), "build", env={"RUSTC": str(shim)})
+        events = {e["crate"]: e for e in self.events() if e.get("crate") in UNITS}
+        self.assertEqual((events["leaf"].get("stored"), events["leaf"].get("store_reason")), (False, "input-modified"))
+        self.assertTrue(events["mid"].get("stored"), events["mid"])
 
     def objects(self, root: Path) -> set:
         return {p.name for p in (root / "target").rglob("app.*.rcgu.o")}
