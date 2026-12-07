@@ -27,6 +27,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from typing import Optional
 
 VENDORED = ("cc", "shlex", "find-msvc-tools")
 VARIANTS = ("stock", "slim", "slim-cc", "forge")
@@ -97,9 +98,15 @@ def make_inputs(base: Path, registry: Path, files: int, functions: int) -> None:
     })
 
 
-def toolchain(pin: str) -> tuple[str, str]:
+def toolchain(pin: Optional[str]) -> tuple[str, str]:
     found = []
     for program in ("cargo", "rustc"):
+        if pin is None:
+            path = shutil.which(program)
+            if not path:
+                sys.exit(f"no {program} on PATH")
+            found.append(path)
+            continue
         out = subprocess.run(["rustup", "which", "--toolchain", pin, program], capture_output=True, text=True, check=True)
         found.append(out.stdout.strip())
     return found[0], found[1]
@@ -181,7 +188,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--zig-bin", required=True, help="directory of the built Zig executables")
     parser.add_argument("--registry", required=True, help="Cargo registry cache holding cc, shlex and find-msvc-tools")
-    parser.add_argument("--toolchain", required=True, help="installed rustup toolchain to pin")
+    parser.add_argument("--toolchain", help="installed rustup toolchain to pin (default: cargo and rustc on PATH)")
     parser.add_argument("--forge-home", help="a Forge install after `forge setup` (needed for the forge variant)")
     parser.add_argument("--variants", default="stock,slim,slim-cc")
     parser.add_argument("--files", type=int, default=24, help="generated C files")
