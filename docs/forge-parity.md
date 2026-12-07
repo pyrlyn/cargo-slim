@@ -96,6 +96,15 @@ installed system-wide.
   the compiler started from one after), so a first build waits for the
   preprocessor only in CPU time. A unit's key is unchanged: the rustc
   wrapper takes the links off `PATH` again.
+- **Found by running on Linux.** Where Cargo cannot clone a binary into
+  the target directory it hard-links it, which moves the file's ctime as a
+  write does: a store that had left its wrapper then refused the binary as
+  `output-changed` on XFS and Btrfs, so linked units were never stored
+  there. The clone is now proven by reading it back when the ctime moved.
+  And the store's secret was created empty and then written: a wrapper
+  started at the same moment as the first one could read it empty and skip
+  the cache for its unit (`store-secret`). It is now linked into place
+  whole, in the Python wrapper too.
 - **Tools.** `cargo-slim --doctor` checks the wrapper, Cargo and rustc, a
   foreign `RUSTC_WRAPPER`, the store's ownership and mode, a verified clone,
   the store's volume and the macOS developer directory, and exits 1 on any
@@ -225,6 +234,24 @@ result in both checkouts.
   checkout (`native-link-inputs`: 0.05 s and 0.12 s here): the unit cache
   does not key on the libraries a `-L` directory holds.
 
+On Linux (a Lima VM: Ubuntu 26.04, kernel 7.0.0, aarch64, 4 CPUs,
+Ubuntu's rustc 1.93.1 and GCC 15.2.0, XFS with reflink, `-j 4`, 3 repeats,
+medians) the same workload, without Forge. Raw runs:
+[slim-cc-linux-2026-12-07.json](slim-cc-linux-2026-12-07.json).
+
+| | stock | Cargo Slim `--relocate` | with `--cc-cache` |
+|---|---|---|---|
+| cold | 5.29 s | 5.26 s | 5.73 s |
+| second checkout | 5.22 s | 4.39 s | **0.84 s** |
+| second checkout, CPU | 5.59 s | 4.38 s | **0.92 s** |
+| C compiles answered from the cache in the second checkout | - | 0 of 24 | 24 of 24 |
+
+The compiler is not started ahead of the key there, so a cold build pays
+the preprocessor in time as well (0.5 s). Disk is not compared: the
+physical-size column counts reflinked extents once per file on Linux.
+`tests/test_cc_cache.py` passes there on XFS, Btrfs and ext4 with GCC as
+`cc`, and on XFS and ext4 with clang as `cc`.
+
 ccache and sccache were considered instead of new code. Both keep a cache
 of their own, outside the store and its `verify`, `prune` and `du`; neither
 comes with Cargo Slim; ccache can clone objects out of its cache or
@@ -260,8 +287,10 @@ https://github.com/ccache/ccache, read 2026-12-07.
   re-signed on restore.
 - The Mach-O rewrite handles the thin, ld64-shaped layout rustc produces on
   macOS; anything else is not stored (`macho-layout`) and compiles as usual.
-  On Linux linked units keep their absolute paths, so they hit only in the
-  checkout that stored them; an ELF rewrite is open.
+  On Linux a linked unit needs no rewrite: with the workspace root
+  remapped, the binaries, build scripts and proc macros of the test
+  workspace hold no checkout path and are restored as they are in a second
+  checkout (XFS, Btrfs and ext4, rustc 1.93.1).
 - Incremental state is not cached: a hit restores the unit's outputs, and
   the next edit of that crate compiles it from scratch in that checkout.
 - Every restored macOS executable pays the system's first-launch check
@@ -276,8 +305,9 @@ https://github.com/ccache/ccache, read 2026-12-07.
   the whole environment as a rustc unit's does. A source in the build
   directory, or one compiled from a workspace path, hits only in the
   checkout that stored it: the working directory and the names in the
-  preprocessed text are part of the key. It was run on macOS with Apple
-  clang only; on Linux it compiles and its tests were not run.
+  preprocessed text are part of the key. Checked with Apple clang on
+  macOS and with GCC 15.2.0 and clang 21.1.8 on Linux (aarch64); build
+  scripts that drive `make` or `cmake` were not tried.
 - Compression is macOS (APFS) only; on Linux blobs and outputs share
   blocks through reflink but are not compressed. `cargo-slim-store du`
   counts a compressed file's blocks once per content, which matches the
