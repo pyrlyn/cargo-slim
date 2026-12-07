@@ -95,7 +95,7 @@ and are re-signed, so lldb finds source lines from any directory. It is
 opt-in because it changes the paths rustc records for workspace crates.
 
 On macOS the native wrapper keeps large store blobs in APFS transparent
-compression (LZFSE, the format macOS ships its own files in) and replaces
+compression (LZBITMAP, decoded by the kernel) and replaces
 the compiled outputs with clones of them; with `--relocate` it also
 compresses rustc's finished incremental session. Readers see the plain
 bytes; every compressed file is read back and compared before it is used.

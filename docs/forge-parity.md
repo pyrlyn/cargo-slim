@@ -32,8 +32,9 @@ installed system-wide.
   offset. lldb and dsymutil then resolve the debug map from any directory,
   exactly as for a stock build.
 - **Compression.** On macOS, blobs of 32 KiB and more are written in APFS
-  transparent compression (LZFSE chunks in the resource fork, decmpfs type
-  12, encoded with the system's libcompression); compiled outputs are then
+  transparent compression (LZBITMAP chunks in the resource fork, decmpfs
+  type 14, encoded with the system's libcompression; LZFSE saves 5% more
+  but is 2.5x slower to encode and 2.3x slower to decode); compiled outputs are then
   replaced by clones of them, and with `--relocate` rustc's finished
   incremental session is compressed in place. Every reader sees the plain
   bytes. Each compressed file is read back through the kernel and compared
@@ -112,7 +113,7 @@ Where it does not, yet:
   every restored build script and test binary. A second checkout adds 7 MB
   (compressed, rewritten debug maps and signatures); Forge's adds 4 MB.
 - **Cold and edit time:** compression costs CPU when a unit is stored
-  (LZFSE at about 150 MB/s per core, spread over 8 threads), which adds
+  (LZBITMAP at about 360 MB/s per core, spread over 8 threads), which adds
   about 0.6 s to a one-line edit of Tokio and 1 s to the cold build.
   Forge's own code generator is also faster than LLVM.
 
@@ -155,7 +156,7 @@ Where it does not, yet:
   blocks through reflink but are not compressed. `cargo-slim-store du`
   counts a compressed file's blocks once per content, which matches the
   clones the wrapper makes. Files read through compression cost a little
-  CPU on first read (LZFSE decodes at about 1.7 GB/s per core).
+  CPU on first read (LZBITMAP decodes at about 3.7 GB/s per core).
 
 ## Reproduce
 

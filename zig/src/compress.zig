@@ -1,7 +1,10 @@
 //! APFS transparent compression for store blobs and the files cloned from them.
 //!
-//! A file written here keeps its bytes as LZFSE chunks in its resource fork
-//! (decmpfs type 12, the format macOS itself ships system files in); every
+//! A file written here keeps its bytes as LZBITMAP chunks in its resource
+//! fork (decmpfs type 14, a format macOS reads natively; LZFSE, type 12,
+//! saves 5% more but encodes 2.5x and decodes 2.3x slower, and both costs
+//! land on the build: encoding when a unit is stored, decoding when rustc
+//! or ld reads the file); every
 //! reader, rustc and the linker included, sees the plain bytes, and a clone
 //! of the file shares the compressed blocks. Build outputs (rlibs, objects
 //! with debug info) shrink about threefold. Each file is read back through
@@ -16,9 +19,9 @@ pub const CHUNK: usize = 0x10000;
 /// Smaller files save at most a few allocation blocks.
 pub const MIN_SIZE: usize = 32 * 1024;
 
-const LZFSE: c_int = 0x801;
+const LZBITMAP: c_int = 0x702;
 const MAGIC: u32 = 0x636D7066; // "cmpf"
-const TYPE_LZFSE_FORK: u32 = 12;
+const TYPE_LZBITMAP_FORK: u32 = 14;
 const UF_COMPRESSED: u32 = 0x20;
 const FORK = "com.apple.ResourceFork";
 const DECMPFS = "com.apple.decmpfs";
@@ -50,7 +53,7 @@ pub fn readFork(gpa: Allocator, fd: c_int) Allocator.Error!?[]u8 {
     var hdr: [16]u8 = undefined;
     const opts = XATTR_SHOWCOMPRESSION;
     if (fgetxattr(fd, DECMPFS, &hdr, hdr.len, 0, opts) != hdr.len) return null;
-    if (std.mem.readInt(u32, hdr[0..4], .little) != MAGIC or std.mem.readInt(u32, hdr[4..8], .little) != TYPE_LZFSE_FORK) return null;
+    if (std.mem.readInt(u32, hdr[0..4], .little) != MAGIC or std.mem.readInt(u32, hdr[4..8], .little) != TYPE_LZBITMAP_FORK) return null;
     const size = fgetxattr(fd, FORK, null, 0, 0, opts);
     if (size <= 0) return null;
     const buf = try gpa.alloc(u8, @intCast(size));
@@ -72,14 +75,21 @@ fn forkChunk(fork: []const u8, i: usize) ?[]const u8 {
     return fork[start..end];
 }
 
-const SLOT = CHUNK + 64;
+const SLOT = CHUNK + CHUNK / 8;
+// LZBITMAP has no stored-block form of its own: a chunk that does not
+// compress is still its encoder's output, which may be a little larger.
+const WORST = 2 * CHUNK + 4096;
 
-const ChunkJob = struct { raw: []const u8, out: []u8, reused: ?[]const u8 = null, len: usize = 0 };
+const ChunkJob = struct { raw: []const u8, out: []u8, reused: ?[]const u8 = null, len: usize = 0, big: ?[]u8 = null };
 
 fn encodeChunk(job: *ChunkJob) void {
     if (job.reused != null) return;
-    const len = compression_encode_buffer(job.out.ptr, job.out.len, job.raw.ptr, job.raw.len, null, LZFSE);
-    job.len = if (len > 0 and len < job.raw.len) len else 0;
+    job.len = compression_encode_buffer(job.out.ptr, job.out.len, job.raw.ptr, job.raw.len, null, LZBITMAP);
+    if (job.len > 0) return;
+    // Only the C allocator is safe from worker threads; freed by encode().
+    const big = std.heap.c_allocator.alloc(u8, WORST) catch return;
+    job.big = big;
+    job.len = compression_encode_buffer(big.ptr, big.len, job.raw.ptr, job.raw.len, null, LZBITMAP);
 }
 
 fn encode(gpa: Allocator, data: []const u8, prev: ?Previous) Allocator.Error![]u8 {
@@ -88,6 +98,7 @@ fn encode(gpa: Allocator, data: []const u8, prev: ?Previous) Allocator.Error![]u
     defer gpa.free(jobs);
     const space = try gpa.alloc(u8, n * SLOT);
     defer gpa.free(space);
+    defer for (jobs) |job| if (job.big) |big| std.heap.c_allocator.free(big);
     for (jobs, 0..) |*job, i| {
         const raw = data[i * CHUNK .. @min(data.len, (i + 1) * CHUNK)];
         job.* = .{ .raw = raw, .out = space[i * SLOT ..][0..SLOT] };
@@ -104,15 +115,10 @@ fn encode(gpa: Allocator, data: []const u8, prev: ?Previous) Allocator.Error![]u
         std.mem.writeInt(u32, out.items[4 * i ..][0..4], @intCast(out.items.len), .little);
         if (job.reused) |chunk| {
             try out.appendSlice(gpa, chunk);
-        } else if (job.len > 0) {
-            try out.appendSlice(gpa, job.out[0..job.len]);
+        } else if (job.len == 0) {
+            return error.OutOfMemory;
         } else {
-            // An LZFSE stream of one stored block: the chunk does not compress.
-            var head: [8]u8 = "bvx-\x00\x00\x00\x00".*;
-            std.mem.writeInt(u32, head[4..8], @intCast(job.raw.len), .little);
-            try out.appendSlice(gpa, &head);
-            try out.appendSlice(gpa, job.raw);
-            try out.appendSlice(gpa, "bvx$");
+            try out.appendSlice(gpa, (job.big orelse job.out)[0..job.len]);
         }
     }
     std.mem.writeInt(u32, out.items[4 * n ..][0..4], @intCast(out.items.len), .little);
@@ -136,7 +142,7 @@ pub fn create(gpa: Allocator, dest: []const u8, data: []const u8, mode: u32, pre
     }
     var hdr: [16]u8 = undefined;
     std.mem.writeInt(u32, hdr[0..4], MAGIC, .little);
-    std.mem.writeInt(u32, hdr[4..8], TYPE_LZFSE_FORK, .little);
+    std.mem.writeInt(u32, hdr[4..8], TYPE_LZBITMAP_FORK, .little);
     std.mem.writeInt(u64, hdr[8..16], data.len, .little);
     if (fsetxattr(fd, FORK, fork.ptr, fork.len, 0, 0) != 0) return refused();
     if (fsetxattr(fd, DECMPFS, &hdr, hdr.len, 0, 0) != 0) return refused();
