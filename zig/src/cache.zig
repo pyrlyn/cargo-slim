@@ -1398,7 +1398,15 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
             return err;
         };
         // Anything older than this compile is a leftover, not its output.
-        if (!info.isReg() or info.mtime_ns < started_ns - 50_000_000) return ineligible("stale-output");
+        // An incremental compile hard-links the codegen units it reuses
+        // from its session: their mtime is old, but the new link sets
+        // ctime, which no user can set back.
+        const stale = @max(info.mtime_ns, info.ctime_ns) < started_ns - 50_000_000;
+        // Codegen-unit names change between incremental compiles, so the
+        // last compile's objects stay beside this one's; no binary of this
+        // compile names them.
+        if (stale and info.isReg() and std.mem.eql(u8, kind, "object")) continue;
+        if (!info.isReg() or stale) return ineligible("stale-output");
         const fd = try sys.openRead(p, true);
         try c.fds.append(gpa, fd);
         const before = try sys.fstat(fd);

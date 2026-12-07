@@ -78,7 +78,11 @@ class RelocateTest(unittest.TestCase):
         original = main.read_text()
         main.write_text(original.replace('"{}"', '"{} "'))
         self.cargo(root, "build")
-        self.assertEqual(self.results(self.events())["app"], {("miss", "input-changed")})
+        events = self.events()
+        self.assertEqual(self.results(events)["app"], {("miss", "input-changed")})
+        # The incremental recompile is stored too, reused codegen units and all.
+        app = [e for e in events if e.get("crate") == "app"]
+        self.assertTrue(app and all(e.get("stored") for e in app), [e.get("store_reason") for e in app])
         main.write_text(original)
         self.cargo(root, "build")
         self.assertEqual(self.results(self.events())["app"], {("hit", "match")})
