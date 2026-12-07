@@ -138,24 +138,49 @@ pub fn relocate(gpa: Allocator, data: []const u8, pairs: []const Pair) Error![]u
     if (stroff + strsize > sig_off or sig_off - (stroff + strsize) >= 16) return error.Unsupported;
 
     const old = data[stroff..][0..strsize];
-    var table: std.ArrayList(u8) = .empty;
+    // Strings that change are blanked where they were and appended after
+    // the rest, so every other string keeps its offset. A restored binary
+    // then differs from the stored one only in its load commands, the
+    // path symbols, the end of the string table and the signature: a clone
+    // of the stored blob shares everything else.
+    const blanked = try gpa.dupe(u8, old);
+    const symbols = try gpa.dupe(u8, data[symoff..][0 .. @as(usize, nsyms) * 16]);
     // Offsets 0 and 1 (" \0" from ld64) stay where symbols expect them.
     const keep = @min(old.len, 2);
-    try table.appendSlice(gpa, old[0..keep]);
-    var seen: std.StringHashMapUnmanaged(u32) = .empty;
-    const symbols = try gpa.dupe(u8, data[symoff..][0 .. @as(usize, nsyms) * 16]);
+    const Moved = struct { index: usize, text: []const u8 };
+    var moved: std.ArrayList(Moved) = .empty;
+    var is_moved = try std.DynamicBitSetUnmanaged.initEmpty(gpa, nsyms);
     for (0..nsyms) |i| {
         const strx = std.mem.readInt(u32, symbols[i * 16 ..][0..4], .little);
         if (strx < keep) continue;
-        const s = try replaceAll(gpa, try stringAt(old, strx), pairs);
-        const at = seen.get(s) orelse blk: {
+        const s = try stringAt(old, strx);
+        const text = try replaceAll(gpa, s, pairs);
+        if (text.ptr == s.ptr) continue;
+        try moved.append(gpa, .{ .index = i, .text = text });
+        is_moved.set(i);
+        @memset(blanked[strx..][0..s.len], 0);
+    }
+    // A symbol that kept its string must not point into a blanked one
+    // (ld64 does not share suffixes, but nothing else is understood).
+    for (0..nsyms) |i| {
+        const strx = std.mem.readInt(u32, symbols[i * 16 ..][0..4], .little);
+        if (strx >= keep and !is_moved.isSet(i) and old[strx] != 0 and blanked[strx] == 0) return error.Unsupported;
+    }
+    var prefix_end = blanked.len;
+    while (prefix_end > keep and blanked[prefix_end - 1] == 0) prefix_end -= 1;
+    var table: std.ArrayList(u8) = .empty;
+    try table.appendSlice(gpa, blanked[0..prefix_end]);
+    if (prefix_end > keep) try table.append(gpa, 0);
+    var seen: std.StringHashMapUnmanaged(u32) = .empty;
+    for (moved.items) |m| {
+        const at = seen.get(m.text) orelse blk: {
             const pos: u32 = @intCast(table.items.len);
-            try table.appendSlice(gpa, s);
+            try table.appendSlice(gpa, m.text);
             try table.append(gpa, 0);
-            try seen.put(gpa, s, pos);
+            try seen.put(gpa, m.text, pos);
             break :blk pos;
         };
-        std.mem.writeInt(u32, symbols[i * 16 ..][0..4], at, .little);
+        std.mem.writeInt(u32, symbols[m.index * 16 ..][0..4], at, .little);
     }
     while (table.items.len % 8 != 0) try table.append(gpa, 0);
 

@@ -737,24 +737,22 @@ pub const Hasher = struct {
         return digest[0..64].*;
     }
 
-    // Best effort: a lost or torn record only costs a hash next time.
+    // Best effort, written in place: a lost, torn or interleaved record
+    // fails its MAC and only costs a hash next time.
     fn record(h: *Hasher, gpa: Allocator, p: []const u8, st: sys.Stat, digest: []const u8) void {
         const sh = h.shared orelse return;
         if (st.size < SHARED_MIN or digest.len != 64) return;
         const final = recordPath(sh, gpa, p) catch return;
-        sys.mkdirAll(sys.dirname(final), 0o700) catch return;
         const text = body(gpa, p, st, digest) catch return;
         const tag = mac(gpa, sh.secret, text) catch return;
-        const tmp = sh.store.tmpPath("digest") catch return;
-        defer sys.unlinkIfExists(tmp);
-        const fd = sys.createExcl(tmp, 0o600) catch return;
-        {
-            defer sys.close(fd);
-            sys.writeAll(fd, text) catch return;
-            sys.writeAll(fd, "\n") catch return;
-            sys.writeAll(fd, tag) catch return;
-        }
-        sys.rename(tmp, final) catch {};
+        const line = std.mem.concat(gpa, u8, &.{ text, "\n", tag }) catch return;
+        const fd = sys.openTruncate(final, 0o600) catch |err| blk: {
+            if (err != error.NotFound) return;
+            sys.mkdirAll(sys.dirname(final), 0o700) catch return;
+            break :blk sys.openTruncate(final, 0o600) catch return;
+        };
+        defer sys.close(fd);
+        sys.writeAll(fd, line) catch {};
     }
 };
 
@@ -1097,12 +1095,27 @@ pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []con
 
 pub const Restored = struct { bytes: u64 = 0, clone: u32 = 0, copy: u32 = 0 };
 
-const Staged = struct { tmp: []const u8, final: []const u8, kind: []const u8, digest: []const u8 };
+const Staged = struct {
+    tmp: []const u8,
+    final: []const u8,
+    kind: []const u8,
+    digest: []const u8,
+    /// Created at `final`, which did not exist: nothing to rename, and
+    /// removed again if the restore fails.
+    direct: bool = false,
+
+    fn placed(st: Staged) []const u8 {
+        return if (st.direct) st.final else st.tmp;
+    }
+};
 
 /// One store blob to clone (or copy) into place and verify.
 const Job = struct {
     blob: []const u8,
     tmp: []const u8,
+    final: []const u8,
+    staged: usize,
+    direct: bool = false,
     digest: []const u8,
     mode: u32,
     method: clone.Method = .copy,
@@ -1111,12 +1124,22 @@ const Job = struct {
 
 fn runJob(job: *Job) void {
     // A fresh inode (clone or copy), never a link to the store blob,
-    // holding bytes proven to match the digest.
-    job.method = clone.materializeVerified(job.blob, job.tmp, job.digest, false) catch |err| {
-        job.err = err;
-        return;
+    // holding bytes proven to match the digest. Straight at its final name
+    // when that is free (a fresh checkout): a rename costs as much as the
+    // clone.
+    job.direct = true;
+    job.method = clone.materializeVerified(job.blob, job.final, job.digest, false) catch |first| blk: {
+        job.direct = false;
+        if (first != error.Exists) {
+            job.err = first;
+            return;
+        }
+        break :blk clone.materializeVerified(job.blob, job.tmp, job.digest, false) catch |err| {
+            job.err = err;
+            return;
+        };
     };
-    sys.chmod(job.tmp, job.mode) catch |err| {
+    sys.chmod(if (job.direct) job.final else job.tmp, job.mode) catch |err| {
         job.err = err;
     };
 }
@@ -1153,6 +1176,36 @@ fn hashInput(job: *InputJob) void {
     job.digest = clone.hashFile(job.path, false) catch null;
 }
 
+/// The stored blob a rendered output was made from, still open.
+const Base = struct { fd: c_int, before: sys.Stat, data: []const u8 };
+
+/// Create `dest` holding `rendered`. With a base, `dest` starts as a clone
+/// of it and only the 4 KiB blocks that differ are written, so the rest
+/// stays shared with the store.
+fn writePatched(dest: []const u8, rendered: []const u8, base: ?Base) (Error || clone.Error)!clone.Method {
+    if (base) |b| if (try clone.cloneUnchanged(b.fd, b.before, dest)) {
+        errdefer sys.unlinkIfExists(dest);
+        // The clone carries the blob's read-only mode.
+        try sys.chmod(dest, 0o600);
+        const fd = try sys.openWrite(dest);
+        defer sys.close(fd);
+        const block = 4096;
+        var off: usize = 0;
+        while (off < rendered.len) : (off += block) {
+            const end = @min(off + block, rendered.len);
+            if (end > b.data.len or !std.mem.eql(u8, b.data[off..end], rendered[off..end]))
+                try sys.pwriteAll(fd, rendered[off..end], off);
+        }
+        if (rendered.len != b.data.len) try sys.ftruncate(fd, rendered.len);
+        return .clone;
+    };
+    const fd = try sys.createExcl(dest, 0o600);
+    errdefer sys.unlinkIfExists(dest);
+    defer sys.close(fd);
+    try sys.writeAll(fd, rendered);
+    return .copy;
+}
+
 /// Materialize every output under temporary names, verify, then publish.
 pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!Restored {
     const store = d.store.?;
@@ -1160,7 +1213,7 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
     const roots = d.roots.?;
     const out_dir = d.inv.?.out_dir.?;
     var staged: std.ArrayList(Staged) = .empty;
-    defer for (staged.items) |s| sys.unlinkIfExists(s.tmp);
+    defer for (staged.items) |s| sys.unlinkIfExists(s.placed());
     var result: Restored = .{};
     var jobs: std.ArrayList(Job) = .empty;
     for (json.get(entry, "outputs").?.array.items) |output| {
@@ -1176,27 +1229,48 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         const relocated = json.truthy(json.get(output, "macho"));
         var on_disk = digest;
         if (template or relocated) {
-            const data = sys.readFile(gpa, blob) catch |err| {
+            const blob_fd = sys.openRead(blob, true) catch |err| {
                 if (err == error.NotFound) return ineligible("missing-blob");
                 return err;
             };
+            defer sys.close(blob_fd);
+            const before = try sys.fstat(blob_fd);
+            const data = try sys.readFd(gpa, blob_fd);
             if (!std.mem.eql(u8, &sha256Hex(data), digest)) {
                 store.quarantine(blob, "blob");
                 return ineligible("corrupt-blob");
             }
             const rendered = if (template) try renderBytes(gpa, data, roots) else try renderMachO(gpa, data, roots);
-            if (relocated) on_disk = try gpa.dupe(u8, &sha256Hex(rendered));
-            try staged.append(gpa, .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk });
-            const fd = try sys.createExcl(tmp, 0o644);
-            defer sys.close(fd);
-            try sys.writeAll(fd, rendered);
-            try sys.chmod(tmp, mode);
+            // Only a shared library is ever hashed again, as an extern.
+            if (relocated) on_disk = if (std.mem.endsWith(u8, name, ".dylib") or std.mem.endsWith(u8, name, ".so"))
+                try gpa.dupe(u8, &sha256Hex(rendered))
+            else
+                "";
+            var st: Staged = .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk, .direct = true };
+            const base: ?Base = if (relocated) .{ .fd = blob_fd, .before = before, .data = data } else null;
+            const method = writePatched(final, rendered, base) catch |err| blk: {
+                if (err == error.DigestMismatch) return ineligible("corrupt-blob");
+                if (err != error.Exists) return err;
+                st.direct = false;
+                break :blk writePatched(tmp, rendered, base) catch |e| {
+                    if (e == error.DigestMismatch) return ineligible("corrupt-blob");
+                    return e;
+                };
+            };
+            try staged.append(gpa, st);
+            switch (method) {
+                .clone => result.clone += 1,
+                .copy => {},
+            }
+            try sys.chmod(st.placed(), mode);
         } else {
             try staged.append(gpa, .{ .tmp = tmp, .final = final, .kind = json.getStr(output, "kind") orelse "", .digest = on_disk });
-            try jobs.append(gpa, .{ .blob = blob, .tmp = tmp, .digest = digest, .mode = mode });
+            try jobs.append(gpa, .{ .blob = blob, .tmp = tmp, .final = final, .staged = staged.items.len - 1, .digest = digest, .mode = mode });
         }
     }
     forEachParallel(Job, jobs.items, runJob);
+    // Before any early return, so a failure removes what was placed.
+    for (jobs.items) |job| staged.items[job.staged].direct = job.direct;
     for (jobs.items) |job| {
         if (job.err) |err| switch (err) {
             error.NotFound => return ineligible("missing-blob"),
@@ -1214,7 +1288,7 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
     }
     // Fresh mtimes, in output order: Cargo compares dependency output
     // times, and a restored file must look exactly as new as a compiled one.
-    for (staged.items) |st| try sys.touch(st.tmp);
+    for (staged.items) |st| try sys.touch(st.placed());
     var streams: [2]?[]const u8 = .{ null, null };
     inline for (.{ "stdout", "stderr" }, 0..) |name, i| {
         if (json.getStr(entry, name)) |digest| if (digest.len > 0) {
@@ -1230,7 +1304,7 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
             streams[i] = try renderBytes(gpa, data, roots);
         };
     }
-    for (staged.items) |s| try sys.rename(s.tmp, s.final);
+    for (staged.items) |s| if (!s.direct) try sys.rename(s.tmp, s.final);
     // Dependents hash these as externs: spare them the work.
     if (d.hasher) |h| for (staged.items) |s| {
         if (std.mem.eql(u8, s.kind, "link") or std.mem.eql(u8, s.kind, "metadata")) h.remember(gpa, s.final, s.digest);

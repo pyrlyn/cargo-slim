@@ -191,6 +191,41 @@ pub fn createExcl(path: []const u8, mode: u32) Error!c_int {
     return fd;
 }
 
+/// Create or empty a regular file (never through a symlink) for writing.
+pub fn openTruncate(path: []const u8, mode: u32) Error!c_int {
+    var buf: Path = undefined;
+    const flags: c.O = .{ .ACCMODE = .WRONLY, .CREAT = true, .TRUNC = true, .NOFOLLOW = true, .CLOEXEC = true };
+    const fd = c.open(try z(path, &buf), flags, @as(c.mode_t, @intCast(mode)));
+    if (fd < 0) return fail();
+    return fd;
+}
+
+/// An existing regular file, for writing in place.
+pub fn openWrite(path: []const u8) Error!c_int {
+    var buf: Path = undefined;
+    const flags: c.O = .{ .ACCMODE = .WRONLY, .NOFOLLOW = true, .CLOEXEC = true };
+    const fd = c.open(try z(path, &buf), flags);
+    if (fd < 0) return fail();
+    return fd;
+}
+
+pub fn pwriteAll(fd: c_int, data: []const u8, offset: u64) Error!void {
+    var done: usize = 0;
+    while (done < data.len) {
+        const n = c.pwrite(fd, data[done..].ptr, data.len - done, @intCast(offset + done));
+        if (n < 0) {
+            const err = fail();
+            if (err == error.Interrupted) continue;
+            return err;
+        }
+        done += @intCast(n);
+    }
+}
+
+pub fn ftruncate(fd: c_int, len: u64) Error!void {
+    if (c.ftruncate(fd, @intCast(len)) != 0) return fail();
+}
+
 pub fn openAppend(path: []const u8, mode: u32) Error!c_int {
     var buf: Path = undefined;
     const flags: c.O = .{ .ACCMODE = .WRONLY, .CREAT = true, .APPEND = true, .CLOEXEC = true };
