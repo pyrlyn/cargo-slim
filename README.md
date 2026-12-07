@@ -79,6 +79,23 @@ zig/zig-out/bin/cargo-slim-store stats
 Linux, restores use `ioctl(FICLONE)` (Btrfs, XFS with reflink) and fall back
 to a verified copy elsewhere. See [docs/zig-port.md](docs/zig-port.md).
 
+The native binaries also have a relocatable mode and two checks:
+
+```sh
+zig/zig-out/bin/cargo-slim --cache local --relocate -- test   # reuse every unit
+zig/zig-out/bin/cargo-slim --doctor                           # is the setup sound?
+zig/zig-out/bin/cargo-slim-store du target ../other/target    # clone-aware disk use
+```
+
+`--relocate` also reuses workspace crates, incremental units and linked units
+(test binaries, bins, build scripts, proc macros) between checkouts. Workspace
+crates are compiled with their root remapped to `.`, and restored macOS
+binaries get this checkout's object paths written back into their debug map
+and are re-signed, so lldb finds source lines from any directory. It is
+opt-in because it changes the paths rustc records for workspace crates.
+Results against [Forge](https://github.com/0xtlt/forge):
+[docs/forge-parity.md](docs/forge-parity.md).
+
 ### Managed-store interface preview
 
 Experimental `scripts/managed_store.py` exposes explicit init/status/plan for

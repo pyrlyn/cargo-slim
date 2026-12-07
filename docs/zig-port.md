@@ -114,3 +114,6 @@ Found on the way and fixed in both implementations:
 - The Python wrapper still copies on Linux; reflink is in the Zig port only.
 - Linux is checked on aarch64 only; x86_64 builds with
   `-Dtarget=x86_64-linux-musl` but was not run.
+- Relocatable mode (`--relocate`) is Zig only; the Python wrapper ignores
+  `CARGO_SLIM_RELOCATE` and keeps default-mode behavior. Its Mach-O debug-map
+  rewrite was checked on macOS arm64 only. See [forge-parity.md](forge-parity.md).
