@@ -147,7 +147,7 @@ Where it does not:
   holds Cargo up, and with the session's dependency graph and query cache
   left plain rustc recompiles tokio as fast as under stock Cargo (1.08 s
   against 1.05 s in Cargo's own unit timings, measured apart from this
-  run). What remains in an edit: each test binary links 0.05-0.1 s slower
+  run). What remains in an edit: each test binary links up to 0.05 s slower
   from compressed rlibs and objects, the stores `cargo-slim` waits for at
   the end take 0.1-0.15 s for a test binary, and the tokio store competes
   with the links for CPU on a loaded machine.
