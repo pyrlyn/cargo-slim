@@ -86,12 +86,16 @@ fn output(gpa: Allocator, argv: []const []const u8) ?[]const u8 {
     return std.mem.trim(u8, out.stdout, " \t\r\n");
 }
 
-/// Re-exec of this binary that runs one command and records the rusage of
-/// all its waited descendants (getrusage(RUSAGE_CHILDREN)), like the
-/// Python launcher.
+/// Re-exec of this binary that runs one command and records its wall time
+/// and the rusage of all its waited descendants
+/// (getrusage(RUSAGE_CHILDREN)), like the Python launcher. The wall time is
+/// taken here, around a blocking wait: the parent only notices the exit at
+/// its next RSS sample, up to 0.28 s late.
 fn launch(gpa: Allocator, usage_path: []const u8, command: []const []const u8) !u8 {
+    const start = sys.monotonicNs();
     const child = try sys.spawn(gpa, command, .{});
     const code = try child.wait();
+    const wall = secondsSince(start);
     var ru: c.rusage = undefined;
     _ = c.getrusage(c.rusage.CHILDREN, &ru);
     // Darwin reports bytes, Linux kilobytes.
@@ -100,6 +104,7 @@ fn launch(gpa: Allocator, usage_path: []const u8, command: []const []const u8) !
     try json.put(gpa, &v, "utime", json.float(@as(f64, @floatFromInt(ru.utime.sec)) + @as(f64, @floatFromInt(ru.utime.usec)) / 1e6));
     try json.put(gpa, &v, "stime", json.float(@as(f64, @floatFromInt(ru.stime.sec)) + @as(f64, @floatFromInt(ru.stime.usec)) / 1e6));
     try json.put(gpa, &v, "maxrss", json.int(@as(i64, @intCast(ru.maxrss)) * scale));
+    try json.put(gpa, &v, "wall", json.float(wall));
     const fd = try sys.createExcl(usage_path, 0o644);
     defer sys.close(fd);
     try sys.writeAll(fd, try json.canonical(gpa, v));
@@ -147,14 +152,13 @@ fn runPhase(gpa: Allocator, self_exe: []const u8, command: []const []const u8, c
         }
         sys.sleepMs(250);
     };
-    const wall = secondsSince(start);
     if (code != 0) {
         const text = sys.readFile(gpa, err_path) catch "";
         return failure(gpa, "{s} failed ({d}):\n{s}", .{ label, code, text[text.len -| 4000..] });
     }
     const data = try json.parse(gpa, try sys.readFile(gpa, usage));
     return .{
-        .wall_s = round3(wall),
+        .wall_s = round3(json.getNum(data, "wall") orelse secondsSince(start)),
         .cpu_s = round3((json.getNum(data, "utime") orelse 0) + (json.getNum(data, "stime") orelse 0)),
         .max_process_rss = json.getInt(data, "maxrss") orelse 0,
         .peak_group_rss = peak,
