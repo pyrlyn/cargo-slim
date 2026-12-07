@@ -122,3 +122,10 @@ Found on the way and fixed in both implementations:
   file's blocks as shared with any file of the same content, which holds
   for the clones the wrapper makes but undercounts unrelated identical
   copies.
+- Stores that outlive their wrapper (the default under `cargo-slim`, Zig
+  only) are processes Cargo does not know about: they take no jobserver
+  token, and a build interrupted with a signal that reaches only
+  `cargo-slim` leaves them finishing on their own. A later compile or
+  restore of the same unit waits for them. With a Cargo build directory
+  apart from the target directory, the copy Cargo makes of a final artifact
+  is not found and keeps the uncompressed bytes.

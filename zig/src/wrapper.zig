@@ -153,6 +153,7 @@ fn run(gpa: Allocator, original: []const []const u8) !u8 {
         return 127;
     }
     if (d.kind == .hit) {
+        cache.awaitUnit(gpa, d);
         if (cache.restore(gpa, d, 1, 2)) |restored| {
             try json.put(gpa, &event, "bytes", json.int(restored.bytes));
             var methods = json.object();
@@ -175,6 +176,7 @@ fn run(gpa: Allocator, original: []const []const u8) !u8 {
             d.kind = .miss;
         }
     }
+    cache.awaitUnit(gpa, d);
     const started_ns = sys.nowNs();
     const rustc_start = sys.monotonicNs();
     const compiled = try compileTee(gpa, argv);
@@ -187,19 +189,80 @@ fn run(gpa: Allocator, original: []const []const u8) !u8 {
                 try json.put(gpa, &event, "identity", json.str(identity));
             } else |err| try storeFailure(gpa, &event, err);
         } else {
-            if (cache.insert(gpa, d, compiled.stdout, compiled.stderr, env, cwd, started_ns, rustc_ms)) |ins| {
-                try json.put(gpa, &event, "variant", json.str(ins.variant));
-                try json.put(gpa, &event, "pinned", try json.strArray(gpa, ins.pinned));
-                try json.put(gpa, &event, "bytes", json.int(ins.bytes));
-                try json.put(gpa, &event, "methods", ins.methods);
-                try json.put(gpa, &event, "stored", .{ .bool = true });
-            } else |err| try storeFailure(gpa, &event, err);
+            // Dependents key on a proc macro's identity: it is recorded
+            // before Cargo starts them.
+            switch (if (cache.isProcMacro(d.inv.?)) Detached.here else detach(gpa, &d, env)) {
+                .parent => return compiled.code,
+                .child => |lock| {
+                    const front_ms = msSince(started);
+                    storeDetached(gpa, d, compiled, env, cwd, started_ns, rustc_ms, &event, front_ms) catch {};
+                    sys.unlinkIfExists(lock.path);
+                    sys.exitNow(0);
+                },
+                .here => {},
+            }
+            try storeUnit(gpa, d, compiled, env, cwd, started_ns, rustc_ms, &event);
             try procMacroIdentity(gpa, d, env, cwd, &event);
         }
     }
     try json.put(gpa, &event, "wall_ms", json.float(round1(msSince(started))));
     log(gpa, d, env, event);
     return compiled.code;
+}
+
+fn storeUnit(gpa: Allocator, d: cache.Decision, compiled: Compiled, env: sys.Env, cwd: []const u8, started_ns: i128, rustc_ms: f64, event: *Value) !void {
+    if (cache.insert(gpa, d, compiled.stdout, compiled.stderr, env, cwd, started_ns, rustc_ms)) |ins| {
+        try json.put(gpa, event, "variant", json.str(ins.variant));
+        try json.put(gpa, event, "pinned", try json.strArray(gpa, ins.pinned));
+        try json.put(gpa, event, "bytes", json.int(ins.bytes));
+        try json.put(gpa, event, "methods", ins.methods);
+        try json.put(gpa, event, "stored", .{ .bool = true });
+    } else |err| try storeFailure(gpa, event, err);
+}
+
+/// `front_ms` is how long the wrapper kept Cargo waiting; the store's own
+/// time and CPU are logged apart, since nothing waited on this process.
+fn storeDetached(gpa: Allocator, d: cache.Decision, compiled: Compiled, env: sys.Env, cwd: []const u8, started_ns: i128, rustc_ms: f64, event: *Value, front_ms: f64) !void {
+    const start = sys.monotonicNs();
+    try json.put(gpa, event, "wall_ms", json.float(round1(front_ms)));
+    try json.put(gpa, event, "detached", .{ .bool = true });
+    try storeUnit(gpa, d, compiled, env, cwd, started_ns, rustc_ms, event);
+    try json.put(gpa, event, "store_ms", json.float(round1(msSince(start))));
+    try json.put(gpa, event, "store_cpu_ms", json.float(round1(sys.selfCpuMs())));
+    log(gpa, d, env, event.*);
+}
+
+const Detached = union(enum) { here, parent, child: cache.UnitLock };
+
+/// Hand the store to a child process, so Cargo starts this unit's
+/// dependents now instead of after its outputs are hashed and compressed.
+/// `cargo-slim` names a file that each such child holds a lock on, and
+/// waits for them all; under a bare RUSTC_WRAPPER nothing would wait, so
+/// the store stays in the wrapper.
+fn detach(gpa: Allocator, d: *cache.Decision, env: sys.Env) Detached {
+    const pending = env.get(cache.PENDING_ENV) orelse return .here;
+    const fd = sys.openRead(pending, true) catch return .here;
+    const lock = prepare(gpa, d, fd) catch {
+        sys.close(fd);
+        return .here;
+    };
+    const child = sys.forkDetached() catch {
+        sys.unlinkIfExists(lock.path);
+        sys.close(lock.fd);
+        sys.close(fd);
+        d.snapshot = null;
+        return .here;
+    };
+    return if (child) .{ .child = lock } else .parent;
+}
+
+fn prepare(gpa: Allocator, d: *cache.Decision, pending: c_int) !cache.UnitLock {
+    try sys.flockShared(pending);
+    const snap = try gpa.create(cache.Snapshot);
+    snap.* = try cache.snapshot(gpa, d.*);
+    const lock = try cache.lockUnit(gpa, d.*);
+    d.snapshot = snap;
+    return lock;
 }
 
 /// A cached proc macro's bytes differ per checkout (its debug map names the
@@ -216,7 +279,9 @@ fn storeFailure(gpa: Allocator, event: *Value, err: anyerror) !void {
     if (err == error.Ineligible) {
         try json.put(gpa, event, "store_reason", json.str(cache.why));
     } else {
+        // A detached store has no stderr left: the log keeps the cause.
         warn(gpa, "could not store compiled unit: {s}", .{errName(err)});
         try json.put(gpa, event, "store_reason", json.str("store-error"));
+        try json.put(gpa, event, "store_error", json.str(errName(err)));
     }
 }

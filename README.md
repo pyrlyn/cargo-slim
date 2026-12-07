@@ -100,6 +100,12 @@ the compiled outputs with clones of them; with `--relocate` it also
 compresses rustc's finished incremental session. Readers see the plain
 bytes; every compressed file is read back and compared before it is used.
 `CARGO_SLIM_COMPRESS=0` turns this off.
+
+Under `cargo-slim` the native wrapper returns to Cargo as soon as rustc
+exits and stores the unit from a process of its own, so dependents start
+without waiting for hashing and compression; `cargo-slim` exits only when
+every unit of the build is in the store. `CARGO_SLIM_DETACH=0` stores each
+unit before its wrapper returns, as a bare `RUSTC_WRAPPER` always does.
 Results against [Forge](https://github.com/0xtlt/forge):
 [docs/forge-parity.md](docs/forge-parity.md).
 

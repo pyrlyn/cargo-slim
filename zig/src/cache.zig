@@ -941,7 +941,65 @@ pub const Decision = struct {
     store: ?Store = null,
     secret: [32]u8 = @splat(0),
     hasher: ?*Hasher = null,
+    /// The unit's outputs as rustc left them, when the store runs after the
+    /// wrapper returned: anything that changed since is not stored.
+    snapshot: ?*const Snapshot = null,
 };
+
+pub const Snapshot = std.StringHashMapUnmanaged(sys.Stat);
+
+/// Names the file `cargo-slim` waits on: every store that outlives its
+/// rustc wrapper holds a shared lock on it.
+pub const PENDING_ENV = "CARGO_SLIM_PENDING";
+
+/// The same file with the same bytes. Unlike `clone.unchanged` this lets
+/// ctime move: Cargo hard-links or renames an output without writing it.
+fn sameBytes(a: sys.Stat, b: sys.Stat) bool {
+    return a.dev == b.dev and a.ino == b.ino and a.size == b.size and a.mtime_ns == b.mtime_ns;
+}
+
+fn unitLockPath(gpa: Allocator, d: Decision) Error![]const u8 {
+    const inv = d.inv.?;
+    const id = sha256Hex(try std.mem.concat(gpa, u8, &.{ inv.out_dir.?, "\x00", try inv.unit(gpa) }));
+    return d.store.?.path(&.{ "tmp", try std.mem.concat(gpa, u8, &.{ "unit-", id[0..32], ".lock" }) });
+}
+
+pub const UnitLock = struct { fd: c_int, path: []const u8 };
+
+/// Taken by a store that outlives its wrapper and held until it is done.
+pub fn lockUnit(gpa: Allocator, d: Decision) Error!UnitLock {
+    const p = try unitLockPath(gpa, d);
+    const fd = try sys.openRw(p, 0o600);
+    errdefer sys.close(fd);
+    try sys.flockExclusiveNb(fd);
+    return .{ .fd = fd, .path = p };
+}
+
+/// Wait for a store of this unit's previous compile that is still running
+/// (an interrupted or overlapping build): it reads and replaces the files
+/// this compile or restore is about to write.
+pub fn awaitUnit(gpa: Allocator, d: Decision) void {
+    if (d.store == null or d.inv == null or d.inv.?.out_dir == null) return;
+    const fd = sys.openRead(unitLockPath(gpa, d) catch return, true) catch return;
+    defer sys.close(fd);
+    sys.flockShared(fd) catch {};
+}
+
+/// Identities of the files in the unit's output directory that carry its
+/// name, taken right after rustc exits.
+pub fn snapshot(gpa: Allocator, d: Decision) Error!Snapshot {
+    const inv = d.inv.?;
+    const out_dir = inv.out_dir.?;
+    const stem = try inv.unit(gpa);
+    const lib_stem = try std.mem.concat(gpa, u8, &.{ "lib", stem });
+    var snap: Snapshot = .empty;
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        if (!std.mem.startsWith(u8, name, stem) and !std.mem.startsWith(u8, name, lib_stem)) continue;
+        const info = sys.lstat(try std.fs.path.join(gpa, &.{ out_dir, name })) catch continue;
+        try snap.put(gpa, name, info);
+    }
+    return snap;
+}
 
 fn loadEntry(store: Store, p: []const u8) ?Value {
     const text = sys.readFile(store.gpa, p) catch |err| {
@@ -1410,7 +1468,14 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
         const fd = try sys.openRead(p, true);
         try c.fds.append(gpa, fd);
         const before = try sys.fstat(fd);
+        // Stored after the wrapper returned: a later compile may be writing
+        // here, and what gets stored must be what rustc left.
+        if (d.snapshot) |snap| {
+            const then = snap.get(name) orelse return ineligible("output-changed");
+            if (!sameBytes(then, before)) return ineligible("output-changed");
+        }
         var data = try sys.readFd(gpa, fd);
+        if (!sameBytes(before, try sys.fstat(fd))) return ineligible("output-changed");
         const raw = data;
         var record = json.object();
         try json.put(gpa, &record, "name", json.str(name));
@@ -1630,10 +1695,7 @@ fn shareOutput(gpa: Allocator, d: Decision, digest: []const u8, data: []const u8
     try sys.chmod(tmp, out.mode);
     // Cargo compares output times: the replacement must look as old as rustc's file.
     try sys.setMtime(tmp, out.before.mtime_ns);
-    // Rustc's file must still be the one that was read and stored, under
-    // every name: replacing one name changes the inode's ctime.
-    if (!clone.unchanged(out.before, try sys.fstat(out.fd))) return;
-    if ((try sys.lstat(out.path)).ino != out.before.ino) return;
+    if (!sameBytes(out.before, try sys.fstat(out.fd))) return;
     const link_tmps = try gpa.alloc([]const u8, links.len);
     var made: usize = 0;
     defer for (link_tmps[0..made]) |t| sys.unlinkIfExists(t);
@@ -1642,7 +1704,6 @@ fn shareOutput(gpa: Allocator, d: Decision, digest: []const u8, data: []const u8
         defer sys.close(fd);
         const st = try sys.fstat(fd);
         for (links, link_tmps) |link, *t| {
-            if ((try sys.lstat(link)).ino != out.before.ino) return;
             t.* = try siblingTmp(gpa, link);
             if (!try clone.cloneUnchanged(fd, st, t.*)) return;
             made += 1;
@@ -1650,10 +1711,62 @@ fn shareOutput(gpa: Allocator, d: Decision, digest: []const u8, data: []const u8
             try sys.setMtime(t.*, out.before.mtime_ns);
         }
     }
-    try sys.rename(tmp, out.path);
-    for (links, link_tmps) |link, t| sys.rename(t, link) catch {};
+    if (!try exchange(tmp, out.path, out.before)) return;
+    for (links, link_tmps) |link, t| _ = exchange(t, link, out.before) catch {};
+    if (d.snapshot != null and std.mem.eql(u8, out.kind, "link")) shareUplifted(gpa, d, out, out.original orelse data) catch {};
     // Dependents hash this output as an extern: spare them the work.
     if (out.original == null and !std.mem.eql(u8, out.kind, "dep-info")) if (d.hasher) |h| h.remember(gpa, out.path, digest);
+}
+
+/// Put `replacement` at `path` if `path` still names the file that was
+/// read. The two are swapped atomically and what came out is checked: when
+/// a later compile replaced or rewrote the file in the meantime, the swap
+/// is undone. Either way the displaced file ends up at `replacement`,
+/// which the caller removes.
+fn exchange(replacement: []const u8, path: []const u8, expected: sys.Stat) Error!bool {
+    try sys.swap(replacement, path);
+    const displaced = sys.lstat(replacement) catch return true;
+    if (sameBytes(expected, displaced)) return true;
+    try sys.swap(replacement, path);
+    return false;
+}
+
+/// Cargo copies a finished unit's final artifact out of `deps/` (a clone
+/// on macOS, a hard link elsewhere). When the store runs after the wrapper
+/// returned, Cargo may have taken that copy from rustc's file, which would
+/// then keep its blocks to itself: give the copy the shared ones too.
+fn shareUplifted(gpa: Allocator, d: Decision, out: Output, bytes: []const u8) Error!void {
+    // Cargo's layouts differ in how deep a unit's directory sits, but the
+    // directory the copies land in is the one holding its lock file. With a
+    // build directory apart from the target directory there is no finding it.
+    var profile = d.inv.?.out_dir.?;
+    for (0..5) |_| {
+        profile = sys.dirname(profile);
+        if (sys.exists(try std.fs.path.join(gpa, &.{ profile, ".cargo-lock" }))) break;
+    } else return;
+    const fd = try sys.openRead(out.path, true);
+    defer sys.close(fd);
+    const shared = try sys.fstat(fd);
+    for ([_][]const u8{ profile, try std.fs.path.join(gpa, &.{ profile, "examples" }) }) |dir| for (sys.listDir(gpa, dir) catch continue) |name| {
+        const p = try std.fs.path.join(gpa, &.{ dir, name });
+        // Dot names are this store's own temporary files.
+        if (name[0] == '.' or std.mem.eql(u8, p, out.path)) continue;
+        const info = sys.lstat(p) catch continue;
+        if (!info.isReg() or info.size != out.before.size or info.mtime_ns != out.before.mtime_ns) continue;
+        if (info.ino == shared.ino and info.dev == shared.dev) continue;
+        if (info.ino != out.before.ino or info.dev != out.before.dev) {
+            const copy = sys.openRead(p, true) catch continue;
+            defer sys.close(copy);
+            if (!sameBytes(info, try sys.fstat(copy)) or compress.isCompressed(copy)) continue;
+            if (!std.mem.eql(u8, try sys.readFd(gpa, copy), bytes)) continue;
+        }
+        const tmp = try siblingTmp(gpa, p);
+        defer sys.unlinkIfExists(tmp);
+        if (!try clone.cloneUnchanged(fd, shared, tmp)) return;
+        try sys.chmod(tmp, info.mode & 0o777);
+        try sys.setMtime(tmp, info.mtime_ns);
+        _ = try exchange(tmp, p, info);
+    };
 }
 
 fn siblingTmp(gpa: Allocator, p: []const u8) Allocator.Error![]const u8 {

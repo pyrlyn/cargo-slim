@@ -190,8 +190,52 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     const command = try debugCommand(gpa, cargo, forwarded, debug);
     var env = try sys.Env.fromProcess(gpa);
     try cacheEnvironment(gpa, &env, local, store, try siblingWrapper(gpa), relocate);
+    const pending = if (local) pendingStores(gpa, &env) else null;
     const child = try sys.spawn(gpa, command, .{ .env = env });
-    return child.wait();
+    const code = try child.wait();
+    if (pending) |p| awaitStores(gpa, p);
+    return code;
+}
+
+const Pending = struct { fd: c_int, path: []const u8 };
+
+/// Set to 0 to store every unit before its rustc wrapper returns.
+const DETACH_ENV = "CARGO_SLIM_DETACH";
+const STORE_WAIT_NS = 120 * std.time.ns_per_s;
+
+/// Let the wrappers store units in processes that outlive them. Each holds
+/// a shared lock on the file named here until its unit is in the store.
+/// Fail open: without the file the wrappers store before they return.
+fn pendingStores(gpa: Allocator, env: *sys.Env) ?Pending {
+    if (env.get(DETACH_ENV)) |v| if (std.mem.eql(u8, v, "0")) return null;
+    const root = cache.defaultStore(gpa, env.*) catch return null;
+    const s = cache.Store.open(gpa, root, true) catch return null;
+    const path = s.tmpPath("pending") catch return null;
+    const fd = sys.openRw(path, 0o600) catch return null;
+    env.put(gpa, cache.PENDING_ENV, path) catch {
+        sys.close(fd);
+        sys.unlinkIfExists(path);
+        return null;
+    };
+    return .{ .fd = fd, .path = path };
+}
+
+/// Return only once the cache holds what this build compiled.
+fn awaitStores(gpa: Allocator, p: Pending) void {
+    defer {
+        sys.close(p.fd);
+        sys.unlinkIfExists(p.path);
+    }
+    const start = sys.monotonicNs();
+    while (true) {
+        if (sys.flockExclusiveNb(p.fd)) |_| return else |_| {}
+        if (sys.monotonicNs() - start > STORE_WAIT_NS) {
+            const text = std.fmt.allocPrint(gpa, "cargo-slim: warning: still storing compiled units after {d} s; not waiting\n", .{STORE_WAIT_NS / std.time.ns_per_s}) catch return;
+            sys.writeAll(2, text) catch {};
+            return;
+        }
+        sys.sleepMs(1);
+    }
 }
 
 /// cargo-slim-rustc next to this executable.

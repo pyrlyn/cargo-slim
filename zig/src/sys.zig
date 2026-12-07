@@ -470,6 +470,63 @@ pub fn flockExclusiveNb(fd: c_int) Error!void {
     if (c.flock(fd, c.LOCK.EX | c.LOCK.NB) != 0) return fail();
 }
 
+pub fn flockShared(fd: c_int) Error!void {
+    if (c.flock(fd, c.LOCK.SH) != 0) return fail();
+}
+
+const RENAME_SWAP: c_uint = 0x2;
+extern "c" fn renamex_np(from: [*:0]const u8, to: [*:0]const u8, flags: c_uint) c_int;
+
+/// Atomically exchange two paths on one volume.
+pub fn swap(a: []const u8, b: []const u8) Error!void {
+    var abuf: Path = undefined;
+    var bbuf: Path = undefined;
+    const az = try z(a, &abuf);
+    const bz = try z(b, &bbuf);
+    if (is_darwin) {
+        if (renamex_np(az, bz, RENAME_SWAP) != 0) return fail();
+        return;
+    }
+    if (is_linux) {
+        const linux = std.os.linux;
+        const rc = linux.renameat2(linux.AT.FDCWD, az, linux.AT.FDCWD, bz, .{ .EXCHANGE = true });
+        const code = linux.errno(rc);
+        if (code != .SUCCESS) return failCode(@intFromEnum(code));
+        return;
+    }
+    return error.Unsupported;
+}
+
+/// User plus system CPU time this process has used, threads included.
+pub fn selfCpuMs() f64 {
+    var ru: c.rusage = undefined;
+    if (c.getrusage(c.rusage.SELF, &ru) != 0) return 0;
+    const us = (@as(f64, @floatFromInt(ru.utime.sec)) + @as(f64, @floatFromInt(ru.stime.sec))) * 1e6 +
+        @as(f64, @floatFromInt(ru.utime.usec)) + @as(f64, @floatFromInt(ru.stime.usec));
+    return us / 1e3;
+}
+
+/// Continue in a child that no longer holds this process's standard
+/// streams (so whoever reads them sees them close when the parent exits).
+/// Returns true in the child, false in the parent.
+pub fn forkDetached() Error!bool {
+    const pid = c.fork();
+    if (pid < 0) return fail();
+    if (pid > 0) return false;
+    const fd = c.open("/dev/null", .{ .ACCMODE = .RDWR });
+    if (fd >= 0) {
+        _ = c.dup2(fd, 0);
+        _ = c.dup2(fd, 1);
+        _ = c.dup2(fd, 2);
+        if (fd > 2) _ = c.close(fd);
+    }
+    return true;
+}
+
+pub fn exitNow(code: u8) noreturn {
+    c._exit(code);
+}
+
 // ------------------------------------------------------------------ environment
 
 pub const Env = struct {

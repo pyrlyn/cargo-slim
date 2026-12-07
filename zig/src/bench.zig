@@ -453,7 +453,9 @@ fn storage(gpa: Allocator, wt1: []const u8, wt2: []const u8, store: ?[]const u8)
     return v;
 }
 
-fn cacheEvents(gpa: Allocator, store: ?[]const u8) !Value {
+/// `detached_cpu_s` gets the CPU of stores that outlived their wrapper:
+/// they are not descendants the launcher waited for, so its rusage misses them.
+fn cacheEvents(gpa: Allocator, store: ?[]const u8, detached_cpu_s: *f64) !Value {
     var v = json.object();
     const s = store orelse return v;
     const log = try std.fs.path.join(gpa, &.{ s, "log", "events.jsonl" });
@@ -464,6 +466,7 @@ fn cacheEvents(gpa: Allocator, store: ?[]const u8) !Value {
         const e = try json.parse(gpa, line);
         const key = try std.fmt.allocPrint(gpa, "{s}:{s}", .{ json.getStr(e, "result") orelse "None", json.getStr(e, "reason") orelse "None" });
         try json.put(gpa, &v, key, json.int((json.getInt(v, key) orelse 0) + 1));
+        if (json.get(e, "detached") != null) detached_cpu_s.* += (json.getNum(e, "store_cpu_ms") orelse 0) / 1000;
     }
     try sys.rename(log, try std.fmt.allocPrint(gpa, "{s}/log/events.{d}.jsonl", .{ s, sys.nowNs() }));
     return v;
@@ -578,7 +581,9 @@ fn runVariant(gpa: Allocator, cfg: Config, variant: []const u8, repeat: usize, b
         // Timing reports are measurement output, not build artifacts.
         if (sys.isDir(timing_dir)) try sys.rename(timing_dir, try std.fmt.allocPrint(gpa, "{s}/{s}-timings", .{ logs, phase }));
         try json.put(gpa, &result, "phase", json.str(phase));
-        try json.put(gpa, &result, "cache_events", try cacheEvents(gpa, if (forge) null else store));
+        var detached_cpu_s: f64 = 0;
+        try json.put(gpa, &result, "cache_events", try cacheEvents(gpa, if (forge) null else store, &detached_cpu_s));
+        try json.put(gpa, &result, "cpu_s", json.float(round3((json.getNum(result, "cpu_s") orelse 0) + detached_cpu_s)));
         try json.put(gpa, &result, "storage", try storage(gpa, wt1, wt2, store));
         var inc = json.object();
         try json.put(gpa, &inc, "checkout1", try incremental(gpa, try std.fs.path.join(gpa, &.{ wt1, "target" })));

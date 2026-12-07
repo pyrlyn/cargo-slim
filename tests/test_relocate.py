@@ -66,6 +66,27 @@ class RelocateTest(unittest.TestCase):
             if path.is_file() and "incremental" not in path.parts:
                 self.assertNotIn(needle, path.read_bytes(), path)
 
+    def test_units_are_stored_after_their_wrapper_returns(self):
+        first, second = self.checkout("first"), self.checkout("second")
+        self.cargo(first, "build")
+        events = [e for e in self.events() if e.get("crate") in UNITS]
+        self.assertTrue(all(e.get("stored") for e in events), events)
+        # Dependents key on the proc macro's identity, so it is stored in place.
+        self.assertEqual({e["crate"] for e in events if e.get("detached")}, set(UNITS) - {"mac"})
+        # cargo-slim waited for every store: nothing is left half done.
+        self.assertEqual([p.name for p in (self.store / "tmp").iterdir()], [])
+        if sys.platform == "darwin":
+            # Cargo copied the binary out before the store replaced it: the
+            # copy shares the store's compressed blocks all the same.
+            self.assertTrue(os.stat(self.binary(first)).st_flags & 0x20, "UF_COMPRESSED")
+        self.cargo(second, "build", env={"CARGO_SLIM_DETACH": "0"})
+        self.assertTrue(all(r == {("hit", "match")} for r in self.results(self.events()).values()))
+        self.store = self.base / "store-in-place"
+        self.log = self.store / "log" / "events.jsonl"
+        self.cargo(self.checkout("third"), "build", env={"CARGO_SLIM_DETACH": "0"})
+        events = [e for e in self.events() if e.get("crate") in UNITS]
+        self.assertTrue(events and all(e.get("stored") and not e.get("detached") for e in events), events)
+
     def test_unit_whose_input_changed_during_its_compile_is_not_stored(self):
         # A rustc that rewrites the unit's source once it has compiled it:
         # the bytes on disk are no longer the ones the outputs came from.
