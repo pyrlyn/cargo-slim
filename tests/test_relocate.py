@@ -124,7 +124,8 @@ class RelocateTest(unittest.TestCase):
         self.cargo(root, "build")
         self.events()
         built = self.objects(root)
-        self.assertTrue(built)
+        # rustc keeps a binary's objects for its debug map on macOS only.
+        self.assertEqual(bool(built), sys.platform == "darwin")
         main = root / "src" / "main.rs"
         original = main.read_text()
         main.write_text(original.replace('"{}"', '"{} "'))

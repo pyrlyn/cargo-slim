@@ -153,6 +153,18 @@ pub fn cloneUnchanged(fd: c_int, before: sys.Stat, dest: []const u8) Error!bool 
     return true;
 }
 
+/// Clone `fd` to a new `dest` and prove the clone by reading it back. For a
+/// source whose ctime moved since it was hashed: a new hard link moves it as
+/// a write does, and Cargo links a binary into the target directory where
+/// it does not clone it.
+pub fn cloneHashed(fd: c_int, dest: []const u8, digest: []const u8) Error!bool {
+    if (force_copy or !try cloneFd(fd, dest)) return false;
+    errdefer sys.unlinkIfExists(dest);
+    const got = try hashFile(dest, true);
+    if (!std.mem.eql(u8, &got, digest)) return error.DigestMismatch;
+    return true;
+}
+
 // ------------------------------------------------------------------ space
 
 const ATTR_BIT_MAP_COUNT: u16 = 5;

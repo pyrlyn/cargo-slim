@@ -545,10 +545,14 @@ pub const Store = struct {
         defer sys.unlinkIfExists(tmp);
         var method: []const u8 = "write";
         const compressed = try compress.create(s.gpa, tmp, data, 0o600, null);
-        const cloned = if (compressed) false else if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| {
-            // The blob must hold exactly the bytes that were hashed and scanned.
-            if (err == error.DigestMismatch) return ineligible("output-changed");
-            return err;
+        const cloned = if (compressed) false else if (source) |src| clone.cloneUnchanged(src.fd, src.before, tmp) catch |err| blk: {
+            if (err != error.DigestMismatch) return err;
+            // The blob must hold exactly the bytes that were hashed and
+            // scanned. The source's ctime moved: ask the clone itself.
+            break :blk clone.cloneHashed(src.fd, tmp, digest) catch |again| {
+                if (again == error.DigestMismatch) return ineligible("output-changed");
+                return again;
+            };
         } else false;
         if (compressed) {
             method = "compress";
