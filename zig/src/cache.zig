@@ -1425,6 +1425,8 @@ const Collected = struct {
     blobs: std.StringArrayHashMapUnmanaged(Blob),
     pinned: Value,
     dep_info_digest: []const u8,
+    /// Objects rustc left beside an archive that already holds them.
+    redundant: std.ArrayList([]const u8) = .empty,
 };
 
 /// Read the unit's outputs after a successful compile.
@@ -1440,9 +1442,16 @@ fn collect(gpa: Allocator, d: Decision, started_ns: i128, c: *Collected) Error!v
     for (try sys.listDir(gpa, out_dir)) |name| {
         if (names.contains(name)) continue;
         if (!std.mem.startsWith(u8, name, dot_stem) and !std.mem.startsWith(u8, name, lib_stem)) continue;
-        // With split-debuginfo=unpacked the objects stay beside the rlib and
-        // the final binary's debug map points at them: they are outputs too.
+        // With split-debuginfo=unpacked the objects stay beside the linked
+        // artifact, whose debug map points at them: they are outputs too.
         if (std.mem.startsWith(u8, name, dot_stem) and (std.mem.endsWith(u8, name, ".rcgu.o") or std.mem.endsWith(u8, name, ".rcgu.dwo"))) {
+            // Not so beside an rlib on macOS: the archive holds every object
+            // whole, and the debug map of whatever links it names them as
+            // its members. Nothing reads the loose copies.
+            if (sys.is_darwin and !isLinked(inv) and std.mem.endsWith(u8, name, ".rcgu.o")) {
+                try c.redundant.append(gpa, try std.fs.path.join(gpa, &.{ out_dir, name }));
+                continue;
+            }
             try names.put(gpa, name, "object");
         } else return ineligible("unexpected-outputs");
     }
@@ -1607,6 +1616,10 @@ pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u
     try sys.mkdirAll(directory, 0o700);
     const file = try std.fs.path.join(gpa, &.{ directory, try std.mem.concat(gpa, u8, &.{ variant, ".json" }) });
     try store.writeAtomic(file, try json.canonical(gpa, entry), 0o600);
+    // Before the session is compressed: an incremental compile links these
+    // from it, and dropping a link moves the session file's ctime, which
+    // compaction would take for a rewrite.
+    for (c.redundant.items) |p| sys.unlinkIfExists(p);
     // Rustc's incremental session holds hard links of the objects just
     // replaced and other large files: share or compress them too.
     var compact: std.ArrayList(IncJob) = .empty;

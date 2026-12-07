@@ -133,9 +133,17 @@ class RelocateTest(unittest.TestCase):
         self.cargo(second, "build")
         binary = self.binary(second)
         subprocess.run(["codesign", "-v", binary], check=True)
-        lldb = subprocess.run(["lldb", "--batch", "-o", "breakpoint set -n app::main", binary],
+        lldb = subprocess.run(["lldb", "--batch", "-o", "breakpoint set -n app::main",
+                               "-o", "breakpoint set -n mid::describe", binary],
                               cwd=self.base, capture_output=True, text=True, timeout=120)
         self.assertIn("at main.rs:1", lldb.stdout, lldb.stdout + lldb.stderr)
+        # A library's lines come from the objects inside its rlib: the loose
+        # copies rustc leaves beside it are neither stored nor restored.
+        self.assertIn("at lib.rs:2", lldb.stdout, lldb.stdout + lldb.stderr)
+        for root in (first, second):
+            loose = {p.name.split(".")[0].split("-")[0] for p in (root / "target").rglob("*.rcgu.o")
+                     if "incremental" not in p.parts}
+            self.assertEqual(loose, {"app"}, root)
         debug_map = subprocess.run(["dsymutil", "--dump-debug-map", binary], cwd=self.base,
                                    capture_output=True, text=True)
         self.assertNotIn("warning", debug_map.stderr)

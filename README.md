@@ -100,6 +100,10 @@ the compiled outputs with clones of them; with `--relocate` it also
 compresses rustc's finished incremental session. Readers see the plain
 bytes; every compressed file is read back and compared before it is used.
 `CARGO_SLIM_COMPRESS=0` turns this off.
+With unpacked debug info rustc also leaves every object of a library beside
+its `.rlib`, which already holds them and is where a linked binary's debug
+map looks: the native wrapper neither stores nor restores those loose
+copies and removes them once the unit is stored.
 
 Under `cargo-slim` the native wrapper returns to Cargo as soon as rustc
 exits and stores the unit from a process of its own, so dependents start
