@@ -3,6 +3,7 @@ const std = @import("std");
 const sys = @import("sys.zig");
 const cache = @import("cache.zig");
 const clone = @import("clone.zig");
+const scan = @import("scan.zig");
 const Allocator = std.mem.Allocator;
 
 const Level = enum { pass, warn, fail };
@@ -77,6 +78,11 @@ pub fn run(gpa: Allocator, cargo: []const u8, wrapper: []const u8, store_arg: ?[
     };
     r.line(.pass, "store", "{s}", .{root});
     checkClone(&r, store);
+    // Restored and compressed outputs are new files in both places.
+    const sample = sys.readFile(gpa, wrapper) catch "";
+    checkScan(&r, try store.path(&.{"tmp"}), sample);
+    const target = try std.fs.path.join(gpa, &.{ try sys.getcwd(gpa), "target" });
+    if (sys.isDir(target)) checkScan(&r, target, sample);
 
     // A restore can only clone within one volume.
     const cwd = try sys.getcwd(gpa);
@@ -117,6 +123,14 @@ fn checkClone(r: *Report, store: cache.Store) void {
         .clone => r.line(.pass, "clone", "copy-on-write clones on the store's file system", .{}),
         .copy => r.line(.warn, "clone", "the store's file system does not clone ({s}): restores copy bytes", .{if (clone.force_copy) "CARGO_SLIM_MATERIALIZE=copy" else "no APFS clonefile or reflink"}),
     }
+}
+
+fn checkScan(r: *Report, dir: []const u8, sample: []const u8) void {
+    if (sample.len == 0) return;
+    const p = scan.probe(r.gpa, dir, sample) catch return;
+    if (p.slow()) {
+        r.line(.warn, "scanner", "{s}", .{scan.describe(r.gpa, dir, p) catch return});
+    } else r.line(.pass, "scanner", "new files under {s} read at once ({d:.1} ms, then {d:.1} ms)", .{ dir, p.first_ms, p.again_ms });
 }
 
 fn finish(r: *Report) u8 {

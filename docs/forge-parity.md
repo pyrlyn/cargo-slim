@@ -78,7 +78,10 @@ installed system-wide.
 - **Tools.** `cargo-slim --doctor` checks the wrapper, Cargo and rustc, a
   foreign `RUSTC_WRAPPER`, the store's ownership and mode, a verified clone,
   the store's volume and the macOS developer directory, and exits 1 on any
-  failure. `cargo-slim-store du PATH...` reports clone-aware disk use for
+  failure. It also warns when the first read of a new file in the store or
+  in `./target` is many times slower than the second, the mark of a scanner
+  inspecting new files; `cargo-slim` makes the same check once a day per
+  store after a build (`zig/src/scan.zig`). `cargo-slim-store du PATH...` reports clone-aware disk use for
   target directories next to the store. Forge's `store gc` and `verify`
   already have equivalents (`prune`, `verify`), as do `timings` and
   `explain`.

@@ -194,7 +194,28 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     const child = try sys.spawn(gpa, command, .{ .env = env });
     const code = try child.wait();
     if (pending) |p| awaitStores(gpa, p);
+    if (local) warnIfScanned(gpa, env);
     return code;
+}
+
+const SCAN_CHECK_EVERY_NS = 24 * std.time.ns_per_hour;
+
+/// Once a day per store: a scanner that inspects every new file slows each
+/// restore, and nothing else would tell the user why. Fail open.
+fn warnIfScanned(gpa: Allocator, env: sys.Env) void {
+    if (env.get(slim.scan.ENV)) |v| if (std.mem.eql(u8, v, "0")) return;
+    const root = cache.defaultStore(gpa, env) catch return;
+    const stamp = std.fs.path.join(gpa, &.{ root, "log", "scan-check" }) catch return;
+    if (sys.stat(stamp)) |st| {
+        if (sys.nowNs() - st.mtime_ns < SCAN_CHECK_EVERY_NS) return;
+    } else |_| {}
+    const sample = sys.readFile(gpa, siblingWrapper(gpa) catch return) catch return;
+    const dir = std.fs.path.join(gpa, &.{ root, "tmp" }) catch return;
+    const p = slim.scan.probe(gpa, dir, sample) catch return;
+    sys.close(sys.openTruncate(stamp, 0o600) catch return);
+    if (!p.slow()) return;
+    const text = std.fmt.allocPrint(gpa, "cargo-slim: warning: {s}; `cargo-slim --doctor` checks again.\n", .{slim.scan.describe(gpa, dir, p) catch return}) catch return;
+    sys.writeAll(2, text) catch {};
 }
 
 const Pending = struct { fd: c_int, path: []const u8 };

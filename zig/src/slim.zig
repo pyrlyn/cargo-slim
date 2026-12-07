@@ -6,6 +6,7 @@ pub const compress = @import("compress.zig");
 pub const cache = @import("cache.zig");
 pub const macho = @import("macho.zig");
 pub const doctor = @import("doctor.zig");
+pub const scan = @import("scan.zig");
 pub const timing = @import("timing.zig");
 
 test {
@@ -16,5 +17,6 @@ test {
     _ = cache;
     _ = macho;
     _ = doctor;
+    _ = scan;
     _ = timing;
 }

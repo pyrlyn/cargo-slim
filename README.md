@@ -112,6 +112,14 @@ exits and stores the unit from a process of its own, so dependents start
 without waiting for hashing and compression; `cargo-slim` exits only when
 every unit of the build is in the store. `CARGO_SLIM_DETACH=0` stores each
 unit before its wrapper returns, as a bare `RUSTC_WRAPPER` always does.
+
+An antivirus or endpoint-security scanner that inspects every new file
+slows each restore: the first read of a restored binary waits for it.
+Once a day per store `cargo-slim` times the first and the second read of a
+new file there and warns when the first is many times slower; `--doctor`
+does the same for the store and `./target`. The cure is to exclude the
+store and your target directories from the scanner.
+`CARGO_SLIM_SCAN_CHECK=0` turns the check after builds off.
 Results against [Forge](https://github.com/0xtlt/forge):
 [docs/forge-parity.md](docs/forge-parity.md).
 

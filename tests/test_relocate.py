@@ -87,6 +87,22 @@ class RelocateTest(unittest.TestCase):
         events = [e for e in self.events() if e.get("crate") in UNITS]
         self.assertTrue(events and all(e.get("stored") and not e.get("detached") for e in events), events)
 
+    def test_scanner_check_runs_once_a_day_per_store(self):
+        stamp = self.store / "log" / "scan-check"
+        root = self.checkout("first")
+        self.cargo(root, "build")
+        self.assertFalse(stamp.exists())
+        # Whether it warns depends on the host; that it ran is recorded.
+        command = [str(Path(ZIG_BIN).resolve() / "cargo-slim"), "--cache", "local", "--relocate",
+                   "--store", str(self.store), "--", *self.pin, "build", "--offline"]
+        env = {k: v for k, v in self.env.items() if k != "CARGO_SLIM_SCAN_CHECK"}
+        first = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertTrue(stamp.exists())
+        self.assertEqual(sorted(p.name for p in (self.store / "tmp").iterdir()), [])
+        again = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=300)
+        self.assertNotIn("cargo-slim: warning", again.stderr)
+
     def test_unit_whose_input_changed_during_its_compile_is_not_stored(self):
         # A rustc that rewrites the unit's source once it has compiled it:
         # the bytes on disk are no longer the ones the outputs came from.
