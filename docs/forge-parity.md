@@ -26,10 +26,17 @@ installed system-wide.
   as `scripts/slim_cache.py`.
 - **Debug maps.** With `split-debuginfo=unpacked` a macOS binary names its
   object files by absolute path (`N_OSO`). The store keeps tokens in their
-  place; a restore writes this checkout's paths back, rebuilds the string
-  table and regenerates the ad-hoc signature (`zig/src/macho.zig`). lldb and
-  dsymutil then resolve the debug map from any directory, exactly as for a
-  stock build.
+  place; a restore writes this checkout's paths back and regenerates the
+  ad-hoc signature (`zig/src/macho.zig`). Rewritten strings are blanked in
+  place and appended to the string table, so every other string keeps its
+  offset. lldb and dsymutil then resolve the debug map from any directory,
+  exactly as for a stock build.
+- **Shared blocks.** A rewritten binary is cloned from its blob and only the
+  4 KiB blocks that differ are written, so it shares the rest with the store
+  instead of taking its whole size again. Outputs that do not exist yet are
+  cloned straight to their final name, without a rename. A hit restored over
+  an earlier build of the same unit removes that build's other codegen-unit
+  objects.
 - **Fast hits.** Outputs of a hit are cloned and verified on up to 8
   threads, and its source inputs hashed on up to 8 threads. Digests of
   large files (rlibs, test binaries) are shared between wrapper processes as
@@ -60,32 +67,36 @@ Pinned Tokio (`--features full`, tests `sync_mutex`, `sync_semaphore`,
 
 | Phase | stock | Forge 0.1.5 | Cargo Slim | Cargo Slim `--relocate` |
 |---|---|---|---|---|
-| cold | 7.01 s | **6.44 s** | 6.73 s | 6.96 s |
+| cold | 6.69 s | **6.12 s** | 6.94 s | 7.21 s |
 | no-op | 0.28 s | 0.28 s | 0.28 s | 0.28 s |
-| one-line edit | 1.67 s | 3.35 s | **1.66 s** | **1.66 s** |
+| one-line edit | **1.67 s** | 3.33 s | 1.69 s | **1.67 s** |
 | exact revert | 1.67 s | 1.94 s | 1.66 s | **0.56 s** |
-| second worktree | 7.01 s | 1.10 s (0.84-1.17) | 5.29 s | 1.11 s (1.10-1.39) |
-| second worktree, CPU | 29.8 s | **1.70 s** | 13.0 s | 2.32 s |
-| disk after both checkouts, clone-aware | 870 MB | **398 MB** | 679 MB | 522 MB |
+| second worktree | 6.96 s | 1.13 s (1.12-3.40) | 5.58 s | **1.10 s** (0.83-1.11) |
+| second worktree, CPU | 29.8 s | **1.73 s** | 13.1 s | 2.05 s |
+| disk added by the second checkout, clone-aware | 436 MB | **4 MB** | 241 MB | 19 MB |
+| disk after both checkouts, clone-aware | 870 MB | **398 MB** | 678 MB | 506 MB |
 | test binaries with line info from the workspace root | 3/3 | 0/3 | 3/3 | 3/3 |
 | tests passing | 149 | 149 | 149 | 149 |
 
 Where Cargo Slim wins: a one-line edit (2.0x faster than Forge, whose
 edit phase took longer than stock Cargo's),
-an exact revert (3.5x: the old outputs come back from the store) and
-debugging (every restored binary keeps its line information).
+an exact revert (3.5x: the old outputs come back from the store),
+the second worktree's wall time (by 3% at the median, within noise, with
+a narrower spread) and debugging (every restored binary keeps its line
+information).
 
 Where it does not, yet:
 
-- **Second worktree:** a tie on wall time (an interleaved rerun of three
-  pairs gave 0.86-0.97 s against Forge's 0.85-1.52 s), with 0.6 s more CPU:
+- **Second-worktree CPU:** 0.3 s more than Forge (down from 0.6 s):
   every restored byte and every source input is re-hashed, and macOS
   binaries are rewritten and re-signed. Both pay macOS's first-launch check
   for every restored build script and test binary.
-- **Disk:** Forge's target directories are smaller because the crates its
-  backend compiles carry no debug information (see below); its incremental
-  directory is also smaller. With the same debug information this is not a
-  like-for-like number.
+- **Disk:** a second checkout now shares all but 19 MB with the store
+  (rewritten debug-map blocks and signatures); Forge's adds 4 MB. Forge's
+  totals are smaller because the crates its backend compiles carry no debug
+  information (see below), so its store and target directories hold less,
+  and its incremental directory is smaller. With the same debug information
+  this is not a like-for-like number.
 - **Cold:** Forge's own code generator is faster than LLVM; with stock
   rustc a cold build costs stock's time plus storing.
 
