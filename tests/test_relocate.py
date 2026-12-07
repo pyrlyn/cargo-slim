@@ -65,10 +65,15 @@ class RelocateTest(unittest.TestCase):
             if path.is_file() and "incremental" not in path.parts:
                 self.assertNotIn(needle, path.read_bytes(), path)
 
+    def objects(self, root: Path) -> set:
+        return {p.name for p in (root / "target").rglob("app.*.rcgu.o")}
+
     def test_workspace_edit_misses_and_revert_hits(self):
         root = self.checkout("first")
         self.cargo(root, "build")
         self.events()
+        built = self.objects(root)
+        self.assertTrue(built)
         main = root / "src" / "main.rs"
         original = main.read_text()
         main.write_text(original.replace('"{}"', '"{} "'))
@@ -79,6 +84,8 @@ class RelocateTest(unittest.TestCase):
         self.assertEqual(self.results(self.events())["app"], {("hit", "match")})
         self.assertEqual(subprocess.run([self.binary(root)], capture_output=True, text=True).stdout.strip(),
                          "mid 1 42 false")
+        # The edit's codegen-unit objects do not outlive the restore.
+        self.assertEqual(self.objects(root), built)
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("lldb"), "macOS with lldb")
     def test_restored_binary_debug_info_resolves_anywhere(self):

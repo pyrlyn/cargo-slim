@@ -1176,6 +1176,18 @@ fn hashInput(job: *InputJob) void {
     job.digest = clone.hashFile(job.path, false) catch null;
 }
 
+fn removeStaleObjects(gpa: Allocator, inv: *const Invocation, kept: []const Staged) Error!void {
+    const out_dir = inv.out_dir.?;
+    const dot_stem = try std.mem.concat(gpa, u8, &.{ try inv.unit(gpa), "." });
+    var names: std.StringHashMapUnmanaged(void) = .empty;
+    for (kept) |st| try names.put(gpa, sys.basename(st.final), {});
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        if (names.contains(name) or !std.mem.startsWith(u8, name, dot_stem)) continue;
+        if (!std.mem.endsWith(u8, name, ".rcgu.o") and !std.mem.endsWith(u8, name, ".rcgu.dwo")) continue;
+        sys.unlinkIfExists(try std.fs.path.join(gpa, &.{ out_dir, name }));
+    }
+}
+
 /// The stored blob a rendered output was made from, still open.
 const Base = struct { fd: c_int, before: sys.Stat, data: []const u8 };
 
@@ -1305,6 +1317,13 @@ pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!
         };
     }
     for (staged.items) |s| if (!s.direct) try sys.rename(s.tmp, s.final);
+    // Restored over an earlier build of this unit: its other codegen-unit
+    // objects are leftovers no binary of this build names, and they would
+    // make the unit's next compile look stale to collect().
+    for (staged.items) |st| if (!st.direct) {
+        removeStaleObjects(gpa, d.inv.?, staged.items) catch {};
+        break;
+    };
     // Dependents hash these as externs: spare them the work.
     if (d.hasher) |h| for (staged.items) |s| {
         if (std.mem.eql(u8, s.kind, "link") or std.mem.eql(u8, s.kind, "metadata")) h.remember(gpa, s.final, s.digest);
