@@ -25,6 +25,10 @@ Ported (behaviour and on-disk formats unchanged):
 | `scripts/slim_store.py` | `cargo-slim-store` | `zig/src/store_tool.zig` |
 | `scripts/bench_cache.py`, `report_bench_cache.py` | `cargo-slim-bench` | `zig/src/bench.zig` |
 
+`cargo-slim-cc` (`zig/src/ccwrap.zig`, `zig/src/native.zig`) has no Python
+counterpart: the C object cache behind `cargo-slim --cc-cache` is Zig only
+([forge-parity.md](forge-parity.md)).
+
 Not ported: the earlier research harnesses (`bench_tokio_*`, `managed_*`,
 `scratch_*`, `artifact_inventory.py`, `probe_incremental.py`). They are
 one-off experiments whose reports are already in `docs/`.

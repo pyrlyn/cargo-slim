@@ -73,6 +73,29 @@ installed system-wide.
   in a Tokio test binary, none at a loose tokio object). On macOS those
   loose copies are no longer stored or restored, and are removed once the
   unit is stored: about half of the files a second checkout used to clone.
+- **C objects from build scripts** (`cargo-slim --cc-cache`, Zig only,
+  opt-in). `cargo-slim-cc` stands in for `cc`, `c++`, `gcc`, `g++`, `clang`
+  and `clang++` on `PATH` (`zig/src/native.zig`, `zig/src/ccwrap.zig`). A
+  compile of one C or C++ source to one object is keyed by what the
+  compiler prints about itself under `-v` (version, target, install
+  directory: on macOS `/usr/bin/cc` never changes while the Xcode behind it
+  does), the options that reach code generation, the working directory,
+  the compiler's own environment variables, the preprocessed text and the
+  bytes of every file its line markers name. `-D`, `-I` and the other
+  preprocessor options stay out of the key, since their effect is in the
+  text: an include path into the build directory differs per checkout
+  while the headers found are the same. The object and the compiler's
+  output live in the same store as rustc units, so `verify`, `prune` and
+  `du` cover them, blobs are compressed and objects are clones of them.
+  Options are taken from an allow list; a compile with any other option
+  (a dependency file, coverage, a plugin, a precompiled header, `-g3`,
+  several sources) is passed to the real compiler. An object is not stored
+  when a file it was compiled from changed meanwhile. When nothing like a
+  compile was stored before, the compiler starts at once and the key is
+  worked out beside it (macOS only, where file times tell a write before
+  the compiler started from one after), so a first build waits for the
+  preprocessor only in CPU time. A unit's key is unchanged: the rustc
+  wrapper takes the links off `PATH` again.
 - **Tools.** `cargo-slim --doctor` checks the wrapper, Cargo and rustc, a
   foreign `RUSTC_WRAPPER`, the store's ownership and mode, a verified clone,
   the store's volume and the macOS developer directory, and exits 1 on any
@@ -158,6 +181,59 @@ Where it does not:
   1-4 ms afterwards), which points at its endpoint-security scanner rather
   than at decompression. `cargo-slim` now warns about it.
 
+## C sources in build scripts
+
+A vendored crate compiles 24 generated C files (400 functions each)
+through `cc` 1.12.0 in its build script, as a `-sys` crate from the
+registry does; one checkout is built cold, then a second one that shares
+the cache. rustc 1.100.1, Apple clang 21.0.0, `-j 8`, 3 repeats in
+alternating order, medians (host load about 12). Raw runs:
+[forge-vs-slim-cc-2026-12-07.json](forge-vs-slim-cc-2026-12-07.json).
+
+| | stock | Forge 0.1.5 | Cargo Slim `--relocate` | with `--cc-cache` |
+|---|---|---|---|---|
+| cold | 4.68 s | 7.25 s | 4.79 s | 5.31 s |
+| cold, CPU | 4.23 s | 5.11 s | 4.35 s | 5.38 s |
+| second checkout | 4.55 s | **2.06 s** (2.02-2.41) | 4.00 s | 2.18 s (2.09-2.40) |
+| second checkout, CPU | 4.19 s | **1.25 s** | 3.22 s | 1.54 s |
+| both checkouts and the cache on disk, clone-aware | 57.5 MB | 118.1 MB | 51.0 MB | **41.2 MB** |
+| C compiles answered from the cache in the second checkout | - | not reported | 0 of 24 | 24 of 24 |
+
+CPU is that of the processes each command waited for; stores that outlive
+their rustc wrapper are not in it. Every variant's binary prints the same
+result in both checkouts.
+
+- **Second checkout:** level with Forge in time (the ranges overlap) and
+  twice as fast as without the C cache; Forge uses 0.3 s less CPU. A hit
+  takes 40-50 ms, of which 36 ms is the compiler preprocessing the source
+  (`cc -E`, through `xcrun`) and the rest hashing the 97 files it read and
+  cloning the object. Another 0.75 s of the build script is not compiling:
+  the `cc` crate probing the compiler and `ar` writing the archive. The
+  preprocessor runs on every hit by choice: a cache that trusts a recorded
+  list of headers instead cannot see a new header that would now be found
+  first (ccache's direct mode has this caveat: manual 4.14.4, "The direct
+  mode").
+- **Cold:** 0.5 s behind `--relocate` alone and 1.9 s ahead of Forge. The
+  compiler starts before the key is known, so what the cache adds is one
+  preprocessor run per source in CPU and about 14 ms per source in time.
+- **Disk:** 41 MB against Forge's 118 MB; objects in the build directories
+  are clones of compressed blobs.
+- Two of the 26 C compiles per build are the `cc` crate's own flag probe,
+  whose source lies in the build directory: its path differs per checkout,
+  so it is compiled in each.
+- The crate that links the C library and the binary are compiled in every
+  checkout (`native-link-inputs`: 0.05 s and 0.12 s here): the unit cache
+  does not key on the libraries a `-L` directory holds.
+
+ccache and sccache were considered instead of new code. Both keep a cache
+of their own, outside the store and its `verify`, `prune` and `du`; neither
+comes with Cargo Slim; ccache can clone objects out of its cache or
+compress them, not both (manual 4.14.4, `file_clone`: "Files stored by
+cloning cannot be compressed"), and by default tells compilers apart by
+size and modification time (`compiler_check`), which `/usr/bin/cc` keeps
+across Xcode updates. Source: `doc/manual.adoc` at tag `v4.14.4` of
+https://github.com/ccache/ccache, read 2026-12-07.
+
 ## Findings about Forge
 
 - An explicit `CARGO_INCREMENTAL=1` (the bench sets it for every variant, as
@@ -193,6 +269,15 @@ Where it does not:
   bytes); Forge's restored binaries pay it too.
 - Forge's cold build uses its own backend; with stock rustc, Cargo Slim's
   cold build is stock's plus the cost of storing.
+- The C object cache covers compilers found by name on `PATH`. A build
+  told a compiler's path (`CC=/usr/bin/clang`), or one that runs `zig cc`
+  or another driver, is not seen. Its key holds the compiler's own
+  variables (`SDKROOT`, `*_DEPLOYMENT_TARGET`, `CPATH` and the like), not
+  the whole environment as a rustc unit's does. A source in the build
+  directory, or one compiled from a workspace path, hits only in the
+  checkout that stored it: the working directory and the names in the
+  preprocessed text are part of the key. It was run on macOS with Apple
+  clang only; on Linux it compiles and its tests were not run.
 - Compression is macOS (APFS) only; on Linux blobs and outputs share
   blocks through reflink but are not compressed. `cargo-slim-store du`
   counts a compressed file's blocks once per content, which matches the
@@ -213,3 +298,16 @@ zig/zig-out/bin/cargo-slim-bench report docs/forge-vs-slim-2026-12-07.json
 
 `<FORGE_HOME>` is a Forge release unpacked and set up with `forge setup` for
 rustc 1.100.1; each run copies it without its store.
+
+The C workload:
+
+```sh
+env PATH=$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin RUSTUP_HOME=<forge rustup home> \
+  python3 scripts/bench_cc_cache.py --zig-bin zig/zig-out/bin \
+  --registry <registry snapshot> --toolchain 1.100.1 --repeats 3 \
+  --variants stock,slim,slim-cc,forge --forge-home <FORGE_HOME> \
+  --output docs/forge-vs-slim-cc-2026-12-07.json
+```
+
+The registry snapshot must hold the `cc`, `shlex` and `find-msvc-tools`
+crates; the C sources are generated.
