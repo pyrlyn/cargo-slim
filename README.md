@@ -97,7 +97,9 @@ opt-in because it changes the paths rustc records for workspace crates.
 On macOS the native wrapper keeps large store blobs in APFS transparent
 compression (LZBITMAP, decoded by the kernel) and replaces
 the compiled outputs with clones of them; with `--relocate` it also
-compresses rustc's finished incremental session. Readers see the plain
+compresses the objects of rustc's finished incremental session (not its
+dependency graph and query cache, which the next compile reads back).
+Readers see the plain
 bytes; every compressed file is read back and compared before it is used.
 `CARGO_SLIM_COMPRESS=0` turns this off.
 With unpacked debug info rustc also leaves every object of a library beside

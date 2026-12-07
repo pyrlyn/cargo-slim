@@ -35,8 +35,10 @@ installed system-wide.
   transparent compression (LZBITMAP chunks in the resource fork, decmpfs
   type 14, encoded with the system's libcompression; LZFSE saves 5% more
   but is 2.5x slower to encode and 2.3x slower to decode); compiled outputs are then
-  replaced by clones of them, and with `--relocate` rustc's finished
-  incremental session is compressed in place. Every reader sees the plain
+  replaced by clones of them, and with `--relocate` the objects of rustc's
+  finished incremental session are compressed in place (its dependency
+  graph and query cache are not: the next compile reads them back, and
+  decoding them made a one-line edit of tokio 0.2 s slower for 53 MB). Every reader sees the plain
   bytes. Each compressed file is read back through the kernel and compared
   before it is used; `CARGO_SLIM_COMPRESS=0` turns it off
   (`zig/src/compress.zig`).
