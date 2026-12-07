@@ -1669,7 +1669,8 @@ fn incrementalFiles(gpa: Allocator, inv: *const Invocation, started_ns: i128) Er
         if (!std.mem.startsWith(u8, name, crate_prefix)) continue;
         const crate_dir = try std.fs.path.join(gpa, &.{ inv.incremental_dir, name });
         for (sys.listDir(gpa, crate_dir) catch continue) |session| {
-            if (!std.mem.startsWith(u8, session, "s-") or std.mem.endsWith(u8, session, ".lock")) continue;
+            // A "-working" session belongs to a compile that is still writing it.
+            if (!std.mem.startsWith(u8, session, "s-") or std.mem.endsWith(u8, session, ".lock") or std.mem.endsWith(u8, session, "-working")) continue;
             const dir = try std.fs.path.join(gpa, &.{ crate_dir, session });
             const info = sys.lstat(dir) catch continue;
             if (!info.isDir() or info.mtime_ns < started_ns - 50_000_000) continue;
