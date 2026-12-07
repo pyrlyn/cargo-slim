@@ -57,6 +57,22 @@ installed system-wide.
   cloned from the same descriptor and proven unchanged by its ctime. Blobs
   are no longer fsynced (each restore and `verify` re-proves digests);
   entries still are.
+- **Stores off the critical path.** Under `cargo-slim` the wrapper forks
+  once rustc has exited: Cargo gets rustc's status and starts the unit's
+  dependents, and the child hashes, compresses and stores the outputs.
+  `cargo-slim` waits for every such child before it exits, so its wall time
+  includes them. The child stores only files that are still the ones rustc
+  left, holds a per-unit lock that a later compile or restore of the unit
+  waits for, and swaps each output with its shared copy atomically, undoing
+  the swap if the file it displaced is not the one it read. A unit whose
+  input was modified after its compile started is not stored.
+  `CARGO_SLIM_DETACH=0` stores in the wrapper, as before.
+- **No loose library objects.** With `split-debuginfo=unpacked` rustc keeps
+  every object of a library beside its `.rlib`; a linked binary's debug map
+  names the archive's members instead (215 entries into `libtokio-*.rlib`
+  in a Tokio test binary, none at a loose tokio object). On macOS those
+  loose copies are no longer stored or restored, and are removed once the
+  unit is stored: about half of the files a second checkout used to clone.
 - **Tools.** `cargo-slim --doctor` checks the wrapper, Cargo and rustc, a
   foreign `RUSTC_WRAPPER`, the store's ownership and mode, a verified clone,
   the store's volume and the macOS developer directory, and exits 1 on any
@@ -77,49 +93,63 @@ Pinned Tokio (`--features full`, tests `sync_mutex`, `sync_semaphore`,
 
 | Phase | stock | Forge 0.1.5 | Cargo Slim | Cargo Slim `--relocate` |
 |---|---|---|---|---|
-| cold | 7.35 s | **6.43 s** | 7.28 s | 7.85 s |
-| cold, CPU | 30.9 s | **24.3 s** | 32.7 s | 34.6 s |
-| no-op | 0.28 s | 0.28 s | 0.28 s | 0.28 s |
-| one-line edit | 1.70 s | 3.65 s | **1.67 s** | 2.23 s |
-| one-line edit, CPU | 2.81 s | 5.17 s | **2.80 s** | 4.10 s |
-| exact revert | 1.95 s | 1.95 s | 1.67 s | **0.56 s** |
-| second worktree | 7.31 s | **1.11 s** | 5.83 s | 1.23 s (1.10-1.40) |
-| second worktree, CPU | 31.3 s | **1.76 s** | 13.6 s | 2.04 s |
-| disk after the cold build, clone-aware | 436 MB | 232 MB | 304 MB | **174 MB** |
+| cold | 7.27 s | **6.87 s** | 7.55 s | 8.32 s |
+| cold, CPU | 30.8 s | **26.1 s** | 33.6 s | 36.1 s |
+| no-op | 0.12 s | 0.19 s | 0.18 s | 0.17 s |
+| one-line edit | 1.66 s | 3.69 s | **1.55 s** | 2.15 s |
+| one-line edit, CPU | 2.81 s | 5.27 s | **2.77 s** | 3.93 s |
+| exact revert | 1.60 s | 1.98 s | 1.64 s | **0.38 s** |
+| second worktree | 7.33 s | 1.03 s | 5.97 s | **0.96 s** (0.93-1.44) |
+| second worktree, CPU | 30.8 s | **1.80 s** | 13.9 s | 1.85 s |
+| disk after the cold build, clone-aware | 436 MB | 232 MB | 294 MB | **165 MB** |
 | disk added by the second checkout, clone-aware | 436 MB | **4 MB** | 242 MB | 7 MB |
-| disk after all phases, clone-aware | 869 MB | 398 MB | 543 MB | **202 MB** |
+| disk after all phases, clone-aware | 870 MB | 398 MB | 534 MB | **192 MB** |
 | test binaries with line info from the workspace root | 3/3 | 0/3 | 3/3 | 3/3 |
 | tests passing | 149 | 149 | 149 | 149 |
 
-The machine carried other builds during this run (load 10-16), so wall
-times are noisier than in earlier runs; CPU and disk are much less affected.
+The machine carried other builds during this run (load 8-19), so wall
+times are noisy; CPU and disk are much less affected. CPU includes the
+stores that outlive their wrapper. Wall times in earlier revisions of this
+page were taken at the harness's next 250 ms memory sample and so rounded
+up to multiples of about 0.28 s; they are now taken around the build
+itself.
 
 Where Cargo Slim wins:
 
-- **Disk**, with full debug information: 202 MB against Forge's 398 MB
-  after all phases (49% less), and 174 MB against 232 MB after the cold
+- **Disk**, with full debug information: 192 MB against Forge's 398 MB
+  after all phases (52% less), and 165 MB against 232 MB after the cold
   build. Store blobs, the outputs cloned from them and rustc's incremental
   session are kept in APFS transparent compression; debug info compresses
   about threefold.
-- **Editing**: a one-line edit is 1.6x faster than Forge's (whose edit phase
+- **Editing**: a one-line edit is 1.7x faster than Forge's (whose edit phase
   takes longer than stock Cargo's), and it is stored, so the same edit in
   another worktree is restored rather than compiled; an exact revert is
-  3.5x faster (the old outputs come back from the store).
+  5x faster (the old outputs come back from the store).
+- **Second worktree:** 0.96 s against 1.03 s, though one of three runs took
+  1.44 s; CPU is level (1.85 s against 1.80 s).
 - **Debugging**: every restored binary keeps its line information.
 
-Where it does not, yet:
+Where it does not:
 
-- **Second worktree:** within noise of Forge on wall time (1.10-1.40 s
-  against 1.11 s), with 0.3 s more CPU: every restored byte and every
-  source input is re-hashed, and macOS binaries are rewritten and
-  re-signed. Both pay macOS's first-launch check for every restored build
-  script and test binary. A second checkout adds 7 MB (compressed,
-  rewritten debug maps and signatures); Forge's adds 4 MB.
-- **Cold and edit time:** storing costs CPU: compressing what is stored
-  adds about 2-4 s of CPU and 0.5 s of wall time to a cold build over
-  stock Cargo, and storing an edited unit (tokio and the three test
-  binaries) about 1.3 s of CPU and 0.5 s of wall time to a one-line edit.
-  Forge's own code generator is also faster than LLVM.
+- **Cold and edit time against stock Cargo:** a cold build takes 1.0 s
+  longer and a one-line edit 0.5 s longer. Storing no longer holds Cargo
+  up; what remains is mostly the price of compression on the read side.
+  In a one-line edit rustc takes about 0.24 s longer to recompile tokio
+  from a compressed incremental session and each test binary about 0.12 s
+  longer to link from compressed rlibs and objects, than with
+  `CARGO_SLIM_COMPRESS=0` (1.25-1.31 s against 1.10-1.12 s, and 0.37-0.50 s
+  against 0.26-0.45 s, in Cargo's own unit timings). The rest is the stores
+  `cargo-slim` waits for at the end, 0.1-0.15 s for a test binary.
+  Leaving the session uncompressed would cost about 56 MB.
+- **Cold time against Forge:** its own code generator is faster than LLVM.
+- **Disk added by a second checkout:** 7 MB (compressed, rewritten debug
+  maps and signatures) against Forge's 4 MB.
+- **A hit still reads back every rewritten binary.** Over half of the time
+  the 84 hits of a second checkout take together goes into reading 17
+  freshly written Mach-O files back for comparison, at 40-100 MB/s: the
+  first read of any new file on this host is slow (5-40 ms for 5.6 MB,
+  1-4 ms afterwards), which points at its endpoint-security scanner rather
+  than at decompression.
 
 ## Findings about Forge
 
