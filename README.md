@@ -66,6 +66,19 @@ Inspect and maintain the store with `scripts/slim_store.py` (`stats`, read-only
 with `scripts/bench_cache.py`. See [docs/cache-diagnostics.md](docs/cache-diagnostics.md)
 and the [pinned Tokio results](docs/stock-vs-slim-2026-12-06.md).
 
+Native binaries (Zig 0.17.1, no Python at build time) replace the scripts one
+to one and share the same store:
+
+```sh
+(cd zig && zig build -Drelease)          # zig/zig-out/bin/
+zig/zig-out/bin/cargo-slim --cache local -- build
+zig/zig-out/bin/cargo-slim-store stats
+```
+
+`cargo-slim` sets `RUSTC_WRAPPER` to the `cargo-slim-rustc` next to it. On
+Linux, restores use `ioctl(FICLONE)` (Btrfs, XFS with reflink) and fall back
+to a verified copy elsewhere. See [docs/zig-port.md](docs/zig-port.md).
+
 ### Managed-store interface preview
 
 Experimental `scripts/managed_store.py` exposes explicit init/status/plan for

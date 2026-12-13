@@ -65,6 +65,23 @@ class Fixture(unittest.TestCase):
         return cache.insert(decision, b"", stderr, self.env, str(self.root), started, 1.0)
 
 
+class ToolchainTest(unittest.TestCase):
+    def test_bare_rustc_resolves_through_path(self):
+        # Cargo without rustup passes "rustc" itself, not a path.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            (root / "bin").mkdir()
+            (root / "sysroot" / "lib").mkdir(parents=True)
+            rustc = root / "bin" / "rustc"
+            rustc.write_text(f'#!/bin/sh\n[ "$1" = -vV ] && echo "rustc 0.0.0" || echo {root / "sysroot"}\n')
+            rustc.chmod(0o755)
+            store = cache.Store(root / "store").open()
+            env = {"PATH": str(root / "bin")}
+            self.assertEqual(cache.toolchain_id(store, "rustc", env), cache.toolchain_id(store, str(rustc), env))
+            with self.assertRaises(FileNotFoundError):
+                cache.toolchain_id(store, "rustc", {"PATH": str(root / "sysroot")})
+
+
 class ParseTest(unittest.TestCase):
     def test_cargo_lib_unit_is_eligible(self):
         with tempfile.TemporaryDirectory() as temp:

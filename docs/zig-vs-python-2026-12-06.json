@@ -1,0 +1,4146 @@
+{
+ "environment": {
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "cpu": "Apple M3 Max",
+  "harness": "cargo-slim-bench (Zig)",
+  "harness_commit": "121a6fc5b35d91c805f77e9831f30439362a273c",
+  "harness_dirty": false,
+  "jobs": 8,
+  "load_avg_end": [
+   12.15625,
+   10.64453125,
+   9.5771484375
+  ],
+  "load_avg_start": [
+   6.46337890625,
+   7.79638671875,
+   8.43896484375
+  ],
+  "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
+  "machine": "arm64",
+  "memory_bytes": "68719476736",
+  "ncpu": 16,
+  "platform": "Darwin-27.0.0-arm64",
+  "profile": "test, debug=2, incremental on (Cargo default for workspace members)",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "scratch_free_bytes": 14460874752,
+  "tokio_revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2"
+ },
+ "phases": [
+  "cold",
+  "warm",
+  "edit",
+  "revert",
+  "second-worktree"
+ ],
+ "raw": [
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 31.045,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.93,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024076,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 508854272,
+     "peak_group_rss_bytes": 1240825856,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436723712,
+       "files": 1528,
+       "logical_bytes": 431716894,
+       "physical_bytes": 436723712,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436723712,
+       "files": 1528,
+       "logical_bytes": 431716894,
+       "physical_bytes": 436723712,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.234
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.091,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024076,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66961408,
+     "peak_group_rss_bytes": 1933312,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436723712,
+       "files": 1528,
+       "logical_bytes": 431716894,
+       "physical_bytes": 436723712,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436723712,
+       "files": 1528,
+       "logical_bytes": 431716894,
+       "physical_bytes": 436723712,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.277
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 3.025,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.64,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160204825,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443154432,
+     "peak_group_rss_bytes": 530333696,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429961611,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429961611,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.953
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 3.032,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.48,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213041,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441679872,
+     "peak_group_rss_bytes": 558661632,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033787,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033787,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.668
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 31.045,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.97,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213041,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162024079,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 510345216,
+     "peak_group_rss_bytes": 1264238592,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033787,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 435974144,
+       "files": 1528,
+       "logical_bytes": 431716897,
+       "physical_bytes": 435974144,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 870006784,
+       "files": 3058,
+       "logical_bytes": 861750684,
+       "physical_bytes": 870006784,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.262
+    }
+   ],
+   "repeat": 0,
+   "test_run": {
+    "cpu_s": 0.193,
+    "max_process_rss_bytes": 66469888,
+    "peak_group_rss_bytes": 68370432,
+    "wall_s": 1.129
+   },
+   "variant": "stock"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 32.615,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 7.11,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022820,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 510640128,
+     "peak_group_rss_bytes": 1344618496,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436760576,
+       "files": 1528,
+       "logical_bytes": 431712512,
+       "physical_bytes": 436760576,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198213632,
+       "files": 423,
+       "logical_bytes": 197172073,
+       "physical_bytes": 198213632,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634974208,
+       "files": 1951,
+       "logical_bytes": 628884585,
+       "physical_bytes": 439398400,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.563
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.086,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022820,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66568192,
+     "peak_group_rss_bytes": 344064,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436760576,
+       "files": 1528,
+       "logical_bytes": 431712512,
+       "physical_bytes": 436760576,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198213632,
+       "files": 423,
+       "logical_bytes": 197172073,
+       "physical_bytes": 198213632,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634974208,
+       "files": 1951,
+       "logical_bytes": 628884585,
+       "physical_bytes": 439398400,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.279
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.055,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.54,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160203565,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443482112,
+     "peak_group_rss_bytes": 530513920,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429957225,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198217728,
+       "files": 424,
+       "logical_bytes": 197173092,
+       "physical_bytes": 198217728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632172544,
+       "files": 1953,
+       "logical_bytes": 627130317,
+       "physical_bytes": 436596736,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.952
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.016,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.58,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211785,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441303040,
+     "peak_group_rss_bytes": 497369088,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029405,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198221824,
+       "files": 425,
+       "logical_bytes": 197174111,
+       "physical_bytes": 198221824,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632254464,
+       "files": 1955,
+       "logical_bytes": 627203516,
+       "physical_bytes": 436678656,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.967
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 14.615,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.28,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211785,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162022809,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 509624320,
+     "peak_group_rss_bytes": 693469184,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029405,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 435937280,
+       "files": 1528,
+       "logical_bytes": 431712501,
+       "physical_bytes": 435904512,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198729728,
+       "files": 430,
+       "logical_bytes": 197615055,
+       "physical_bytes": 198729728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1068699648,
+       "files": 3488,
+       "logical_bytes": 1059356961,
+       "physical_bytes": 677515264,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 5.556
+    }
+   ],
+   "repeat": 0,
+   "test_run": {
+    "cpu_s": 0.19,
+    "max_process_rss_bytes": 66912256,
+    "peak_group_rss_bytes": 68812800,
+    "wall_s": 1.112
+   },
+   "variant": "slim"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 35.883,
+     "critical_path": [
+      "regex-syntax",
+      "proptest",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 8.58,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026717,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 506134528,
+     "peak_group_rss_bytes": 1412382720,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436314112,
+       "files": 1528,
+       "logical_bytes": 431725902,
+       "physical_bytes": 436314112,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198209536,
+       "files": 423,
+       "logical_bytes": 197176808,
+       "physical_bytes": 198209536,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634523648,
+       "files": 1951,
+       "logical_bytes": 628902710,
+       "physical_bytes": 438947840,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 10.382
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.087,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026717,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66797568,
+     "peak_group_rss_bytes": 1933312,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436314112,
+       "files": 1528,
+       "logical_bytes": 431725902,
+       "physical_bytes": 436314112,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198209536,
+       "files": 423,
+       "logical_bytes": 197176808,
+       "physical_bytes": 198209536,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634523648,
+       "files": 1951,
+       "logical_bytes": 628902710,
+       "physical_bytes": 438947840,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.277
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.173,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.55,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160207455,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443465728,
+     "peak_group_rss_bytes": 524599296,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433967104,
+       "files": 1529,
+       "logical_bytes": 429970616,
+       "physical_bytes": 433967104,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198213632,
+       "files": 424,
+       "logical_bytes": 197177823,
+       "physical_bytes": 198213632,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632180736,
+       "files": 1953,
+       "logical_bytes": 627148439,
+       "physical_bytes": 436604928,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.678
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.112,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.44,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215704,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441466880,
+     "peak_group_rss_bytes": 508559360,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042833,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198217728,
+       "files": 425,
+       "logical_bytes": 197178842,
+       "physical_bytes": 198217728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632262656,
+       "files": 1955,
+       "logical_bytes": 627221675,
+       "physical_bytes": 436686848,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.669
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 17.569,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.7,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215704,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162026720,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 509411328,
+     "peak_group_rss_bytes": 746897408,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042833,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436015104,
+       "files": 1528,
+       "logical_bytes": 431725905,
+       "physical_bytes": 435982336,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198680576,
+       "files": 430,
+       "logical_bytes": 197621597,
+       "physical_bytes": 198680576,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1068740608,
+       "files": 3488,
+       "logical_bytes": 1059390335,
+       "physical_bytes": 677556224,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.163
+    }
+   ],
+   "repeat": 0,
+   "test_run": {
+    "cpu_s": 0.207,
+    "max_process_rss_bytes": 66699264,
+    "peak_group_rss_bytes": 68599808,
+    "wall_s": 1.119
+   },
+   "variant": "slim-py"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 35.658,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 7.42,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026729,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 508657664,
+     "peak_group_rss_bytes": 1489518592,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436539392,
+       "files": 1528,
+       "logical_bytes": 431725914,
+       "physical_bytes": 436539392,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198230016,
+       "files": 423,
+       "logical_bytes": 197176794,
+       "physical_bytes": 198230016,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634769408,
+       "files": 1951,
+       "logical_bytes": 628902708,
+       "physical_bytes": 439193600,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.806
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.093,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026729,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66813952,
+     "peak_group_rss_bytes": 1818624,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436539392,
+       "files": 1528,
+       "logical_bytes": 431725914,
+       "physical_bytes": 436539392,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198230016,
+       "files": 423,
+       "logical_bytes": 197176794,
+       "physical_bytes": 198230016,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634769408,
+       "files": 1951,
+       "logical_bytes": 628902708,
+       "physical_bytes": 439193600,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.281
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.21,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.45,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160207455,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443121664,
+     "peak_group_rss_bytes": 503529472,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433967104,
+       "files": 1529,
+       "logical_bytes": 429970616,
+       "physical_bytes": 433967104,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198234112,
+       "files": 424,
+       "logical_bytes": 197177813,
+       "physical_bytes": 198234112,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632201216,
+       "files": 1953,
+       "logical_bytes": 627148429,
+       "physical_bytes": 436625408,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.675
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.213,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.57,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215705,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441679872,
+     "peak_group_rss_bytes": 493912064,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042834,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198238208,
+       "files": 425,
+       "logical_bytes": 197178832,
+       "physical_bytes": 198238208,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632283136,
+       "files": 1955,
+       "logical_bytes": 627221666,
+       "physical_bytes": 436707328,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.949
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 17.458,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.79,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215705,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162026722,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 507740160,
+     "peak_group_rss_bytes": 788987904,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042834,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436576256,
+       "files": 1528,
+       "logical_bytes": 431725907,
+       "physical_bytes": 436543488,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198725632,
+       "files": 430,
+       "logical_bytes": 197621583,
+       "physical_bytes": 198725632,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1069346816,
+       "files": 3488,
+       "logical_bytes": 1059390324,
+       "physical_bytes": 678162432,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.41
+    }
+   ],
+   "repeat": 1,
+   "test_run": {
+    "cpu_s": 0.2,
+    "max_process_rss_bytes": 66945024,
+    "peak_group_rss_bytes": 68845568,
+    "wall_s": 1.14
+   },
+   "variant": "slim-py"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 32.592,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 7.1,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022816,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 508575744,
+     "peak_group_rss_bytes": 1245954048,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436301824,
+       "files": 1528,
+       "logical_bytes": 431712508,
+       "physical_bytes": 436301824,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198217728,
+       "files": 423,
+       "logical_bytes": 197172081,
+       "physical_bytes": 198217728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634519552,
+       "files": 1951,
+       "logical_bytes": 628884589,
+       "physical_bytes": 438943744,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.537
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.094,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022816,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66748416,
+     "peak_group_rss_bytes": 2064384,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436301824,
+       "files": 1528,
+       "logical_bytes": 431712508,
+       "physical_bytes": 436301824,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198217728,
+       "files": 423,
+       "logical_bytes": 197172081,
+       "physical_bytes": 198217728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634519552,
+       "files": 1951,
+       "logical_bytes": 628884589,
+       "physical_bytes": 438943744,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.282
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.093,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.59,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160203562,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443187200,
+     "peak_group_rss_bytes": 500629504,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429957222,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198221824,
+       "files": 424,
+       "logical_bytes": 197173100,
+       "physical_bytes": 198221824,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632176640,
+       "files": 1953,
+       "logical_bytes": 627130322,
+       "physical_bytes": 436600832,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.971
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.114,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 2.1,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211776,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441221120,
+     "peak_group_rss_bytes": 665878528,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029396,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198225920,
+       "files": 425,
+       "logical_bytes": 197174119,
+       "physical_bytes": 198225920,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632258560,
+       "files": 1955,
+       "logical_bytes": 627203515,
+       "physical_bytes": 436682752,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 2.354
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 14.822,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.82,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211776,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162022825,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 507150336,
+     "peak_group_rss_bytes": 690831360,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029396,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436609024,
+       "files": 1528,
+       "logical_bytes": 431712517,
+       "physical_bytes": 436576256,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198701056,
+       "files": 430,
+       "logical_bytes": 197615072,
+       "physical_bytes": 198701056,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1069342720,
+       "files": 3488,
+       "logical_bytes": 1059356985,
+       "physical_bytes": 678158336,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.148
+    }
+   ],
+   "repeat": 1,
+   "test_run": {
+    "cpu_s": 0.195,
+    "max_process_rss_bytes": 66600960,
+    "peak_group_rss_bytes": 68501504,
+    "wall_s": 1.123
+   },
+   "variant": "slim"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 31.444,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 7.03,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024084,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 512671744,
+     "peak_group_rss_bytes": 1324777472,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436170752,
+       "files": 1528,
+       "logical_bytes": 431716902,
+       "physical_bytes": 436170752,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436170752,
+       "files": 1528,
+       "logical_bytes": 431716902,
+       "physical_bytes": 436170752,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.314
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.11,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024084,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 67059712,
+     "peak_group_rss_bytes": 2572288,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436170752,
+       "files": 1528,
+       "logical_bytes": 431716902,
+       "physical_bytes": 436170752,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436170752,
+       "files": 1528,
+       "logical_bytes": 431716902,
+       "physical_bytes": 436170752,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.278
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 3.195,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 2.24,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160204807,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443351040,
+     "peak_group_rss_bytes": 603471872,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434962432,
+       "files": 1529,
+       "logical_bytes": 429961593,
+       "physical_bytes": 434962432,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 434962432,
+       "files": 1529,
+       "logical_bytes": 429961593,
+       "physical_bytes": 434962432,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 2.777
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 2.992,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.44,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213017,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441483264,
+     "peak_group_rss_bytes": 590364672,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033763,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033763,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.668
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 31.211,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.96,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213017,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162024078,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 509706240,
+     "peak_group_rss_bytes": 1256357888,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033763,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 435974144,
+       "files": 1528,
+       "logical_bytes": 431716896,
+       "physical_bytes": 435974144,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 870006784,
+       "files": 3058,
+       "logical_bytes": 861750659,
+       "physical_bytes": 870006784,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 7.305
+    }
+   ],
+   "repeat": 1,
+   "test_run": {
+    "cpu_s": 0.194,
+    "max_process_rss_bytes": 66682880,
+    "peak_group_rss_bytes": 68583424,
+    "wall_s": 1.127
+   },
+   "variant": "stock"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 30.781,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.84,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024085,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 509329408,
+     "peak_group_rss_bytes": 1293746176,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436592640,
+       "files": 1528,
+       "logical_bytes": 431716903,
+       "physical_bytes": 436592640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436592640,
+       "files": 1528,
+       "logical_bytes": 431716903,
+       "physical_bytes": 436592640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.999
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.086,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162024085,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66568192,
+     "peak_group_rss_bytes": 393216,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436592640,
+       "files": 1528,
+       "logical_bytes": 431716903,
+       "physical_bytes": 436592640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 436592640,
+       "files": 1528,
+       "logical_bytes": 431716903,
+       "physical_bytes": 436592640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.282
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 3.0,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.55,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160204790,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443023360,
+     "peak_group_rss_bytes": 566312960,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429961576,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429961576,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.947
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 6,
+     "cpu_s": 3.036,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.45,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213020,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441303040,
+     "peak_group_rss_bytes": 579928064,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033766,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033766,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.665
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 93,
+     "cpu_s": 31.066,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.8,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160213020,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162024093,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 511541248,
+     "peak_group_rss_bytes": 1321615360,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430033766,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436039680,
+       "files": 1528,
+       "logical_bytes": 431716911,
+       "physical_bytes": 436039680,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 870072320,
+       "files": 3058,
+       "logical_bytes": 861750677,
+       "physical_bytes": 870072320,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.979
+    }
+   ],
+   "repeat": 2,
+   "test_run": {
+    "cpu_s": 0.194,
+    "max_process_rss_bytes": 66699264,
+    "peak_group_rss_bytes": 68599808,
+    "wall_s": 1.126
+   },
+   "variant": "stock"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 32.114,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 6.89,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022807,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 511737856,
+     "peak_group_rss_bytes": 1285767168,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436305920,
+       "files": 1528,
+       "logical_bytes": 431712499,
+       "physical_bytes": 436305920,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198209536,
+       "files": 423,
+       "logical_bytes": 197172074,
+       "physical_bytes": 198209536,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634515456,
+       "files": 1951,
+       "logical_bytes": 628884573,
+       "physical_bytes": 438939648,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.994
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.087,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162022807,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66535424,
+     "peak_group_rss_bytes": 2080768,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436305920,
+       "files": 1528,
+       "logical_bytes": 431712499,
+       "physical_bytes": 436305920,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198209536,
+       "files": 423,
+       "logical_bytes": 197172074,
+       "physical_bytes": 198209536,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634515456,
+       "files": 1951,
+       "logical_bytes": 628884573,
+       "physical_bytes": 438939648,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.28
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.065,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.49,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160203535,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443088896,
+     "peak_group_rss_bytes": 555581440,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433954816,
+       "files": 1529,
+       "logical_bytes": 429957195,
+       "physical_bytes": 433954816,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198213632,
+       "files": 424,
+       "logical_bytes": 197173093,
+       "physical_bytes": 198213632,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632168448,
+       "files": 1953,
+       "logical_bytes": 627130288,
+       "physical_bytes": 436592640,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.664
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.021,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.52,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211804,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441827328,
+     "peak_group_rss_bytes": 566165504,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029424,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198217728,
+       "files": 425,
+       "logical_bytes": 197174112,
+       "physical_bytes": 198217728,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632250368,
+       "files": 1955,
+       "logical_bytes": 627203536,
+       "physical_bytes": 436674560,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.949
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 14.754,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.63,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160211804,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162022821,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 509853696,
+     "peak_group_rss_bytes": 684638208,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434032640,
+       "files": 1530,
+       "logical_bytes": 430029424,
+       "physical_bytes": 434032640,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436105216,
+       "files": 1528,
+       "logical_bytes": 431712513,
+       "physical_bytes": 436072448,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198676480,
+       "files": 430,
+       "logical_bytes": 197615076,
+       "physical_bytes": 198676480,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1068814336,
+       "files": 3488,
+       "logical_bytes": 1059357013,
+       "physical_bytes": 677629952,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.014
+    }
+   ],
+   "repeat": 2,
+   "test_run": {
+    "cpu_s": 0.205,
+    "max_process_rss_bytes": 66502656,
+    "peak_group_rss_bytes": 68403200,
+    "wall_s": 1.214
+   },
+   "variant": "slim"
+  },
+  {
+   "correctness": {
+    "checkouts_identical_dependencies": true,
+    "debug_map": {
+     "available": true,
+     "binaries": 3,
+     "objects": 985,
+     "unresolved": 0
+    },
+    "store_verify_ok": true,
+    "test_binaries": 3,
+    "tests_passed": 149
+   },
+   "phases": [
+    {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 35.18,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 7.35,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026733,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 509870080,
+     "peak_group_rss_bytes": 1359101952,
+     "phase": "cold",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436051968,
+       "files": 1528,
+       "logical_bytes": 431725918,
+       "physical_bytes": 436051968,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198234112,
+       "files": 423,
+       "logical_bytes": 197176802,
+       "physical_bytes": 198234112,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634286080,
+       "files": 1951,
+       "logical_bytes": 628902720,
+       "physical_bytes": 438710272,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 8.092
+    },
+    {
+     "cache_events": {},
+     "cargo_units": 0,
+     "cpu_s": 0.096,
+     "critical_path": [],
+     "critical_path_s": 0.0,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 162026733,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 66912256,
+     "peak_group_rss_bytes": 2539520,
+     "phase": "warm",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 436051968,
+       "files": 1528,
+       "logical_bytes": 431725918,
+       "physical_bytes": 436051968,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198234112,
+       "files": 423,
+       "logical_bytes": 197176802,
+       "physical_bytes": 198234112,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 634286080,
+       "files": 1951,
+       "logical_bytes": 628902720,
+       "physical_bytes": 438710272,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 0.28
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.166,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.58,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160207442,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 443367424,
+     "peak_group_rss_bytes": 492519424,
+     "phase": "edit",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 433967104,
+       "files": 1529,
+       "logical_bytes": 429970603,
+       "physical_bytes": 433967104,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198238208,
+       "files": 424,
+       "logical_bytes": 197177821,
+       "physical_bytes": 198238208,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632205312,
+       "files": 1953,
+       "logical_bytes": 627148424,
+       "physical_bytes": 436629504,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.956
+    },
+    {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "cargo_units": 6,
+     "cpu_s": 3.262,
+     "critical_path": [
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 1.56,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215674,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 0,
+       "sessions": 0
+      }
+     },
+     "max_process_rss_bytes": 441139200,
+     "peak_group_rss_bytes": 498483200,
+     "phase": "revert",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042803,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 0,
+       "files": 0,
+       "logical_bytes": 0,
+       "physical_bytes": 0,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198242304,
+       "files": 425,
+       "logical_bytes": 197178839,
+       "physical_bytes": 198242304,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 632287232,
+       "files": 1955,
+       "logical_bytes": 627221642,
+       "physical_bytes": 436711424,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 1.951
+    },
+    {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "cargo_units": 93,
+     "cpu_s": 17.71,
+     "critical_path": [
+      "proc-macro2 build-script",
+      "proc-macro2 build-script (run)",
+      "proc-macro2",
+      "quote",
+      "syn",
+      "tokio-macros",
+      "tokio",
+      "tokio sync_mpsc \"test\" (test)"
+     ],
+     "critical_path_s": 5.68,
+     "dependency_manifest": "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518",
+     "incremental": {
+      "checkout1": {
+       "bytes": 160215674,
+       "sessions": 7
+      },
+      "checkout2": {
+       "bytes": 162026727,
+       "sessions": 7
+      }
+     },
+     "max_process_rss_bytes": 508526592,
+     "peak_group_rss_bytes": 839057408,
+     "phase": "second-worktree",
+     "storage": {
+      "checkout1_target": {
+       "allocated_bytes": 434044928,
+       "files": 1530,
+       "logical_bytes": 430042803,
+       "physical_bytes": 434044928,
+       "private_sizes_known": true
+      },
+      "checkout2_target": {
+       "allocated_bytes": 436838400,
+       "files": 1528,
+       "logical_bytes": 431725912,
+       "physical_bytes": 436805632,
+       "private_sizes_known": true
+      },
+      "store": {
+       "allocated_bytes": 198737920,
+       "files": 430,
+       "logical_bytes": 197621586,
+       "physical_bytes": 198737920,
+       "private_sizes_known": true
+      },
+      "union": {
+       "allocated_bytes": 1069621248,
+       "files": 3488,
+       "logical_bytes": 1059390301,
+       "physical_bytes": 678436864,
+       "private_sizes_known": true
+      }
+     },
+     "wall_s": 6.15
+    }
+   ],
+   "repeat": 2,
+   "test_run": {
+    "cpu_s": 0.197,
+    "max_process_rss_bytes": 66551808,
+    "peak_group_rss_bytes": 68452352,
+    "wall_s": 1.13
+   },
+   "variant": "slim-py"
+  }
+ ],
+ "summary": {
+  "dependency_outputs_identical_across_variants": {
+   "cold": true,
+   "edit": true,
+   "revert": true,
+   "second-worktree": true,
+   "warm": true
+  },
+  "slim": {
+   "correctness": [
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    }
+   ],
+   "phases": {
+    "cold": {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "checkout1_target_logical_mb": {
+      "max": 431.712512,
+      "median": 431.712508,
+      "min": 431.712499,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 32.615,
+      "median": 32.592,
+      "min": 32.114,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 7.11,
+      "median": 7.1,
+      "min": 6.89,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.02282,
+      "median": 162.022816,
+      "min": 162.022807,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 511.737856,
+      "median": 510.640128,
+      "min": 508.575744,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 1344.618496,
+      "median": 1285.767168,
+      "min": 1245.954048,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.172081,
+      "median": 197.172074,
+      "min": 197.172073,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 634.974208,
+      "median": 634.519552,
+      "min": 634.515456,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 628.884589,
+      "median": 628.884585,
+      "min": 628.884573,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 439.3984,
+      "median": 438.943744,
+      "min": 438.939648,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 7.563,
+      "median": 7.537,
+      "min": 6.994,
+      "n": 3
+     }
+    },
+    "edit": {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "checkout1_target_logical_mb": {
+      "max": 429.957225,
+      "median": 429.957222,
+      "min": 429.957195,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.093,
+      "median": 3.065,
+      "min": 3.055,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 1.59,
+      "median": 1.54,
+      "min": 1.49,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.203565,
+      "median": 160.203562,
+      "min": 160.203535,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 443.482112,
+      "median": 443.1872,
+      "min": 443.088896,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 555.58144,
+      "median": 530.51392,
+      "min": 500.629504,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.1731,
+      "median": 197.173093,
+      "min": 197.173092,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 632.17664,
+      "median": 632.172544,
+      "min": 632.168448,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 627.130322,
+      "median": 627.130317,
+      "min": 627.130288,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.600832,
+      "median": 436.596736,
+      "min": 436.59264,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 1.971,
+      "median": 1.952,
+      "min": 1.664,
+      "n": 3
+     }
+    },
+    "revert": {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "checkout1_target_logical_mb": {
+      "max": 430.029424,
+      "median": 430.029405,
+      "min": 430.029396,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.114,
+      "median": 3.021,
+      "min": 3.016,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 2.1,
+      "median": 1.58,
+      "min": 1.52,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.211804,
+      "median": 160.211785,
+      "min": 160.211776,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 441.827328,
+      "median": 441.30304,
+      "min": 441.22112,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 665.878528,
+      "median": 566.165504,
+      "min": 497.369088,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.174119,
+      "median": 197.174112,
+      "min": 197.174111,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 632.25856,
+      "median": 632.254464,
+      "min": 632.250368,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 627.203536,
+      "median": 627.203516,
+      "min": 627.203515,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.682752,
+      "median": 436.678656,
+      "min": 436.67456,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 2.354,
+      "median": 1.967,
+      "min": 1.949,
+      "n": 3
+     }
+    },
+    "second-worktree": {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "checkout1_target_logical_mb": {
+      "max": 430.029424,
+      "median": 430.029405,
+      "min": 430.029396,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 431.712517,
+      "median": 431.712513,
+      "min": 431.712501,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 14.822,
+      "median": 14.754,
+      "min": 14.615,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 5.82,
+      "median": 5.63,
+      "min": 5.28,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.211804,
+      "median": 160.211785,
+      "min": 160.211776,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 509.853696,
+      "median": 509.62432,
+      "min": 507.150336,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 693.469184,
+      "median": 690.83136,
+      "min": 684.638208,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.615076,
+      "median": 197.615072,
+      "min": 197.615055,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 1069.34272,
+      "median": 1068.814336,
+      "min": 1068.699648,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 1059.357013,
+      "median": 1059.356985,
+      "min": 1059.356961,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 678.158336,
+      "median": 677.629952,
+      "min": 677.515264,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 6.148,
+      "median": 6.014,
+      "min": 5.556,
+      "n": 3
+     }
+    },
+    "warm": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 431.712512,
+      "median": 431.712508,
+      "min": 431.712499,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 0.094,
+      "median": 0.087,
+      "min": 0.086,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.02282,
+      "median": 162.022816,
+      "min": 162.022807,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 66.748416,
+      "median": 66.568192,
+      "min": 66.535424,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 2.080768,
+      "median": 2.064384,
+      "min": 0.344064,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.172081,
+      "median": 197.172074,
+      "min": 197.172073,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 634.974208,
+      "median": 634.519552,
+      "min": 634.515456,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 628.884589,
+      "median": 628.884585,
+      "min": 628.884573,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 439.3984,
+      "median": 438.943744,
+      "min": 438.939648,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 0.282,
+      "median": 0.28,
+      "min": 0.279,
+      "n": 3
+     }
+    }
+   },
+   "tests_passed": [
+    149
+   ]
+  },
+  "slim-py": {
+   "correctness": [
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "store_verify_ok": true,
+     "test_binaries": 3,
+     "tests_passed": 149
+    }
+   ],
+   "phases": {
+    "cold": {
+     "cache_events": {
+      "miss:no-entry": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "checkout1_target_logical_mb": {
+      "max": 431.725918,
+      "median": 431.725914,
+      "min": 431.725902,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 35.883,
+      "median": 35.658,
+      "min": 35.18,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 8.58,
+      "median": 7.42,
+      "min": 7.35,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.026733,
+      "median": 162.026729,
+      "min": 162.026717,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 509.87008,
+      "median": 508.657664,
+      "min": 506.134528,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 1489.518592,
+      "median": 1412.38272,
+      "min": 1359.101952,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.176808,
+      "median": 197.176802,
+      "min": 197.176794,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 634.769408,
+      "median": 634.523648,
+      "min": 634.28608,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 628.90272,
+      "median": 628.90271,
+      "min": 628.902708,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 439.1936,
+      "median": 438.94784,
+      "min": 438.710272,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 10.382,
+      "median": 8.092,
+      "min": 7.806,
+      "n": 3
+     }
+    },
+    "edit": {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "checkout1_target_logical_mb": {
+      "max": 429.970616,
+      "median": 429.970616,
+      "min": 429.970603,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.21,
+      "median": 3.173,
+      "min": 3.166,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 1.58,
+      "median": 1.55,
+      "min": 1.45,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.207455,
+      "median": 160.207455,
+      "min": 160.207442,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 443.465728,
+      "median": 443.367424,
+      "min": 443.121664,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 524.599296,
+      "median": 503.529472,
+      "min": 492.519424,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.177823,
+      "median": 197.177821,
+      "min": 197.177813,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 632.205312,
+      "median": 632.201216,
+      "min": 632.180736,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 627.148439,
+      "median": 627.148429,
+      "min": 627.148424,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.629504,
+      "median": 436.625408,
+      "min": 436.604928,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 1.956,
+      "median": 1.678,
+      "min": 1.675,
+      "n": 3
+     }
+    },
+    "revert": {
+     "cache_events": {
+      "pass:incremental": 6
+     },
+     "checkout1_target_logical_mb": {
+      "max": 430.042834,
+      "median": 430.042833,
+      "min": 430.042803,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.262,
+      "median": 3.213,
+      "min": 3.112,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 1.57,
+      "median": 1.56,
+      "min": 1.44,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.215705,
+      "median": 160.215704,
+      "min": 160.215674,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 441.679872,
+      "median": 441.46688,
+      "min": 441.1392,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 508.55936,
+      "median": 498.4832,
+      "min": 493.912064,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.178842,
+      "median": 197.178839,
+      "min": 197.178832,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 632.287232,
+      "median": 632.283136,
+      "min": 632.262656,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 627.221675,
+      "median": 627.221666,
+      "min": 627.221642,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.711424,
+      "median": 436.707328,
+      "min": 436.686848,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 1.951,
+      "median": 1.949,
+      "min": 1.669,
+      "n": 3
+     }
+    },
+    "second-worktree": {
+     "cache_events": {
+      "hit:match": 64,
+      "observe:proc-macro": 4,
+      "pass:incremental": 7,
+      "pass:linked-crate-type": 9,
+      "pass:not-a-cargo-unit": 3
+     },
+     "checkout1_target_logical_mb": {
+      "max": 430.042834,
+      "median": 430.042833,
+      "min": 430.042803,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 431.725912,
+      "median": 431.725907,
+      "min": 431.725905,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 17.71,
+      "median": 17.569,
+      "min": 17.458,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 5.79,
+      "median": 5.7,
+      "min": 5.68,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.215705,
+      "median": 160.215704,
+      "min": 160.215674,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 509.411328,
+      "median": 508.526592,
+      "min": 507.74016,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 839.057408,
+      "median": 788.987904,
+      "min": 746.897408,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.621597,
+      "median": 197.621586,
+      "min": 197.621583,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 1069.621248,
+      "median": 1069.346816,
+      "min": 1068.740608,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 1059.390335,
+      "median": 1059.390324,
+      "min": 1059.390301,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 678.436864,
+      "median": 678.162432,
+      "min": 677.556224,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 6.41,
+      "median": 6.163,
+      "min": 6.15,
+      "n": 3
+     }
+    },
+    "warm": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 431.725918,
+      "median": 431.725914,
+      "min": 431.725902,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 0.096,
+      "median": 0.093,
+      "min": 0.087,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.026733,
+      "median": 162.026729,
+      "min": 162.026717,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 66.912256,
+      "median": 66.813952,
+      "min": 66.797568,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 2.53952,
+      "median": 1.933312,
+      "min": 1.818624,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 197.176808,
+      "median": 197.176802,
+      "min": 197.176794,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 634.769408,
+      "median": 634.523648,
+      "min": 634.28608,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 628.90272,
+      "median": 628.90271,
+      "min": 628.902708,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 439.1936,
+      "median": 438.94784,
+      "min": 438.710272,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 0.281,
+      "median": 0.28,
+      "min": 0.277,
+      "n": 3
+     }
+    }
+   },
+   "tests_passed": [
+    149
+   ]
+  },
+  "stock": {
+   "correctness": [
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "test_binaries": 3,
+     "tests_passed": 149
+    },
+    {
+     "checkouts_identical_dependencies": true,
+     "debug_map": {
+      "available": true,
+      "binaries": 3,
+      "objects": 985,
+      "unresolved": 0
+     },
+     "test_binaries": 3,
+     "tests_passed": 149
+    }
+   ],
+   "phases": {
+    "cold": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 431.716903,
+      "median": 431.716902,
+      "min": 431.716894,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 31.444,
+      "median": 31.045,
+      "min": 30.781,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 7.03,
+      "median": 6.93,
+      "min": 6.84,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.024085,
+      "median": 162.024084,
+      "min": 162.024076,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 512.671744,
+      "median": 509.329408,
+      "min": 508.854272,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 1324.777472,
+      "median": 1293.746176,
+      "min": 1240.825856,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 436.723712,
+      "median": 436.59264,
+      "min": 436.170752,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 431.716903,
+      "median": 431.716902,
+      "min": 431.716894,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.723712,
+      "median": 436.59264,
+      "min": 436.170752,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 7.314,
+      "median": 7.234,
+      "min": 6.999,
+      "n": 3
+     }
+    },
+    "edit": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 429.961611,
+      "median": 429.961593,
+      "min": 429.961576,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.195,
+      "median": 3.025,
+      "min": 3.0,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 2.24,
+      "median": 1.64,
+      "min": 1.55,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.204825,
+      "median": 160.204807,
+      "min": 160.20479,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 443.35104,
+      "median": 443.154432,
+      "min": 443.02336,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 603.471872,
+      "median": 566.31296,
+      "min": 530.333696,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 434.962432,
+      "median": 433.954816,
+      "min": 433.954816,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 429.961611,
+      "median": 429.961593,
+      "min": 429.961576,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 434.962432,
+      "median": 433.954816,
+      "min": 433.954816,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 2.777,
+      "median": 1.953,
+      "min": 1.947,
+      "n": 3
+     }
+    },
+    "revert": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 430.033787,
+      "median": 430.033766,
+      "min": 430.033763,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 3.036,
+      "median": 3.032,
+      "min": 2.992,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 1.48,
+      "median": 1.45,
+      "min": 1.44,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.213041,
+      "median": 160.21302,
+      "min": 160.213017,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 441.679872,
+      "median": 441.483264,
+      "min": 441.30304,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 590.364672,
+      "median": 579.928064,
+      "min": 558.661632,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 434.03264,
+      "median": 434.03264,
+      "min": 434.03264,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 430.033787,
+      "median": 430.033766,
+      "min": 430.033763,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 434.03264,
+      "median": 434.03264,
+      "min": 434.03264,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 1.668,
+      "median": 1.668,
+      "min": 1.665,
+      "n": 3
+     }
+    },
+    "second-worktree": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 430.033787,
+      "median": 430.033766,
+      "min": 430.033763,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 431.716911,
+      "median": 431.716897,
+      "min": 431.716896,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 31.211,
+      "median": 31.066,
+      "min": 31.045,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 6.97,
+      "median": 6.96,
+      "min": 6.8,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 160.213041,
+      "median": 160.21302,
+      "min": 160.213017,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 511.541248,
+      "median": 510.345216,
+      "min": 509.70624,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 1321.61536,
+      "median": 1264.238592,
+      "min": 1256.357888,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 870.07232,
+      "median": 870.006784,
+      "min": 870.006784,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 861.750684,
+      "median": 861.750677,
+      "min": 861.750659,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 870.07232,
+      "median": 870.006784,
+      "min": 870.006784,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 7.305,
+      "median": 7.262,
+      "min": 6.979,
+      "n": 3
+     }
+    },
+    "warm": {
+     "cache_events": {},
+     "checkout1_target_logical_mb": {
+      "max": 431.716903,
+      "median": 431.716902,
+      "min": 431.716894,
+      "n": 3
+     },
+     "checkout2_target_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "cpu_s": {
+      "max": 0.11,
+      "median": 0.091,
+      "min": 0.086,
+      "n": 3
+     },
+     "critical_path_s": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "dependency_manifests": [
+      "2bdcda5a2bc6d9972142c953f72c59fca0037010e98ae1cb15af38ffa20d5518"
+     ],
+     "incremental_checkout1_mb": {
+      "max": 162.024085,
+      "median": 162.024084,
+      "min": 162.024076,
+      "n": 3
+     },
+     "max_process_rss_mb": {
+      "max": 67.059712,
+      "median": 66.961408,
+      "min": 66.568192,
+      "n": 3
+     },
+     "peak_group_rss_mb": {
+      "max": 2.572288,
+      "median": 1.933312,
+      "min": 0.393216,
+      "n": 3
+     },
+     "store_logical_mb": {
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "n": 3
+     },
+     "union_allocated_mb": {
+      "max": 436.723712,
+      "median": 436.59264,
+      "min": 436.170752,
+      "n": 3
+     },
+     "union_logical_mb": {
+      "max": 431.716903,
+      "median": 431.716902,
+      "min": 431.716894,
+      "n": 3
+     },
+     "union_physical_mb": {
+      "max": 436.723712,
+      "median": 436.59264,
+      "min": 436.170752,
+      "n": 3
+     },
+     "wall_s": {
+      "max": 0.282,
+      "median": 0.278,
+      "min": 0.277,
+      "n": 3
+     }
+    }
+   },
+   "tests_passed": [
+    149
+   ]
+  }
+ },
+ "tests": [
+  "sync_mutex",
+  "sync_semaphore",
+  "sync_mpsc"
+ ],
+ "variants": [
+  "stock",
+  "slim",
+  "slim-py"
+ ]
+}

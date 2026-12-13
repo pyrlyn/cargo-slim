@@ -203,6 +203,9 @@ only the selected profile's debug field, not the options above.
   path portability, concurrent builds, corruption and crash recovery.
   Do not publish/store credentials, private source or build-script secrets
   outside the owner's local cache.
+- [x] [Native Zig port](zig-port.md) of the wrapper, CLI, store tool and harness,
+  sharing the same store; Linux reflink (`FICLONE`) on XFS and Btrfs.
+  Linux clone-aware physical-size accounting remains open.
 
 ## P5 — Safe, explicit cleanup and linking
 

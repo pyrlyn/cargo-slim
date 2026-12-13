@@ -1,0 +1,7 @@
+.{
+    .name = .cargo_slim,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "src" },
+    .fingerprint = 0xcebcb3cca0ededd6,
+}

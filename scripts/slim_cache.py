@@ -54,7 +54,11 @@ VOLATILE_ENV = {
     "XPC_FLAGS", "XPC_SERVICE_NAME", "Apple_PubSub_Socket_Render",
     "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
 }
-VOLATILE_PREFIXES = ("CARGO_SLIM_",)
+# macOS strips DYLD_* from any process started through a system binary such
+# as /usr/bin/env (SIP), so whether the wrapper sees them depends on how it
+# was launched, not on rustc's inputs. rustc loads proc macros by absolute
+# path, so the loader search path does not change its output.
+VOLATILE_PREFIXES = ("CARGO_SLIM_", "DYLD_")
 TOKENS = {"BUILD": "@@CARGO_SLIM_BUILD_ROOT@@", "TARGET": "@@CARGO_SLIM_TARGET_ROOT@@"}
 
 
@@ -387,8 +391,14 @@ def write_atomic(store: Store, final: Path, data: bytes, mode: int) -> None:
 
 def toolchain_id(store: Store, rustc: str, env: dict[str, str]) -> str:
     """rustc -vV plus the sysroot libraries, cached by the binary's identity."""
+    import shutil
     import subprocess
 
+    # Without rustup, Cargo hands the wrapper a bare "rustc" found on PATH.
+    found = rustc if os.sep in rustc else shutil.which(rustc, path=env.get("PATH"))
+    if found is None:
+        raise FileNotFoundError(rustc)
+    rustc = found
     info = os.stat(rustc)
     probe_key = sha256_bytes(canonical([os.path.realpath(rustc), info.st_size, info.st_mtime_ns,
                                         env.get("RUSTUP_TOOLCHAIN"), env.get("RUSTUP_HOME")]))

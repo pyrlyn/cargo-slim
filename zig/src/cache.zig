@@ -1,0 +1,1173 @@
+//! Content-addressed store of completed rustc library units for stock Cargo.
+//!
+//! Used through `cargo-slim-rustc` as Cargo's RUSTC_WRAPPER. Cargo keeps its
+//! own fingerprints, scheduling and freshness decisions; the wrapper only
+//! answers "Cargo already decided to run rustc for this unit: were these
+//! exact inputs compiled before?". Anything it cannot prove equal is
+//! compiled normally.
+//!
+//! Eligible units are plain lib/rlib compiles without `-C incremental`.
+//! Incremental units, linked crate types (binaries, proc macros, tests) and
+//! anything the parser does not understand are passed through unchanged, so
+//! incremental state, debug maps and build-script behaviour stay stock.
+//!
+//! Store layout, keys and JSON are byte-compatible with scripts/slim_cache.py.
+const std = @import("std");
+const sys = @import("sys.zig");
+const json = @import("json.zig");
+const clone = @import("clone.zig");
+const Allocator = std.mem.Allocator;
+const Value = json.Value;
+const Sha256 = std.crypto.hash.sha2.Sha256;
+const HmacSha256 = std.crypto.auth.hmac.sha2.HmacSha256;
+
+pub const SCHEMA = 1;
+pub const STORE_ENV = "CARGO_SLIM_STORE";
+pub const DISABLE_ENV = "CARGO_SLIM_CACHE";
+const MAX_VARIANTS = 16;
+
+// rustc options that consume a value, either as the next argument or inline.
+const VALUE_OPTIONS = [_][]const u8{
+    "--crate-name", "--edition",            "--error-format", "--json",      "--crate-type", "--emit",
+    "--codegen",    "--cfg",                "--check-cfg",    "--extern",    "--out-dir",    "--cap-lints",
+    "--target",     "--print",              "--force-warn",   "--sysroot",   "--remap-path-prefix",
+    "--diagnostic-width", "--color", "--allow", "--warn", "--deny", "--forbid",
+    "--crate-attr", "--env-set",            "--explain",
+};
+const SHORT_VALUE_OPTIONS = [_][]const u8{ "-C", "-L", "-l", "-Z", "-A", "-W", "-D", "-F", "-o" };
+const FLAG_OPTIONS = [_][]const u8{ "-g", "-O", "--test", "--bench", "-v", "-vV", "--verbose", "-V", "--version", "-h", "--help" };
+
+// Variables that differ between terminals or runs without changing rustc's
+// output. Everything else in the environment is part of the key, hashed.
+const VOLATILE_ENV = [_][]const u8{
+    "CARGO_MAKEFLAGS", "MAKEFLAGS", "MFLAGS", "PWD", "OLDPWD", "SHLVL", "_",
+    "TERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TERM_SESSION_ID", "COLORTERM",
+    "COLUMNS", "LINES", "TMPDIR", "SSH_AUTH_SOCK", "SSH_AGENT_PID", "SSH_CONNECTION",
+    "SSH_CLIENT", "SSH_TTY", "DISPLAY", "WINDOWID", "ITERM_SESSION_ID",
+    "__CF_USER_TEXT_ENCODING", "SECURITYSESSIONID", "LaunchInstanceID",
+    "XPC_FLAGS", "XPC_SERVICE_NAME", "Apple_PubSub_Socket_Render",
+    "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+};
+// macOS strips DYLD_* from any process started through a system binary such
+// as /usr/bin/env (SIP), so whether a wrapper sees them depends on how it was
+// launched, not on rustc's inputs. rustc loads proc macros by absolute path,
+// so the loader search path does not change its output.
+const VOLATILE_PREFIXES = [_][]const u8{ "CARGO_SLIM_", "DYLD_" };
+pub const BUILD_TOKEN = "@@CARGO_SLIM_BUILD_ROOT@@";
+pub const TARGET_TOKEN = "@@CARGO_SLIM_TARGET_ROOT@@";
+
+fn member(list: []const []const u8, s: []const u8) bool {
+    for (list) |item| if (std.mem.eql(u8, item, s)) return true;
+    return false;
+}
+
+pub fn isValueOption(s: []const u8) bool {
+    return member(&VALUE_OPTIONS, s) or member(&SHORT_VALUE_OPTIONS, s);
+}
+
+fn isVolatile(name: []const u8) bool {
+    if (member(&VOLATILE_ENV, name)) return true;
+    for (VOLATILE_PREFIXES) |p| if (std.mem.startsWith(u8, name, p)) return true;
+    return false;
+}
+
+// ------------------------------------------------------------------ errors
+
+/// The invocation is not provably cacheable; pass it to rustc untouched.
+/// The reason is kept in `why` (Zig errors carry no payload).
+pub const Ineligible = error.Ineligible;
+pub var why: []const u8 = "";
+
+pub fn ineligible(reason: []const u8) error{Ineligible} {
+    why = reason;
+    return error.Ineligible;
+}
+
+pub const Error = error{ Ineligible, DigestMismatch } || sys.Error || Allocator.Error;
+
+// ------------------------------------------------------------------ hashing
+
+pub fn sha256Hex(data: []const u8) [64]u8 {
+    var d: [32]u8 = undefined;
+    Sha256.hash(data, &d, .{});
+    return std.fmt.bytesToHex(d, .lower);
+}
+
+pub fn canonicalHash(gpa: Allocator, v: Value) Allocator.Error![64]u8 {
+    return sha256Hex(try json.canonical(gpa, v));
+}
+
+pub fn defaultStore(gpa: Allocator, env: sys.Env) Allocator.Error![]const u8 {
+    if (env.get(STORE_ENV)) |s| if (s.len > 0) return s;
+    const home = env.get("HOME") orelse "";
+    if (sys.is_darwin) return std.fs.path.join(gpa, &.{ home, "Library", "Caches", "cargo-slim", "store-v1" });
+    const xdg = env.get("XDG_CACHE_HOME") orelse "";
+    const base = if (xdg.len > 0) xdg else try std.fs.path.join(gpa, &.{ home, ".cache" });
+    return std.fs.path.join(gpa, &.{ base, "cargo-slim", "store-v1" });
+}
+
+// ------------------------------------------------------------------ arguments
+
+pub const Extern = struct { name: []const u8, path: []const u8 };
+
+pub const Invocation = struct {
+    rustc: []const u8,
+    args: []const []const u8,
+    crate_name: []const u8 = "",
+    extra: []const u8 = "",
+    input: []const u8 = "",
+    out_dir: ?[]const u8 = null,
+    crate_types: std.ArrayList([]const u8) = .empty,
+    emits: std.ArrayList([]const u8) = .empty,
+    externs: std.ArrayList(Extern) = .empty,
+    incremental: bool = false,
+    is_test: bool = false,
+    native: bool = false,
+
+    pub fn unit(inv: Invocation, gpa: Allocator) Allocator.Error![]const u8 {
+        return std.mem.concat(gpa, u8, &.{ inv.crate_name, inv.extra });
+    }
+};
+
+const Opt = struct { name: []const u8, value: ?[]const u8 };
+
+fn splitOnce(s: []const u8, sep: u8) struct { []const u8, ?[]const u8 } {
+    const at = std.mem.indexOfScalar(u8, s, sep) orelse return .{ s, null };
+    return .{ s[0..at], s[at + 1 ..] };
+}
+
+fn appendSplit(gpa: Allocator, list: *std.ArrayList([]const u8), value: []const u8) Allocator.Error!void {
+    var it = std.mem.splitScalar(u8, value, ',');
+    while (it.next()) |part| try list.append(gpa, part);
+}
+
+/// Parse a rustc command line; Ineligible for anything uncertain.
+pub fn parse(gpa: Allocator, argv: []const []const u8) Error!*Invocation {
+    if (argv.len == 0 or !std.mem.startsWith(u8, sys.basename(argv[0]), "rustc")) return ineligible("foreign-wrapper");
+    const inv = try gpa.create(Invocation);
+    inv.* = .{ .rustc = argv[0], .args = argv[1..] };
+    var options: std.ArrayList(Opt) = .empty;
+    var positional: std.ArrayList([]const u8) = .empty;
+    const args = inv.args;
+    var i: usize = 0;
+    while (i < args.len) : (i += 1) {
+        const arg = args[i];
+        if (std.mem.startsWith(u8, arg, "@")) return ineligible("argfile");
+        if (std.mem.eql(u8, arg, "-")) return ineligible("stdin-input");
+        if (!std.mem.startsWith(u8, arg, "-")) {
+            try positional.append(gpa, arg);
+        } else if (member(&FLAG_OPTIONS, arg)) {
+            try options.append(gpa, .{ .name = arg, .value = null });
+        } else if (isValueOption(arg)) {
+            if (i + 1 == args.len) return ineligible("truncated-option");
+            try options.append(gpa, .{ .name = arg, .value = args[i + 1] });
+            i += 1;
+        } else if (std.mem.startsWith(u8, arg, "--") and std.mem.indexOfScalar(u8, arg, '=') != null and
+            member(&VALUE_OPTIONS, splitOnce(arg, '=')[0]))
+        {
+            const parts = splitOnce(arg, '=');
+            try options.append(gpa, .{ .name = parts[0], .value = parts[1] });
+        } else if (arg.len > 2 and member(&SHORT_VALUE_OPTIONS, arg[0..2])) {
+            try options.append(gpa, .{ .name = arg[0..2], .value = arg[2..] });
+        } else {
+            // Only the option name is reported; values may be sensitive.
+            const name = splitOnce(arg, '=')[0];
+            return ineligible(try std.mem.concat(gpa, u8, &.{ "unknown-option:", name[0..@min(name.len, 32)] }));
+        }
+    }
+    for (options.items) |opt| {
+        const n = opt.name;
+        const v = opt.value orelse "";
+        if (std.mem.eql(u8, n, "--crate-name")) {
+            inv.crate_name = v;
+        } else if (std.mem.eql(u8, n, "--out-dir")) {
+            inv.out_dir = v;
+        } else if (std.mem.eql(u8, n, "--crate-type")) {
+            try appendSplit(gpa, &inv.crate_types, v);
+        } else if (std.mem.eql(u8, n, "--emit")) {
+            try appendSplit(gpa, &inv.emits, v);
+        } else if (std.mem.eql(u8, n, "-C") or std.mem.eql(u8, n, "--codegen")) {
+            const parts = splitOnce(v, '=');
+            if (std.mem.eql(u8, parts[0], "incremental")) {
+                inv.incremental = true;
+            } else if (std.mem.eql(u8, parts[0], "extra-filename")) {
+                inv.extra = parts[1] orelse "";
+            }
+        } else if (std.mem.eql(u8, n, "--extern")) {
+            const parts = splitOnce(v, '=');
+            try inv.externs.append(gpa, .{ .name = parts[0], .path = parts[1] orelse "" });
+        } else if (std.mem.eql(u8, n, "--test")) {
+            inv.is_test = true;
+        } else if (std.mem.eql(u8, n, "-l") or (std.mem.eql(u8, n, "-L") and !std.mem.startsWith(u8, v, "dependency="))) {
+            inv.native = true;
+        } else if (std.mem.eql(u8, n, "-o") or std.mem.eql(u8, n, "--print")) {
+            return ineligible("not-a-unit");
+        }
+    }
+    if (positional.items.len != 1) return ineligible("not-a-unit");
+    inv.input = positional.items[0];
+    return inv;
+}
+
+fn isLibType(t: []const u8) bool {
+    return std.mem.eql(u8, t, "lib") or std.mem.eql(u8, t, "rlib");
+}
+
+pub fn checkEligible(inv: *const Invocation) Error!void {
+    // Most specific reason first, so diagnostics name the real cause.
+    if (inv.incremental) return ineligible("incremental");
+    if (inv.is_test or inv.crate_types.items.len == 0) return ineligible("linked-crate-type");
+    for (inv.crate_types.items) |t| if (!isLibType(t)) return ineligible("linked-crate-type");
+    if (inv.crate_name.len == 0 or inv.out_dir == null or inv.extra.len == 0) return ineligible("not-a-cargo-unit");
+    if (!std.fs.path.isAbsolute(inv.out_dir.?)) return ineligible("relative-out-dir");
+    if (inv.native) return ineligible("native-link-inputs");
+    var dep_info = false;
+    for (inv.emits.items) |emit| {
+        if (std.mem.indexOfScalar(u8, emit, '=') != null) return ineligible("emit-path");
+    }
+    for (inv.emits.items) |emit| {
+        if (!member(&.{ "dep-info", "metadata", "link" }, emit)) return ineligible("emit-kinds");
+        if (std.mem.eql(u8, emit, "dep-info")) dep_info = true;
+    }
+    if (inv.emits.items.len == 0 or !dep_info) return ineligible("emit-kinds");
+    for (inv.externs.items) |e| if (e.path.len > 0 and !sys.isFile(e.path)) return ineligible("missing-extern");
+    if (!sys.isFile(inv.input)) return ineligible("missing-input");
+}
+
+fn hasEmit(inv: *const Invocation, kind: []const u8) bool {
+    return member(inv.emits.items, kind);
+}
+
+/// name -> kind of the files rustc writes for the requested emits.
+fn expectedOutputs(gpa: Allocator, inv: *const Invocation) Allocator.Error!std.StringArrayHashMapUnmanaged([]const u8) {
+    const stem = try inv.unit(gpa);
+    var names: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
+    if (hasEmit(inv, "link")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rlib", .{stem}), "link");
+    if (hasEmit(inv, "metadata")) try names.put(gpa, try std.fmt.allocPrint(gpa, "lib{s}.rmeta", .{stem}), "metadata");
+    if (hasEmit(inv, "dep-info")) try names.put(gpa, try std.fmt.allocPrint(gpa, "{s}.d", .{stem}), "dep-info");
+    return names;
+}
+
+// ------------------------------------------------------------------ roots
+
+pub const Roots = struct {
+    build: []const u8,
+    target: ?[]const u8 = null,
+
+    fn ordered(r: Roots) [2]?Root {
+        // Longest root first, so a root nested in another is replaced first.
+        const b = Root{ .name = "BUILD", .path = r.build, .token = BUILD_TOKEN };
+        const t: ?Root = if (r.target) |p| Root{ .name = "TARGET", .path = p, .token = TARGET_TOKEN } else null;
+        if (t != null and t.?.path.len > b.path.len) return .{ t, b };
+        return .{ b, t };
+    }
+
+    pub fn get(r: Roots, name: []const u8) ?[]const u8 {
+        if (std.mem.eql(u8, name, "BUILD")) return r.build;
+        if (std.mem.eql(u8, name, "TARGET")) return r.target;
+        return null;
+    }
+};
+
+const Root = struct { name: []const u8, path: []const u8, token: []const u8 };
+
+/// Cargo marks both target-dir and build-dir roots with CACHEDIR.TAG.
+fn buildRoot(gpa: Allocator, out_dir: []const u8) Error![]const u8 {
+    var dir: ?[]const u8 = out_dir;
+    while (dir) |d| : (dir = std.fs.path.dirname(d)) {
+        const tag = try std.fs.path.join(gpa, &.{ d, "CACHEDIR.TAG" });
+        if (sys.isFile(tag)) return d;
+    }
+    return ineligible("unknown-build-root");
+}
+
+pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env) Error!Roots {
+    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?) };
+    if (env.get("CARGO_TARGET_DIR")) |target| {
+        if (target.len > 0 and std.fs.path.isAbsolute(target) and !std.mem.eql(u8, target, roots.build)) {
+            roots.target = std.mem.trimEnd(u8, target, "/");
+        }
+    }
+    return roots;
+}
+
+pub fn normalize(gpa: Allocator, text: []const u8, roots: Roots) Allocator.Error![]const u8 {
+    var out = text;
+    for (roots.ordered()) |maybe| {
+        const root = maybe orelse continue;
+        if (root.path.len == 0) continue;
+        out = try std.mem.replaceOwned(u8, gpa, out, root.path, root.token);
+    }
+    return out;
+}
+
+/// Replace local roots in rustc's text outputs (dep-info, JSON diagnostics).
+pub fn templateBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
+    if (std.mem.indexOf(u8, data, BUILD_TOKEN) != null or std.mem.indexOf(u8, data, TARGET_TOKEN) != null)
+        return ineligible("token-collision");
+    var out = data;
+    for (roots.ordered()) |maybe| {
+        const root = maybe orelse continue;
+        // JSON diagnostics would carry an escaped spelling that a plain
+        // substitution cannot restore exactly; such roots are not cached.
+        if (json.needsEscape(root.path)) return ineligible("escaped-root");
+        if (root.path.len == 0) continue;
+        out = try std.mem.replaceOwned(u8, gpa, out, root.path, root.token);
+    }
+    return out;
+}
+
+pub fn renderBytes(gpa: Allocator, data: []const u8, roots: Roots) Error![]const u8 {
+    var out = data;
+    inline for (.{ .{ "BUILD", BUILD_TOKEN }, .{ "TARGET", TARGET_TOKEN } }) |pair| {
+        if (std.mem.indexOf(u8, out, pair[1]) != null) {
+            const root = roots.get(pair[0]) orelse return ineligible("missing-root");
+            out = try std.mem.replaceOwned(u8, gpa, out, pair[1], root);
+        }
+    }
+    return out;
+}
+
+pub const EnvDep = struct { name: []const u8, value: ?[]const u8 };
+
+pub const DepInfo = struct { inputs: [][]const u8, env_deps: []EnvDep };
+
+/// Inputs and tracked environment variables from rustc's Makefile dep-info.
+pub fn parseDepInfo(gpa: Allocator, text: []const u8) Allocator.Error!DepInfo {
+    var inputs: std.ArrayList([]const u8) = .empty;
+    var env_deps: std.ArrayList(EnvDep) = .empty;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |raw| {
+        const line = std.mem.trimEnd(u8, raw, "\r");
+        if (std.mem.startsWith(u8, line, "# env-dep:")) {
+            const parts = splitOnce(line["# env-dep:".len..], '=');
+            // A later line for the same name wins, as in a Python dict.
+            for (env_deps.items) |*e| {
+                if (std.mem.eql(u8, e.name, parts[0])) {
+                    e.value = parts[1];
+                    break;
+                }
+            } else try env_deps.append(gpa, .{ .name = parts[0], .value = parts[1] });
+            continue;
+        }
+        if (line.len == 0 or line[0] == '#') continue;
+        // "path:" lines (no prerequisites) list every input file once.
+        if (std.mem.endsWith(u8, line, ":") and !std.mem.endsWith(u8, line, "\\:")) {
+            try inputs.append(gpa, try std.mem.replaceOwned(u8, gpa, line[0 .. line.len - 1], "\\ ", " "));
+        }
+    }
+    return .{ .inputs = try inputs.toOwnedSlice(gpa), .env_deps = try env_deps.toOwnedSlice(gpa) };
+}
+
+// ------------------------------------------------------------------ store
+
+pub const Store = struct {
+    gpa: Allocator,
+    root: []const u8,
+
+    pub fn path(s: Store, parts: []const []const u8) Allocator.Error![]const u8 {
+        var all: std.ArrayList([]const u8) = .empty;
+        try all.append(s.gpa, s.root);
+        try all.appendSlice(s.gpa, parts);
+        return std.fs.path.join(s.gpa, all.items);
+    }
+
+    pub fn open(gpa: Allocator, root: []const u8, create: bool) Error!Store {
+        const s = Store{ .gpa = gpa, .root = root };
+        if (!sys.exists(root)) {
+            if (!create) return ineligible("no-store");
+            try sys.mkdirAll(root, 0o700);
+        }
+        const info = try sys.lstat(root);
+        // The store is per user: never trust or write a directory someone
+        // else controls, and never let others read compiled code or keys.
+        if (!info.isDir() or info.uid != sys.getuid() or info.mode & 0o077 != 0) return ineligible("unsafe-store");
+        for ([_][]const u8{ "objects", "entries", "ident", "tmp", "quarantine", "log", "toolchains" }) |name| {
+            try sys.mkdirOk(try s.path(&.{name}), 0o700);
+        }
+        const version = try s.path(&.{"VERSION"});
+        const expected = std.fmt.comptimePrint("cargo-slim-store {d}", .{SCHEMA});
+        if (!sys.exists(version)) {
+            try s.writeAtomic(version, expected ++ "\n", 0o600);
+        } else {
+            const text = try sys.readFile(gpa, version);
+            if (!std.mem.eql(u8, std.mem.trim(u8, text, " \t\r\n"), expected)) return ineligible("store-version");
+        }
+        return s;
+    }
+
+    pub fn secret(s: Store) Error![32]u8 {
+        const p = try s.path(&.{"secret"});
+        if (sys.createExcl(p, 0o600)) |fd| {
+            defer sys.close(fd);
+            var raw: [32]u8 = undefined;
+            sys.randomBytes(&raw);
+            try sys.writeAll(fd, &raw);
+            try sys.fsync(fd);
+        } else |err| if (err != error.Exists) return err;
+        const data = try sys.readFile(s.gpa, p);
+        if (data.len != 32) return ineligible("store-secret");
+        return data[0..32].*;
+    }
+
+    pub fn objectPath(s: Store, digest: []const u8) Allocator.Error![]const u8 {
+        return s.path(&.{ "objects", digest[0..2], digest });
+    }
+
+    pub fn entryDir(s: Store, key: []const u8) Allocator.Error![]const u8 {
+        return s.path(&.{ "entries", key[0..2], key });
+    }
+
+    pub fn identPath(s: Store, digest: []const u8) Allocator.Error![]const u8 {
+        return s.path(&.{ "ident", digest[0..2], digest });
+    }
+
+    pub fn tmpPath(s: Store, label: []const u8) Allocator.Error![]const u8 {
+        const name = try std.fmt.allocPrint(s.gpa, "{s}.{d}.{s}", .{ label, sys.getpid(), sys.randomHex(6) });
+        return s.path(&.{ "tmp", name });
+    }
+
+    pub fn quarantine(s: Store, file: []const u8, reason: []const u8) void {
+        const name = std.fmt.allocPrint(s.gpa, "{d}-{s}-{s}", .{ @as(i64, @intFromFloat(@floor(sys.now()))), reason, sys.basename(file) }) catch return;
+        const target = s.path(&.{ "quarantine", name }) catch return;
+        // Another process may already have moved it.
+        sys.rename(file, target) catch {};
+    }
+
+    /// Publish an immutable blob; clone it from `source` when possible.
+    pub fn putBlob(s: Store, data: []const u8, digest: []const u8, source: ?[]const u8) Error![]const u8 {
+        const final = try s.objectPath(digest);
+        if (sys.exists(final)) return "present";
+        try sys.mkdirOk(sys.dirname(final), 0o700);
+        const src = source orelse {
+            try s.writeAtomic(final, data, 0o444);
+            return "write";
+        };
+        const tmp = try s.tmpPath(sys.basename(final));
+        defer sys.unlinkIfExists(tmp);
+        // The blob must hold exactly the bytes that were hashed and scanned.
+        const method = clone.materializeVerified(src, tmp, digest, true) catch |err| {
+            if (err == error.DigestMismatch) return ineligible("output-changed");
+            return err;
+        };
+        try sys.chmod(tmp, 0o444);
+        try sys.rename(tmp, final);
+        try sys.fsyncDir(sys.dirname(final));
+        return method.name();
+    }
+
+    pub fn log(s: Store, event: Value) Error!void {
+        var line = try json.canonical(s.gpa, event);
+        line = try std.mem.concat(s.gpa, u8, &.{ line, "\n" });
+        const fd = try sys.openAppend(try s.path(&.{ "log", "events.jsonl" }), 0o600);
+        defer sys.close(fd);
+        try sys.writeAll(fd, line);
+    }
+
+    pub fn writeAtomic(s: Store, final: []const u8, data: []const u8, mode: u32) Error!void {
+        const tmp = try s.tmpPath(sys.basename(final));
+        defer sys.unlinkIfExists(tmp);
+        const fd = try sys.createExcl(tmp, 0o600);
+        {
+            defer sys.close(fd);
+            try sys.writeAll(fd, data);
+            try sys.fsync(fd);
+        }
+        try sys.chmod(tmp, mode);
+        try sys.rename(tmp, final);
+        try sys.fsyncDir(sys.dirname(final));
+    }
+};
+
+// ------------------------------------------------------------------ keys
+
+fn cleanEnv(gpa: Allocator, env: sys.Env) Allocator.Error!sys.Env {
+    var out: sys.Env = .{};
+    var it = env.map.iterator();
+    while (it.next()) |kv| if (!member(&VOLATILE_ENV, kv.key_ptr.*)) try out.put(gpa, kv.key_ptr.*, kv.value_ptr.*);
+    return out;
+}
+
+/// rustc -vV plus the sysroot libraries, cached by the binary's identity.
+pub fn toolchainId(store: Store, rustc_arg: []const u8, env: sys.Env) Error![]const u8 {
+    const gpa = store.gpa;
+    // Without rustup, Cargo hands the wrapper a bare "rustc" found on PATH.
+    const rustc = sys.which(gpa, env, rustc_arg) orelse return error.NotFound;
+    const info = try sys.stat(rustc);
+    var probe = json.array(gpa);
+    try json.push(&probe, json.str(try sys.realpath(gpa, rustc)));
+    try json.push(&probe, json.int(info.size));
+    try json.push(&probe, json.int(info.mtime_ns));
+    try json.push(&probe, json.optStr(env.get("RUSTUP_TOOLCHAIN")));
+    try json.push(&probe, json.optStr(env.get("RUSTUP_HOME")));
+    const probe_key = try canonicalHash(gpa, probe);
+    const cached = try store.path(&.{ "toolchains", try std.fmt.allocPrint(gpa, "{s}.json", .{probe_key}) });
+    if (sys.readFile(gpa, cached)) |text| {
+        if (json.parse(gpa, text)) |v| if (json.getStr(v, "id")) |id| return id else {} else |_| {}
+    } else |_| {}
+    const clean = try cleanEnv(gpa, env);
+    const version = try runChecked(gpa, &.{ rustc, "-vV" }, clean);
+    const sysroot = std.mem.trim(u8, try runChecked(gpa, &.{ rustc, "--print", "sysroot" }, clean), " \t\r\n");
+    var dirs: std.ArrayList([]const u8) = .empty;
+    const rustlib = try std.fs.path.join(gpa, &.{ sysroot, "lib", "rustlib" });
+    if (sys.sortedListDir(gpa, rustlib)) |targets| {
+        for (targets) |t| {
+            const d = try std.fs.path.join(gpa, &.{ rustlib, t, "lib" });
+            if (sys.isDir(d)) try dirs.append(gpa, d);
+        } // glob("rustlib/*/lib") yields matches sorted by our sort below
+    } else |_| {}
+    try dirs.append(gpa, try std.fs.path.join(gpa, &.{ sysroot, "lib" }));
+    var libs = json.array(gpa);
+    for (dirs.items) |dir| {
+        const names = sys.sortedListDir(gpa, dir) catch return error.Sys;
+        for (names) |name| {
+            const full = try std.fs.path.join(gpa, &.{ dir, name });
+            const st = sys.stat(full) catch continue;
+            if (!st.isReg()) continue;
+            var row = json.array(gpa);
+            try json.push(&row, json.str(full[sysroot.len + 1 ..]));
+            try json.push(&row, json.int(st.size));
+            try json.push(&row, json.int(st.mtime_ns));
+            try json.push(&libs, row);
+        }
+    }
+    var whole = json.object();
+    try json.put(gpa, &whole, "version", json.str(version));
+    try json.put(gpa, &whole, "sysroot", json.str(sysroot));
+    try json.put(gpa, &whole, "libs", libs);
+    const ident = try canonicalHash(gpa, whole);
+    var record = json.object();
+    try json.put(gpa, &record, "id", json.str(&ident));
+    var first_line = std.mem.splitScalar(u8, version, '\n');
+    try json.put(gpa, &record, "version", json.str(first_line.first()));
+    try store.writeAtomic(cached, try json.canonical(gpa, record), 0o600);
+    return gpa.dupe(u8, &ident);
+}
+
+fn runChecked(gpa: Allocator, argv: []const []const u8, env: sys.Env) Error![]const u8 {
+    const out = try sys.run(gpa, argv, .{ .env = env });
+    if (out.code != 0) return ineligible("toolchain-probe-failed");
+    return out.stdout;
+}
+
+pub fn mac(gpa: Allocator, secret: [32]u8, value: []const u8) Allocator.Error![]const u8 {
+    var out: [32]u8 = undefined;
+    HmacSha256.create(&out, value, &secret);
+    const hex = std.fmt.bytesToHex(out, .lower);
+    return gpa.dupe(u8, hex[0..32]);
+}
+
+fn requireUtf8(s: []const u8) Error!void {
+    // Python hashes str.encode(), which refuses undecodable bytes.
+    if (!std.unicode.utf8ValidateSlice(s)) return ineligible("non-utf8");
+}
+
+fn macNormalized(gpa: Allocator, secret: [32]u8, value: []const u8, roots: Roots) Error![]const u8 {
+    const n = try normalize(gpa, value, roots);
+    try requireUtf8(n);
+    return mac(gpa, secret, n);
+}
+
+fn envDigests(gpa: Allocator, env: sys.Env, roots: Roots, secret: [32]u8) Error!Value {
+    var out = json.object();
+    var it = env.map.iterator();
+    while (it.next()) |kv| {
+        if (isVolatile(kv.key_ptr.*)) continue;
+        try requireUtf8(kv.key_ptr.*);
+        try json.put(gpa, &out, kv.key_ptr.*, json.str(try macNormalized(gpa, secret, kv.value_ptr.*, roots)));
+    }
+    return out;
+}
+
+/// Per-process file digest memo keyed by inode identity.
+pub const Hasher = struct {
+    memo: std.AutoHashMapUnmanaged([4]i128, [64]u8) = .empty,
+
+    pub fn file(h: *Hasher, gpa: Allocator, p: []const u8) Error![64]u8 {
+        const st = try sys.stat(p);
+        const id = [4]i128{ st.dev, st.ino, st.size, st.mtime_ns };
+        if (h.memo.get(id)) |d| return d;
+        const d = try clone.hashFile(p, false);
+        try h.memo.put(gpa, id, d);
+        return d;
+    }
+};
+
+fn isHex64(s: []const u8) bool {
+    if (s.len != 64) return false;
+    for (s) |ch| if (!std.ascii.isDigit(ch) and !(ch >= 'a' and ch <= 'f')) return false;
+    return true;
+}
+
+fn externIdentity(store: Store, hasher: *Hasher, p: []const u8) Error![]const u8 {
+    const gpa = store.gpa;
+    if (p.len == 0) return "sysroot";
+    const digest = try hasher.file(gpa, p);
+    // A proc-macro dylib embeds its build root, so its bytes differ per
+    // worktree. Its recorded compile identity is what consumers depend on.
+    const recorded_text = sys.readFile(gpa, try store.identPath(&digest)) catch
+        return std.mem.concat(gpa, u8, &.{ "raw:", &digest });
+    const recorded = std.mem.trim(u8, recorded_text, " \t\r\n");
+    if (isHex64(recorded)) return std.mem.concat(gpa, u8, &.{ "ident:", recorded });
+    return std.mem.concat(gpa, u8, &.{ "raw:", &digest });
+}
+
+pub const Key = struct { l1: [64]u8, dims: Value };
+
+pub fn computeKey(store: Store, inv: *const Invocation, env: sys.Env, cwd: []const u8, roots: Roots, secret: [32]u8, hasher: *Hasher) Error!Key {
+    const gpa = store.gpa;
+    var dims = json.object();
+    try json.put(gpa, &dims, "schema", json.int(SCHEMA));
+    try json.put(gpa, &dims, "toolchain", json.str(try toolchainId(store, inv.rustc, env)));
+    var args = json.array(gpa);
+    for (inv.args) |arg| try json.push(&args, json.str(try macNormalized(gpa, secret, arg, roots)));
+    try json.put(gpa, &dims, "args", args);
+    try json.put(gpa, &dims, "cwd", json.str(try macNormalized(gpa, secret, cwd, roots)));
+    try json.put(gpa, &dims, "env", try envDigests(gpa, env, roots, secret));
+    var externs = json.object();
+    for (inv.externs.items, 0..) |e, i| {
+        try requireUtf8(e.name);
+        try json.put(gpa, &externs, try std.fmt.allocPrint(gpa, "{d}:{s}", .{ i, e.name }), json.str(try externIdentity(store, hasher, e.path)));
+    }
+    try json.put(gpa, &dims, "externs", externs);
+    return .{ .l1 = try canonicalHash(gpa, dims), .dims = dims };
+}
+
+/// Option names for each argument position, never option values.
+pub fn argLabels(gpa: Allocator, args: []const []const u8) Allocator.Error!Value {
+    var labels = json.array(gpa);
+    var expect: ?[]const u8 = null;
+    for (args) |arg| {
+        if (expect) |opt| {
+            const key = if (member(&.{ "-C", "--codegen", "-Z" }, opt)) splitOnce(arg, '=')[0] else "";
+            const head = std.mem.trim(u8, try std.fmt.allocPrint(gpa, "{s} {s}", .{ opt, key }), " ");
+            try json.push(&labels, json.str(try std.mem.concat(gpa, u8, &.{ head, "=..." })));
+            expect = null;
+        } else if (!std.mem.startsWith(u8, arg, "-")) {
+            try json.push(&labels, json.str("(input)"));
+        } else if (isValueOption(arg)) {
+            try json.push(&labels, json.str(arg));
+            expect = arg;
+        } else if (arg.len > 2 and (std.mem.startsWith(u8, arg, "-C") or std.mem.startsWith(u8, arg, "-Z"))) {
+            try json.push(&labels, json.str(try std.fmt.allocPrint(gpa, "{s} {s}=...", .{ arg[0..2], splitOnce(arg[2..], '=')[0] })));
+        } else {
+            const parts = splitOnce(arg, '=');
+            try json.push(&labels, json.str(try std.mem.concat(gpa, u8, &.{ parts[0], if (parts[1] != null) "=..." else "" })));
+        }
+    }
+    return labels;
+}
+
+fn prefix(s: []const u8, n: usize) []const u8 {
+    return s[0..@min(s.len, n)];
+}
+
+/// Compact per-dimension digests for the event log (no raw values).
+pub fn shortDims(gpa: Allocator, dims: Value) Allocator.Error!Value {
+    var out = json.object();
+    try json.put(gpa, &out, "toolchain", json.str(prefix(json.getStr(dims, "toolchain") orelse "", 16)));
+    var args = json.array(gpa);
+    if (json.get(dims, "args")) |a| if (a == .array) for (a.array.items) |item| {
+        try json.push(&args, json.str(prefix(if (item == .string) item.string else "", 12)));
+    };
+    try json.put(gpa, &out, "args", args);
+    try json.put(gpa, &out, "cwd", json.str(prefix(json.getStr(dims, "cwd") orelse "", 16)));
+    inline for (.{ .{ "env", 12 }, .{ "externs", 24 } }) |spec| {
+        var map = json.object();
+        if (json.get(dims, spec[0])) |m| if (m == .object) {
+            var it = m.object.iterator();
+            while (it.next()) |kv| {
+                const v = kv.value_ptr.*;
+                try json.put(gpa, &map, kv.key_ptr.*, json.str(prefix(if (v == .string) v.string else "", spec[1])));
+            }
+        };
+        try json.put(gpa, &out, spec[0], map);
+    }
+    return out;
+}
+
+// ------------------------------------------------------------------ lookup
+
+pub const Kind = enum { pass, hit, miss, observe };
+
+pub const Decision = struct {
+    kind: Kind,
+    reason: []const u8,
+    inv: ?*Invocation = null,
+    key: ?Key = null,
+    roots: ?Roots = null,
+    entry: ?Value = null,
+    entry_path: ?[]const u8 = null,
+    store: ?Store = null,
+    secret: [32]u8 = @splat(0),
+    hasher: ?*Hasher = null,
+};
+
+fn loadEntry(store: Store, p: []const u8) ?Value {
+    const text = sys.readFile(store.gpa, p) catch |err| {
+        if (err != error.NotFound) store.quarantine(p, "entry");
+        return null;
+    };
+    const entry = json.parse(store.gpa, text) catch {
+        store.quarantine(p, "entry");
+        return null;
+    };
+    if (validEntry(entry)) return entry;
+    store.quarantine(p, "entry");
+    return null;
+}
+
+fn validEntry(entry: Value) bool {
+    if (entry != .object) return false;
+    const schema = json.get(entry, "schema") orelse return false;
+    if (schema != .integer or schema.integer != SCHEMA) return false;
+    const outputs = json.get(entry, "outputs") orelse return false;
+    if (outputs != .array) return false;
+    for (outputs.array.items) |o| {
+        const name = json.getStr(o, "name") orelse return false;
+        if (std.mem.indexOfScalar(u8, name, '/') != null) return false;
+        const digest = json.getStr(o, "sha256") orelse return false;
+        if (digest.len != 64) return false;
+        // Restores read these; a malformed entry must not crash them.
+        if (json.getInt(o, "mode") == null or json.getInt(o, "size") == null) return false;
+    }
+    return true;
+}
+
+/// null when the entry applies here, else the first mismatch reason.
+fn matchEntry(gpa: Allocator, entry: Value, roots: Roots, env: sys.Env, secret: [32]u8, hasher: *Hasher) Error!?[]const u8 {
+    if (json.get(entry, "pinned")) |pinned| if (pinned == .object) {
+        var it = pinned.object.iterator();
+        while (it.next()) |kv| {
+            const here = roots.get(kv.key_ptr.*);
+            const v = kv.value_ptr.*;
+            if (here == null or v != .string or !std.mem.eql(u8, here.?, v.string))
+                return try std.mem.concat(gpa, u8, &.{ "path-pinned:", kv.key_ptr.* });
+        }
+    };
+    if (json.get(entry, "env_deps")) |deps| if (deps == .object) {
+        var it = deps.object.iterator();
+        while (it.next()) |kv| {
+            const current: ?[]const u8 = if (env.get(kv.key_ptr.*)) |v| try macNormalized(gpa, secret, v, roots) else null;
+            const expected = kv.value_ptr.*;
+            const same = if (current) |cur| expected == .string and std.mem.eql(u8, cur, expected.string) else expected == .null;
+            if (!same) return try std.mem.concat(gpa, u8, &.{ "env-dep-changed:", kv.key_ptr.* });
+        }
+    };
+    if (json.get(entry, "inputs")) |inputs| if (inputs == .array) for (inputs.array.items) |pair| {
+        if (pair != .array or pair.array.items.len != 2 or pair.array.items[0] != .string or pair.array.items[1] != .string)
+            return "input-missing";
+        const p = renderBytes(gpa, pair.array.items[0].string, roots) catch return "input-missing";
+        const digest = hasher.file(gpa, p) catch return "input-missing";
+        if (!std.mem.eql(u8, &digest, pair.array.items[1].string)) return "input-changed";
+    };
+    return null;
+}
+
+/// A non-incremental proc macro: compiled normally, identity recorded.
+fn observable(inv: *const Invocation) bool {
+    if (inv.crate_types.items.len != 1 or !std.mem.eql(u8, inv.crate_types.items[0], "proc-macro")) return false;
+    if (inv.incremental or inv.native or inv.extra.len == 0) return false;
+    const out = inv.out_dir orelse return false;
+    if (!std.fs.path.isAbsolute(out) or !hasEmit(inv, "dep-info")) return false;
+    for (inv.emits.items) |e| if (std.mem.indexOfScalar(u8, e, '=') != null) return false;
+    if (!sys.isFile(inv.input)) return false;
+    for (inv.externs.items) |e| if (e.path.len > 0 and !sys.isFile(e.path)) return false;
+    return true;
+}
+
+const Candidate = struct { path: []const u8, mtime_ns: i128 };
+
+fn newerFirst(_: void, a: Candidate, b: Candidate) bool {
+    return a.mtime_ns > b.mtime_ns;
+}
+
+const Prepared = struct {
+    inv: ?*Invocation = null,
+    mode: Kind = .miss,
+    roots: Roots = undefined,
+    store: Store = undefined,
+    secret: [32]u8 = undefined,
+    key: Key = undefined,
+};
+
+fn prepare(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []const u8, store_root: ?[]const u8, hasher: *Hasher, p: *Prepared) Error!void {
+    p.inv = try parse(gpa, argv);
+    checkEligible(p.inv.?) catch |err| {
+        if (err != error.Ineligible or !std.mem.eql(u8, why, "linked-crate-type") or !observable(p.inv.?)) return err;
+        p.mode = .observe;
+    };
+    p.roots = try localRoots(gpa, p.inv.?, env);
+    p.store = try Store.open(gpa, store_root orelse try defaultStore(gpa, env), true);
+    p.secret = try p.store.secret();
+    p.key = try computeKey(p.store, p.inv.?, env, cwd, p.roots, p.secret, hasher);
+}
+
+pub fn decide(gpa: Allocator, argv: []const []const u8, env: sys.Env, cwd: []const u8, store_root: ?[]const u8) Error!Decision {
+    if (env.get(DISABLE_ENV)) |v| if (std.mem.eql(u8, v, "off")) return .{ .kind = .pass, .reason = "disabled" };
+    var prep: Prepared = .{};
+    const hasher = try gpa.create(Hasher);
+    hasher.* = .{};
+    prepare(gpa, argv, env, cwd, store_root, hasher, &prep) catch |err| {
+        if (err == error.Ineligible) return .{ .kind = .pass, .reason = why, .inv = prep.inv };
+        return err;
+    };
+    const mode = prep.mode;
+    const roots = prep.roots;
+    const store = prep.store;
+    const secret = prep.secret;
+    const key = prep.key;
+    const inv = prep.inv;
+    var d = Decision{ .kind = mode, .reason = "proc-macro", .inv = inv, .key = key, .roots = roots, .store = store, .secret = secret, .hasher = hasher };
+    if (mode == .observe) return d;
+    const directory = try store.entryDir(&key.l1);
+    var reason: []const u8 = "no-entry";
+    var candidates: std.ArrayList(Candidate) = .empty;
+    if (sys.listDir(gpa, directory)) |names| {
+        for (names) |name| {
+            if (!std.mem.endsWith(u8, name, ".json")) continue;
+            const p = try std.fs.path.join(gpa, &.{ directory, name });
+            const st = sys.stat(p) catch continue;
+            try candidates.append(gpa, .{ .path = p, .mtime_ns = st.mtime_ns });
+        }
+    } else |_| {}
+    std.mem.sort(Candidate, candidates.items, {}, newerFirst);
+    for (candidates.items[0..@min(candidates.items.len, MAX_VARIANTS)]) |cand| {
+        const entry = loadEntry(store, cand.path) orelse {
+            reason = "corrupt-entry";
+            continue;
+        };
+        const mismatch = matchEntry(gpa, entry, roots, env, secret, hasher) catch |err| {
+            if (err == error.Ineligible) {
+                reason = "input-missing";
+                continue;
+            }
+            return err;
+        };
+        if (mismatch) |m| {
+            reason = m;
+            continue;
+        }
+        d.kind = .hit;
+        d.reason = "match";
+        d.entry = entry;
+        d.entry_path = cand.path;
+        return d;
+    }
+    d.kind = .miss;
+    d.reason = reason;
+    return d;
+}
+
+// ------------------------------------------------------------------ restore
+
+pub const Restored = struct { bytes: u64 = 0, clone: u32 = 0, copy: u32 = 0 };
+
+const Staged = struct { tmp: []const u8, final: []const u8 };
+
+/// Materialize every output under temporary names, verify, then publish.
+pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!Restored {
+    const store = d.store.?;
+    const entry = d.entry.?;
+    const roots = d.roots.?;
+    const out_dir = d.inv.?.out_dir.?;
+    var staged: std.ArrayList(Staged) = .empty;
+    defer for (staged.items) |s| sys.unlinkIfExists(s.tmp);
+    var result: Restored = .{};
+    for (json.get(entry, "outputs").?.array.items) |output| {
+        const name = json.getStr(output, "name").?;
+        const digest = json.getStr(output, "sha256").?;
+        const final = try std.fs.path.join(gpa, &.{ out_dir, name });
+        const tmp_name = try std.fmt.allocPrint(gpa, ".{s}.slim-{d}-{s}", .{ name, sys.getpid(), sys.randomHex(4) });
+        const tmp = try std.fs.path.join(gpa, &.{ out_dir, tmp_name });
+        const blob = try store.objectPath(digest);
+        try staged.append(gpa, .{ .tmp = tmp, .final = final });
+        if (json.truthy(json.get(output, "template"))) {
+            const data = sys.readFile(gpa, blob) catch |err| {
+                if (err == error.NotFound) return ineligible("missing-blob");
+                return err;
+            };
+            if (!std.mem.eql(u8, &sha256Hex(data), digest)) {
+                store.quarantine(blob, "blob");
+                return ineligible("corrupt-blob");
+            }
+            const fd = try sys.createExcl(tmp, 0o644);
+            defer sys.close(fd);
+            try sys.writeAll(fd, try renderBytes(gpa, data, roots));
+        } else {
+            // A fresh inode (clone or copy), never a link to the store blob,
+            // holding bytes proven to match the digest.
+            const method = clone.materializeVerified(blob, tmp, digest, false) catch |err| switch (err) {
+                error.NotFound => return ineligible("missing-blob"),
+                error.DigestMismatch => {
+                    store.quarantine(blob, "blob");
+                    return ineligible("corrupt-blob");
+                },
+                error.NoSpace => return ineligible("disk-full"),
+                else => return err,
+            };
+            switch (method) {
+                .clone => result.clone += 1,
+                .copy => result.copy += 1,
+            }
+        }
+        try sys.chmod(tmp, @intCast(json.getInt(output, "mode").? & 0o777));
+        // Fresh mtimes: Cargo compares dependency output times, and a
+        // restored file must look exactly as new as a compiled one.
+        try sys.touch(tmp);
+        result.bytes += @intCast(json.getInt(output, "size").?);
+    }
+    var streams: [2]?[]const u8 = .{ null, null };
+    inline for (.{ "stdout", "stderr" }, 0..) |name, i| {
+        if (json.getStr(entry, name)) |digest| if (digest.len > 0) {
+            const blob = try store.objectPath(digest);
+            const data = sys.readFile(gpa, blob) catch |err| {
+                if (err == error.NotFound) return ineligible("missing-blob");
+                return err;
+            };
+            if (!std.mem.eql(u8, &sha256Hex(data), digest)) {
+                store.quarantine(blob, "blob");
+                return ineligible("corrupt-blob");
+            }
+            streams[i] = try renderBytes(gpa, data, roots);
+        };
+    }
+    for (staged.items) |s| try sys.rename(s.tmp, s.final);
+    staged.clearRetainingCapacity();
+    if (streams[0]) |data| sys.writeAll(out_fd, data) catch {};
+    if (streams[1]) |data| sys.writeAll(err_fd, data) catch {};
+    return result;
+}
+
+// ------------------------------------------------------------------ insert
+
+const Blob = struct { data: []const u8, source: ?[]const u8 };
+
+const Collected = struct {
+    outputs: Value,
+    blobs: std.StringArrayHashMapUnmanaged(Blob),
+    pinned: Value,
+    dep_info_digest: []const u8,
+};
+
+/// Read the unit's outputs after a successful compile.
+fn collect(gpa: Allocator, d: Decision, started_ns: i128) Error!Collected {
+    const inv = d.inv.?;
+    const roots = d.roots.?;
+    const out_dir = inv.out_dir.?;
+    var names = try expectedOutputs(gpa, inv);
+    const stem = try inv.unit(gpa);
+    const dot_stem = try std.mem.concat(gpa, u8, &.{ stem, "." });
+    const lib_stem = try std.mem.concat(gpa, u8, &.{ "lib", stem, "." });
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        if (names.contains(name)) continue;
+        if (!std.mem.startsWith(u8, name, dot_stem) and !std.mem.startsWith(u8, name, lib_stem)) continue;
+        // With split-debuginfo=unpacked the objects stay beside the rlib and
+        // the final binary's debug map points at them: they are outputs too.
+        if (std.mem.startsWith(u8, name, dot_stem) and (std.mem.endsWith(u8, name, ".rcgu.o") or std.mem.endsWith(u8, name, ".rcgu.dwo"))) {
+            try names.put(gpa, name, "object");
+        } else return ineligible("unexpected-outputs");
+    }
+    const sorted = try gpa.dupe([]const u8, names.keys());
+    std.mem.sort([]const u8, sorted, {}, sys.lessThan);
+    var c: Collected = .{ .outputs = json.array(gpa), .blobs = .empty, .pinned = json.object(), .dep_info_digest = "" };
+    for (sorted) |name| {
+        const kind = names.get(name).?;
+        const p = try std.fs.path.join(gpa, &.{ out_dir, name });
+        const info = sys.lstat(p) catch |err| {
+            if (err == error.NotFound) return ineligible("missing-output");
+            return err;
+        };
+        // Anything older than this compile is a leftover, not its output.
+        if (!info.isReg() or info.mtime_ns < started_ns - 50_000_000) return ineligible("stale-output");
+        var data = try sys.readFile(gpa, p);
+        var record = json.object();
+        try json.put(gpa, &record, "name", json.str(name));
+        try json.put(gpa, &record, "kind", json.str(kind));
+        try json.put(gpa, &record, "mode", json.int(info.mode & 0o777));
+        try json.put(gpa, &record, "size", json.int(data.len));
+        const template = std.mem.eql(u8, kind, "dep-info");
+        if (template) {
+            data = @constCast(try templateBytes(gpa, data, roots));
+            try json.put(gpa, &record, "template", .{ .bool = true });
+        } else {
+            for (roots.ordered()) |maybe| {
+                const root = maybe orelse continue;
+                // The artifact embeds this worktree's path: reuse it only at
+                // the same path, never relocated.
+                if (root.path.len > 0 and std.mem.indexOf(u8, data, root.path) != null)
+                    try json.put(gpa, &c.pinned, root.name, json.str(root.path));
+            }
+        }
+        const digest = try gpa.dupe(u8, &sha256Hex(data));
+        try json.put(gpa, &record, "sha256", json.str(digest));
+        try c.blobs.put(gpa, digest, .{ .data = data, .source = if (template) null else p });
+        if (template) c.dep_info_digest = digest;
+        try json.push(&c.outputs, record);
+    }
+    return c;
+}
+
+fn depInfoRecord(gpa: Allocator, d: Decision, text: []const u8, env: sys.Env, cwd: []const u8) Error!struct { Value, Value } {
+    const roots = d.roots.?;
+    const info = try parseDepInfo(gpa, text);
+    if (info.inputs.len == 0) return ineligible("empty-dep-info");
+    var inputs = json.array(gpa);
+    for (info.inputs) |raw| {
+        const p = if (std.fs.path.isAbsolute(raw)) raw else try std.fs.path.join(gpa, &.{ cwd, raw });
+        const n = try normalize(gpa, p, roots);
+        try requireUtf8(n);
+        var pair = json.array(gpa);
+        try json.push(&pair, json.str(n));
+        try json.push(&pair, json.str(try gpa.dupe(u8, &try d.hasher.?.file(gpa, p))));
+        try json.push(&inputs, pair);
+    }
+    var env_deps = json.object();
+    for (info.env_deps) |dep| {
+        try requireUtf8(dep.name);
+        const v: Value = if (env.get(dep.name)) |cur| json.str(try macNormalized(gpa, d.secret, cur, roots)) else .null;
+        try json.put(gpa, &env_deps, dep.name, v);
+    }
+    return .{ inputs, env_deps };
+}
+
+fn roundTo(x: f64, comptime places: comptime_int) f64 {
+    const scale = std.math.pow(f64, 10, places);
+    return @round(x * scale) / scale;
+}
+
+pub const Inserted = struct { variant: []const u8, pinned: [][]const u8, bytes: u64, methods: Value };
+
+pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u8, env: sys.Env, cwd: []const u8, started_ns: i128, rustc_ms: f64) Error!Inserted {
+    const store = d.store.?;
+    const roots = d.roots.?;
+    const inv = d.inv.?;
+    var c = try collect(gpa, d, started_ns);
+    const text = try renderBytes(gpa, c.blobs.get(c.dep_info_digest).?.data, roots);
+    const record = try depInfoRecord(gpa, d, text, env, cwd);
+    var stream_digests: [2]Value = .{ .null, .null };
+    for ([_][]const u8{ stdout, stderr }, 0..) |data, i| {
+        if (data.len == 0) continue;
+        const templated = try templateBytes(gpa, data, roots);
+        const digest = try gpa.dupe(u8, &sha256Hex(templated));
+        stream_digests[i] = json.str(digest);
+        try c.blobs.put(gpa, digest, .{ .data = templated, .source = null });
+    }
+    var methods = json.object();
+    var it = c.blobs.iterator();
+    while (it.next()) |kv| {
+        const method = try store.putBlob(kv.value_ptr.data, kv.key_ptr.*, kv.value_ptr.source);
+        const prev = json.getInt(methods, method) orelse 0;
+        try json.put(gpa, &methods, method, json.int(prev + 1));
+    }
+    var entry = json.object();
+    try json.put(gpa, &entry, "schema", json.int(SCHEMA));
+    try json.put(gpa, &entry, "l1", json.str(&d.key.?.l1));
+    try json.put(gpa, &entry, "crate", json.str(inv.crate_name));
+    try json.put(gpa, &entry, "extra", json.str(inv.extra));
+    try json.put(gpa, &entry, "created", json.float(sys.now()));
+    try json.put(gpa, &entry, "pinned", c.pinned);
+    try json.put(gpa, &entry, "inputs", record[0]);
+    try json.put(gpa, &entry, "env_deps", record[1]);
+    try json.put(gpa, &entry, "outputs", c.outputs);
+    try json.put(gpa, &entry, "stdout", stream_digests[0]);
+    try json.put(gpa, &entry, "stderr", stream_digests[1]);
+    try json.put(gpa, &entry, "dims", d.key.?.dims);
+    try json.put(gpa, &entry, "rustc_ms", json.float(roundTo(rustc_ms, 1)));
+    var variant_input = json.array(gpa);
+    try json.push(&variant_input, c.pinned);
+    try json.push(&variant_input, record[0]);
+    try json.push(&variant_input, record[1]);
+    const variant = try gpa.dupe(u8, (try canonicalHash(gpa, variant_input))[0..32]);
+    const directory = try store.entryDir(&d.key.?.l1);
+    try sys.mkdirAll(directory, 0o700);
+    const file = try std.fs.path.join(gpa, &.{ directory, try std.mem.concat(gpa, u8, &.{ variant, ".json" }) });
+    try store.writeAtomic(file, try json.canonical(gpa, entry), 0o600);
+    const pinned_names = try gpa.dupe([]const u8, c.pinned.object.keys());
+    std.mem.sort([]const u8, pinned_names, {}, sys.lessThan);
+    var total: u64 = 0;
+    for (c.outputs.array.items) |o| total += @intCast(json.getInt(o, "size").?);
+    return .{ .variant = variant, .pinned = @constCast(pinned_names), .bytes = total, .methods = methods };
+}
+
+/// Map a freshly linked proc macro's bytes to the identity of its inputs.
+pub fn recordIdentity(gpa: Allocator, d: Decision, env: sys.Env, cwd: []const u8) Error![]const u8 {
+    const inv = d.inv.?;
+    const store = d.store.?;
+    const out_dir = inv.out_dir.?;
+    const stem = try inv.unit(gpa);
+    const dep_info = try sys.readFile(gpa, try std.fs.path.join(gpa, &.{ out_dir, try std.mem.concat(gpa, u8, &.{ stem, ".d" }) }));
+    const record = try depInfoRecord(gpa, d, dep_info, env, cwd);
+    var parts = json.array(gpa);
+    try json.push(&parts, json.str(&d.key.?.l1));
+    try json.push(&parts, record[0]);
+    try json.push(&parts, record[1]);
+    const identity = try canonicalHash(gpa, parts);
+    const lib_stem = try std.mem.concat(gpa, u8, &.{ "lib", stem, "." });
+    const dll = try std.mem.concat(gpa, u8, &.{ stem, ".dll" });
+    var recorded: usize = 0;
+    for (try sys.listDir(gpa, out_dir)) |name| {
+        const ext = std.fs.path.extension(name);
+        const linked = (std.mem.startsWith(u8, name, lib_stem) and (std.mem.eql(u8, ext, ".dylib") or std.mem.eql(u8, ext, ".so"))) or
+            std.mem.eql(u8, name, dll);
+        if (!linked) continue;
+        const digest = try d.hasher.?.file(gpa, try std.fs.path.join(gpa, &.{ out_dir, name }));
+        const target = try store.identPath(&digest);
+        try sys.mkdirOk(sys.dirname(target), 0o700);
+        try store.writeAtomic(target, &identity, 0o444);
+        recorded += 1;
+    }
+    if (recorded == 0) return ineligible("no-linked-output");
+    return gpa.dupe(u8, identity[0..16]);
+}
+
+// ------------------------------------------------------------------ tests
+
+test "parse and eligibility reasons" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    try std.testing.expectError(error.Ineligible, parse(a, &.{ "/bin/cc", "x" }));
+    try std.testing.expectEqualStrings("foreign-wrapper", why);
+    try std.testing.expectError(error.Ineligible, parse(a, &.{ "rustc", "--weird=1", "lib.rs" }));
+    try std.testing.expectEqualStrings("unknown-option:--weird", why);
+    const inv = try parse(a, &.{ "rustc", "--crate-name", "dep", "--edition=2021", "src/lib.rs", "--crate-type", "lib", "--emit=dep-info,metadata,link", "-C", "extra-filename=-abc", "--out-dir", "/x/out", "-Cincremental=/x/inc", "--extern", "foo=/x/libfoo.rlib" });
+    try std.testing.expectEqualStrings("dep", inv.crate_name);
+    try std.testing.expectEqualStrings("-abc", inv.extra);
+    try std.testing.expect(inv.incremental);
+    try std.testing.expectEqual(@as(usize, 3), inv.emits.items.len);
+    try std.testing.expectError(error.Ineligible, checkEligible(inv));
+    try std.testing.expectEqualStrings("incremental", why);
+}
+
+test "templates round trip and refuse collisions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const roots = Roots{ .build = "/w/target", .target = "/w/target/sub" };
+    const t = try templateBytes(a, "/w/target/sub/x /w/target/y", roots);
+    try std.testing.expectEqualStrings(TARGET_TOKEN ++ "/x " ++ BUILD_TOKEN ++ "/y", t);
+    try std.testing.expectEqualStrings("/w/target/sub/x /w/target/y", try renderBytes(a, t, roots));
+    try std.testing.expectError(error.Ineligible, templateBytes(a, BUILD_TOKEN, roots));
+    try std.testing.expectError(error.Ineligible, renderBytes(a, TARGET_TOKEN, .{ .build = "/b" }));
+    try std.testing.expectError(error.Ineligible, templateBytes(a, "x", .{ .build = "/b\"q" }));
+}
+
+test "dep-info parsing" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const info = try parseDepInfo(arena.allocator(), "/o/dep.d: src/lib.rs src/a\\ b.rs\n\nsrc/lib.rs:\nsrc/a\\ b.rs:\n\n# env-dep:FOO=bar\n# env-dep:BAZ\n");
+    try std.testing.expectEqual(@as(usize, 2), info.inputs.len);
+    try std.testing.expectEqualStrings("src/a b.rs", info.inputs[1]);
+    try std.testing.expectEqualStrings("bar", info.env_deps[0].value.?);
+    try std.testing.expect(info.env_deps[1].value == null);
+}
+
+test "arg labels never include values" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const labels = try argLabels(a, &.{ "--cfg", "feature=\"x\"", "-Cdebuginfo=2", "-C", "opt-level=3", "src/lib.rs", "--edition=2021", "-g" });
+    const text = try json.canonical(a, labels);
+    try std.testing.expectEqualStrings("[\"--cfg\",\"--cfg=...\",\"-C debuginfo=...\",\"-C\",\"-C opt-level=...\",\"(input)\",\"--edition=...\",\"-g\"]", text);
+}
