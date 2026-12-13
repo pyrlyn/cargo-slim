@@ -1,0 +1,222 @@
+{
+ "environment": {
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.15",
+  "machine": "arm64",
+  "store_files": 223,
+  "store_logical_bytes": 194912940,
+  "store_source": "pinned Tokio 0dfdc6ac sync_mutex test build, Rust 1.100.0, debug=2, filled by the #4 wrapper",
+  "volume": "APFS internal SSD (Apple M3 Max), ~11 GiB free during the run",
+  "command": "python3 scripts/bench_materialize.py --store <store> --scratch <same-volume dir> --rounds 6"
+ },
+ "summary": {
+  "clone": {
+   "runs": 6,
+   "median_wall_s": 0.2782739370013587,
+   "min_wall_s": 0.19143587502185255,
+   "max_wall_s": 0.2983930420014076,
+   "methods": {
+    "clone": 223
+   },
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_added_median": 0.0,
+   "volume_free_delta_median": 849920.0
+  },
+  "copy": {
+   "runs": 6,
+   "median_wall_s": 0.7922780829831026,
+   "min_wall_s": 0.7431972500053234,
+   "max_wall_s": 0.8684495420311578,
+   "methods": {
+    "copy": 223
+   },
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_added_median": 195358720.0,
+   "volume_free_delta_median": 197361664.0
+  }
+ },
+ "raw": [
+  {
+   "wall_s": 0.27768170804483816,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": 1105920,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 0,
+   "label": "clone"
+  },
+  {
+   "wall_s": 0.7431972500053234,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 197169152,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 0,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.7785835000104271,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 196427776,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 1,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.2983930420014076,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": -753664,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 1,
+   "label": "clone"
+  },
+  {
+   "wall_s": 0.285311791987624,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": 1134592,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 2,
+   "label": "clone"
+  },
+  {
+   "wall_s": 0.8059726659557782,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 197062656,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 2,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.7765339170000516,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 197554176,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 3,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.2788661659578793,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": 589824,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 3,
+   "label": "clone"
+  },
+  {
+   "wall_s": 0.19143587502185255,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": 593920,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 4,
+   "label": "clone"
+  },
+  {
+   "wall_s": 0.8684495420311578,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 198684672,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 4,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.807598749990575,
+   "methods": {
+    "copy": 223
+   },
+   "volume_free_delta_bytes": 198119424,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 195358720,
+   "round": 5,
+   "label": "copy"
+  },
+  {
+   "wall_s": 0.19801791600184515,
+   "methods": {
+    "clone": 223
+   },
+   "volume_free_delta_bytes": 1286144,
+   "files": 223,
+   "logical_bytes": 194912940,
+   "allocated_bytes": 195358720,
+   "physical_bytes": 195358720,
+   "private_sizes_known": true,
+   "physical_added_bytes": 0,
+   "round": 5,
+   "label": "clone"
+  }
+ ]
+}

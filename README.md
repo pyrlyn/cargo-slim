@@ -58,6 +58,8 @@ rustc reported. Cargo's own fingerprints and scheduling are unchanged; workspace
 members stay incremental and are never cached. It refuses to replace an
 existing `RUSTC_WRAPPER`. Design, guarantees and limits:
 [docs/unit-cache.md](docs/unit-cache.md).
+On APFS the store and restored outputs share blocks through `clonefile`
+(never hard links); elsewhere bytes are copied: [docs/apfs-clone.md](docs/apfs-clone.md).
 
 ### Managed-store interface preview
 
