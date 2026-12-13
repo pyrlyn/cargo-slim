@@ -2,7 +2,6 @@ try:
     import fcntl
 except ImportError:
     fcntl = None
-import json
 import os
 from pathlib import Path
 import sys

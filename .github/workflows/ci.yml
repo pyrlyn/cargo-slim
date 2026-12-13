@@ -1,0 +1,93 @@
+# Generated from ci/github.cue by ci/generate.py. Do not edit.
+name: ci
+"on":
+  workflow_dispatch: {}
+  pull_request: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  MISE_YES: "1"
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  MISE_AUTO_INSTALL: "false"
+  MISE_EXEC_AUTO_INSTALL: "false"
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+jobs:
+  ci-config:
+    name: ci-config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and cue, python
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: cue python
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Check that the generated workflow is current
+        run: mise exec -- python3 ci/generate.py --check
+  python-tests:
+    name: python-tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and python
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: python
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Syntax-check the Python scripts
+        run: mise exec -- python3 -m compileall -q scripts
+      - name: Run the unit tests
+        run: mise exec -- python3 -m unittest discover -s tests -v
+        if: ${{ hashFiles('tests/**/*.py') != '' }}
+  zig:
+    name: zig (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and zig
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: zig
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Build the Zig port
+        run: cd zig && mise exec -- zig build
+        if: ${{ hashFiles('zig/build.zig') != '' }}
+      - name: Run the Zig tests
+        run: cd zig && mise exec -- zig build test
+        if: ${{ hashFiles('zig/build.zig') != '' }}
