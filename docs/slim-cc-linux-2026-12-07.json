@@ -1,0 +1,222 @@
+{
+  "toolchain": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+  "c_compiler": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "files": 24,
+  "functions": 400,
+  "repeats": 3,
+  "jobs": 4,
+  "loadavg_start": 0.80224609375,
+  "runs": {
+    "stock": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.431,
+            "cpu_s": 5.882
+          },
+          "second-checkout": {
+            "wall_s": 5.12,
+            "cpu_s": 5.498
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 132513792
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.288,
+            "cpu_s": 5.668
+          },
+          "second-checkout": {
+            "wall_s": 5.219,
+            "cpu_s": 5.594
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 132513792
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.279,
+            "cpu_s": 5.66
+          },
+          "second-checkout": {
+            "wall_s": 5.312,
+            "cpu_s": 5.718
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 132513792
+      }
+    ],
+    "slim": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.168,
+            "cpu_s": 5.546
+          },
+          "second-checkout": {
+            "wall_s": 4.494,
+            "cpu_s": 4.493
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 151072768,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.256,
+            "cpu_s": 5.638
+          },
+          "second-checkout": {
+            "wall_s": 4.385,
+            "cpu_s": 4.384
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 151072768,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.34,
+            "cpu_s": 5.729
+          },
+          "second-checkout": {
+            "wall_s": 4.378,
+            "cpu_s": 4.378
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 151072768,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      }
+    ],
+    "slim-cc": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 6.759,
+            "cpu_s": 7.181
+          },
+          "second-checkout": {
+            "wall_s": 0.857,
+            "cpu_s": 0.938
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 161312768,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.729,
+            "cpu_s": 6.142
+          },
+          "second-checkout": {
+            "wall_s": 0.839,
+            "cpu_s": 0.918
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 161312768,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.722,
+            "cpu_s": 6.159
+          },
+          "second-checkout": {
+            "wall_s": 0.831,
+            "cpu_s": 0.911
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 161312768,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      }
+    ]
+  },
+  "loadavg_end": 1.27001953125,
+  "summary": {
+    "stock": {
+      "cold_wall_s": 5.288,
+      "cold_cpu_s": 5.668,
+      "second-checkout_wall_s": 5.219,
+      "second-checkout_cpu_s": 5.594,
+      "physical_mb": 132.5,
+      "outputs_equal": true
+    },
+    "slim": {
+      "cold_wall_s": 5.256,
+      "cold_cpu_s": 5.638,
+      "second-checkout_wall_s": 4.385,
+      "second-checkout_cpu_s": 4.384,
+      "physical_mb": 151.1,
+      "outputs_equal": true
+    },
+    "slim-cc": {
+      "cold_wall_s": 5.729,
+      "cold_cpu_s": 6.159,
+      "second-checkout_wall_s": 0.839,
+      "second-checkout_cpu_s": 0.918,
+      "physical_mb": 161.3,
+      "outputs_equal": true
+    }
+  },
+  "same_output_everywhere": true
+}

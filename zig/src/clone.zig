@@ -69,7 +69,7 @@ fn cloneFd(fd: c_int, dest: []const u8) sys.Error!bool {
     return false;
 }
 
-fn hashFd(fd: c_int) sys.Error![64]u8 {
+pub fn hashFd(fd: c_int) sys.Error![64]u8 {
     var h = Sha256.init(.{});
     var buf: [CHUNK]u8 = undefined;
     var offset: u64 = 0;
@@ -90,7 +90,7 @@ pub fn hashFile(path: []const u8, nofollow: bool) sys.Error![64]u8 {
     return hashFd(fd);
 }
 
-fn unchanged(before: sys.Stat, after: sys.Stat) bool {
+pub fn unchanged(before: sys.Stat, after: sys.Stat) bool {
     // Any write changes ctime, which no user can set back.
     return before.ino == after.ino and before.size == after.size and
         before.mtime_ns == after.mtime_ns and before.ctime_ns == after.ctime_ns;
@@ -138,6 +138,31 @@ pub fn materializeVerified(source: []const u8, dest: []const u8, digest: []const
     h.final(&d);
     if (!std.mem.eql(u8, &std.fmt.bytesToHex(d, .lower), digest)) return error.DigestMismatch;
     return .copy;
+}
+
+/// Clone `fd` to a new `dest` and prove the clone holds the bytes the caller
+/// already read and hashed from `fd`, whose stat was `before`: any write
+/// since then changes ctime, which no user can set back. False when this
+/// filesystem cannot clone (nothing is created; the caller writes instead).
+pub fn cloneUnchanged(fd: c_int, before: sys.Stat, dest: []const u8) Error!bool {
+    if (force_copy or !try cloneFd(fd, dest)) return false;
+    if (!unchanged(before, try sys.fstat(fd))) {
+        sys.unlinkIfExists(dest);
+        return error.DigestMismatch;
+    }
+    return true;
+}
+
+/// Clone `fd` to a new `dest` and prove the clone by reading it back. For a
+/// source whose ctime moved since it was hashed: a new hard link moves it as
+/// a write does, and Cargo links a binary into the target directory where
+/// it does not clone it.
+pub fn cloneHashed(fd: c_int, dest: []const u8, digest: []const u8) Error!bool {
+    if (force_copy or !try cloneFd(fd, dest)) return false;
+    errdefer sys.unlinkIfExists(dest);
+    const got = try hashFile(dest, true);
+    if (!std.mem.eql(u8, &got, digest)) return error.DigestMismatch;
+    return true;
 }
 
 // ------------------------------------------------------------------ space

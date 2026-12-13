@@ -297,15 +297,21 @@ class Store:
 
     def secret(self) -> bytes:
         path = self.root / "secret"
-        try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            pass
-        else:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(os.urandom(32))
-                handle.flush()
-                os.fsync(handle.fileno())
+        if not path.exists():
+            # Linked into place whole: a wrapper started beside this one
+            # reads all of the first secret, never a file still empty.
+            tmp = self.tmp_path("secret")
+            try:
+                with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+                    handle.write(os.urandom(32))
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                try:
+                    os.link(tmp, path)
+                except FileExistsError:
+                    pass
+            finally:
+                tmp.unlink(missing_ok=True)
         data = path.read_bytes()
         if len(data) != 32:
             raise Ineligible("store-secret")

@@ -1,0 +1,277 @@
+{
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "c_compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "files": 24,
+  "functions": 400,
+  "repeats": 3,
+  "jobs": 8,
+  "loadavg_start": 12.72119140625,
+  "runs": {
+    "stock": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.17,
+            "cpu_s": 4.33
+          },
+          "second-checkout": {
+            "wall_s": 4.547,
+            "cpu_s": 4.263
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 57548800
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 4.464,
+            "cpu_s": 4.228
+          },
+          "second-checkout": {
+            "wall_s": 4.484,
+            "cpu_s": 4.186
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 57548800
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 4.677,
+            "cpu_s": 4.198
+          },
+          "second-checkout": {
+            "wall_s": 4.808,
+            "cpu_s": 4.185
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 57548800
+      }
+    ],
+    "slim": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 4.991,
+            "cpu_s": 4.367
+          },
+          "second-checkout": {
+            "wall_s": 4.102,
+            "cpu_s": 3.233
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 50995200,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 4.625,
+            "cpu_s": 4.332
+          },
+          "second-checkout": {
+            "wall_s": 3.963,
+            "cpu_s": 3.167
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 50995200,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 4.787,
+            "cpu_s": 4.348
+          },
+          "second-checkout": {
+            "wall_s": 4.003,
+            "cpu_s": 3.218
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 50995200,
+        "cache_events": {
+          "miss": 4,
+          "pass": 4,
+          "hit": 4
+        },
+        "store_tmp_leftovers": 0
+      }
+    ],
+    "slim-cc": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.358,
+            "cpu_s": 5.377
+          },
+          "second-checkout": {
+            "wall_s": 2.177,
+            "cpu_s": 1.544
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 41209856,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.306,
+            "cpu_s": 5.372
+          },
+          "second-checkout": {
+            "wall_s": 2.093,
+            "cpu_s": 1.533
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 41209856,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 5.189,
+            "cpu_s": 5.399
+          },
+          "second-checkout": {
+            "wall_s": 2.397,
+            "cpu_s": 1.633
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 41209856,
+        "cache_events": {
+          "miss": 4,
+          "cc-miss": 26,
+          "pass": 4,
+          "hit": 4,
+          "cc-hit": 24
+        },
+        "store_tmp_leftovers": 0
+      }
+    ],
+    "forge": [
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 7.245,
+            "cpu_s": 5.089
+          },
+          "second-checkout": {
+            "wall_s": 2.408,
+            "cpu_s": 1.254
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 118054912
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 6.958,
+            "cpu_s": 5.11
+          },
+          "second-checkout": {
+            "wall_s": 2.02,
+            "cpu_s": 1.24
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 118054912
+      },
+      {
+        "phases": {
+          "cold": {
+            "wall_s": 7.441,
+            "cpu_s": 5.237
+          },
+          "second-checkout": {
+            "wall_s": 2.062,
+            "cpu_s": 1.25
+          }
+        },
+        "outputs_equal": true,
+        "output": "1929598.171461",
+        "physical_bytes": 118054912
+      }
+    ]
+  },
+  "loadavg_end": 12.39013671875,
+  "summary": {
+    "stock": {
+      "cold_wall_s": 4.677,
+      "cold_cpu_s": 4.228,
+      "second-checkout_wall_s": 4.547,
+      "second-checkout_cpu_s": 4.186,
+      "physical_mb": 57.5,
+      "outputs_equal": true
+    },
+    "slim": {
+      "cold_wall_s": 4.787,
+      "cold_cpu_s": 4.348,
+      "second-checkout_wall_s": 4.003,
+      "second-checkout_cpu_s": 3.218,
+      "physical_mb": 51.0,
+      "outputs_equal": true
+    },
+    "slim-cc": {
+      "cold_wall_s": 5.306,
+      "cold_cpu_s": 5.377,
+      "second-checkout_wall_s": 2.177,
+      "second-checkout_cpu_s": 1.544,
+      "physical_mb": 41.2,
+      "outputs_equal": true
+    },
+    "forge": {
+      "cold_wall_s": 7.245,
+      "cold_cpu_s": 5.11,
+      "second-checkout_wall_s": 2.062,
+      "second-checkout_cpu_s": 1.25,
+      "physical_mb": 118.1,
+      "outputs_equal": true
+    }
+  },
+  "same_output_everywhere": true
+}
