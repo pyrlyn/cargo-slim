@@ -36,7 +36,7 @@ VALUE_OPTIONS = {
     "--codegen", "--cfg", "--check-cfg", "--extern", "--out-dir", "--cap-lints",
     "--target", "--print", "--force-warn", "--sysroot", "--remap-path-prefix",
     "--diagnostic-width", "--color", "--allow", "--warn", "--deny", "--forbid",
-    "--crate-attr", "--env-set", "--explain", "--edition",
+    "--crate-attr", "--env-set", "--explain",
 }
 SHORT_VALUE_OPTIONS = {"-C", "-L", "-l", "-Z", "-A", "-W", "-D", "-F", "-o"}
 FLAG_OPTIONS = {"-g", "-O", "--test", "--bench", "-v", "-vV", "--verbose", "-V", "--version", "-h", "--help"}
