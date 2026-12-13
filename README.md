@@ -7,6 +7,185 @@ not used.
 
 Full measurements and discarded alternatives: [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18).
 
+## Stock Cargo path (new work)
+
+The next research track works with **ordinary, unmodified Cargo and rustc**; it
+does not require ZRust, D2, or a different codegen backend. The historical
+D2 winner below remains an optional, expressly selected configuration, not a
+default for this track. Preserve incremental compilation and existing debug
+settings unless the user selects otherwise.
+
+**Current decision:** owned stock Tokio idle archive+state is below 200 MB;
+active artifacts remain about 433 MB. See the
+[technical decision and prioritized backlog](docs/technical-decision-2026-12-03.md)
+for evidence, limitations and acceptance gates before any production lifecycle.
+
+### Control debug information per invocation
+
+`scripts/cargo_slim.py` forwards to `cargo` on PATH (or an explicit executable
+with `--cargo`). By default, `--debug inherit` passes through the original
+command and respects the project's Cargo profile without editing configuration.
+
+```sh
+python3 scripts/cargo_slim.py --debug inherit -- build
+python3 scripts/cargo_slim.py --debug full -- test
+python3 scripts/cargo_slim.py --debug off -- build --release
+python3 scripts/cargo_slim.py --debug line-tables-only -- build --profile my-profile
+```
+
+The explicit modes pass a Cargo CLI config for the selected profile:
+`full` = `debug=2`, `off` = `debug=0`, `line-tables-only` = line tables
+without full type/variable information. Supported commands are `build`,
+`check`, `run`, `rustc`, `test`, and `bench` (including `+toolchain`,
+`--release`/`-r`, and `--profile`). Put Cargo flags after the subcommand; values
+after Cargo's own `--` belong to the test/program/compiler, not the wrapper.
+The wrapper changes only the chosen profile's debug setting; intentional
+package/build overrides or explicit rustc flags may take precedence.
+No automatic changes to `incremental`, optimization, features, or global
+Cargo settings are made. For other Cargo commands use `inherit`.
+
+### Managed-store interface preview
+
+Experimental `scripts/managed_store.py` exposes explicit init/status/plan for
+new empty private roots only; park, restore, build and run are blocked dry-runs.
+It does not enroll real workspaces, invoke Cargo or delete/modify user caches.
+See the [preview and safety contract](docs/managed-store-preview.md).
+The separate [generated-fixture build/test CLI](docs/managed-fixture-store-2026-12-03.md)
+can execute only the immutable, tool-created dependency-free example with
+a persistent private capability. No real-workspace enrollment or cache
+park/release is enabled.
+
+### Read-only incremental storage probe
+
+After an ordinary build is fully finished and no process is writing the
+artifacts, measure whole-file gzip/xz compression and verify each decoded file's
+SHA-256 without replacing any artifacts:
+
+```sh
+python3 scripts/probe_incremental.py target/debug/incremental --codec gzip-5 --codec xz-1
+```
+
+On Cargo 1.100+, intermediate artifacts may be under a separate build-dir;
+point the probe at the actual `<build-dir>/debug/incremental` if distinct.
+The probe is not a restore tool: it excludes finalized directory names,
+sibling lock files, object and metadata work products.
+
+The result counts the named rustc binary cache files once per inode and reports
+compressed payload bytes, compress/hash and restore/hash timings, and per-kind
+totals. It excludes the persistent store index, filesystem overhead, object
+files and any live uncompressed materialization, so it cannot prove a reduced
+working directory. It leaves the source untouched and discards its temporary
+compressed streams. No external Python package is needed.
+
+### Isolated stock benchmark
+
+```sh
+python3 scripts/bench_stock.py --toolchain 1.100.0 --repeats 3 --functions 64
+```
+
+This bounded dependency-free workspace benchmark compares all four debug
+modes across clean, warm, edit and exact revert with incremental compilation
+enabled, verifies every executable checksum, checks Cargo freshness, and
+counts target bytes without modifying any existing source or cache.
+It selects only an already installed toolchain and runs one offline Cargo job.
+Pass `--separate-build-dir` to measure both artifact roots (hardlink-aware
+union) on Cargo versions supporting the setting.
+See the [first stock microfixture baseline](docs/stock-microfixture-2026-12-03.md).
+The fixture is not a representative application or a peak-disk measurement.
+
+### Bounded stock Tokio baseline
+
+With a local checkout containing the pinned Tokio revision and an already
+populated Cargo registry (copied into scratch, never modified):
+
+```sh
+nice -n 15 python3 scripts/bench_tokio_stock.py \
+  --source-repo /path/to/tokio-checkout --registry "$HOME/.cargo/registry" \
+  --toolchain 1.100.0 --jobs 1
+```
+
+The offline/locked test subset retains full debug and incremental compilation,
+counts separate build-dir and target-dir, checks selected test executables
+after each phase, and bounds its own scratch footprint. See the
+[first stock Tokio subset baseline](docs/stock-tokio-subset-2026-12-03.md).
+It is not a full Tokio run or a demonstrated 200 MB solution.
+
+The optional `--archive-restore` experiment compares actual verified whole
+artifact archives and same-path restoration in the same isolated fixture.
+Use a new `--checkpoint /path/to/progress.jsonl` to retain validated phases
+if a later build fails. ZIP zstd is selected only when supported by the
+already installed Python, otherwise deflate is used. See the
+[full stock archive experiment](docs/stock-tokio-archive-2026-12-03.md):
+136.35 MB zstd archive from 433.45 MB of live artifacts, exact same-path
+restoration and tested incremental reuse. Archive-only bytes do not
+establish a reduced active target.
+
+### Scratch-only full session archive experiment
+
+```sh
+python3 scripts/bench_session_archive.py --toolchain 1.100.0 --functions 16
+```
+
+The experiment archives both complete, **closed** fixture artifact directories
+into a ZIP, preserves exact finalized session and sibling lock names, verifies
+modes, mtimes, file hashes and internal hardlinks, then restores to a fresh
+staging directory. It retains the original scratch artifacts and publishes
+the verified trees at their original scratch paths before testing incremental
+reuse. No user cache paths are accepted; there is no generic restore command.
+See the [measured session archive contract](docs/stock-session-archive-2026-12-03.md).
+Python 3.11+ is required for this experiment.
+
+### Read-only artifact/reference inventory
+
+```sh
+python3 scripts/artifact_inventory.py --target-dir /path/to/target \
+  --build-dir /path/to/build --debug-binary /path/to/target/debug/app
+```
+
+For quiescent artifact roots, count unique inodes across both directories,
+inspect explicitly selected Mach-O debug maps and incremental sessions,
+and estimate bounded whole-file and whole-section payload redundancy.
+The [measured inventory](docs/artifact-inventory-2026-12-03.md) found
+copied final outputs in a tiny native application but little exact-file
+redundancy in a separate mixed-backend test-only target. It never marks
+objects safe to delete, replace or hardlink; section and file estimates
+are non-additive. Reproduce the tiny native fixture with
+`python3 scripts/bench_inventory_stock.py --toolchain 1.100.0`.
+
+### Owned scratch lifecycle prototype
+
+```sh
+python3 scripts/scratch_lifecycle.py --toolchain 1.100.0
+python3 scripts/scratch_lifecycle.py --toolchain 1.100.0 --demonstrate-idle
+```
+
+This POSIX-only fixture never accepts arbitrary source/target/archive paths.
+It uses an owned private temporary root, cooperative exclusive lock,
+durable journal, exact verified archive and a single generation-directory
+rename for both roots. The default retains the donor; only the explicit
+idle fixture releases its own verified disposable donor, then restores
+and checks reuse. See the [measured lifecycle and failure tests](docs/scratch-lifecycle-2026-12-03.md).
+It is not a production cache eviction CLI or an active 200 MB solution.
+
+The [same pinned stock Tokio three-suite lifecycle](docs/stock-tokio-owned-lifecycle-2026-12-03.md)
+now demonstrates an actual owned idle store of 136.98 MB logical /
+147.72 MB allocated, including manifest and journal, and successful
+restore/edit/revert. Active artifacts still exceed 400 MB and the
+whole scratch includes copied inputs. Run the separate bounded
+`scripts/bench_tokio_lifecycle.py` only with its own scratch factory;
+never pass an existing user target.
+
+See the [stock speed and storage roadmap](docs/roadmap.md) for benchmark
+scenarios, opt-in optimization choices, and the cache integrity plan.
+
+Run the fast unit tests with:
+
+```sh
+python3 -m unittest discover -s tests -v
+# Also run actual stock Cargo/rustc profile-flag checks (installed toolchain only):
+CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_TEST_TOOLCHAIN=1.100.0 python3 -m unittest discover -s tests -v
+```
+
 ## What D2 is
 
 D2 is **not** a compilation backend. rustc still generates code with LLVM unless you opt into

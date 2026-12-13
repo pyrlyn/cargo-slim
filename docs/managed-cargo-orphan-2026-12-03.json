@@ -1,0 +1,31 @@
+{
+  "scope": "controlled factory-only actual Cargo/build.rs; no user workspace or production recovery",
+  "toolchain": {
+    "release": "1.100.0",
+    "cargo_sha256": "ad0566b5b484db86c6787b2c77d96c753c31193b23f36d121a334ecadaf6c788",
+    "rustc_sha256": "574f8ce13814c332aa5e63445f68ce7fee7c506f802d6135194731d2ae8370ad",
+    "cargo_version": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc_version": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "controller_exit_code": 76,
+  "watcher_lock_copy_closed": true,
+  "actual_cargo_and_build_script_alive_at_observation": true,
+  "independent_lock_refused_after_controller_exit": true,
+  "build_script_inherited_exact_lock_fd": true,
+  "validated": {
+    "cargo_exit": 0,
+    "artifact_units": 2,
+    "full_debug_incremental": true,
+    "all_artifact_paths_bound": true,
+    "checksum": 42,
+    "regular_restart_refused_unverified_child": true,
+    "journal_state": "LIVE",
+    "artifact_union": {
+      "logical_bytes": 2213904,
+      "allocated_bytes": 2441216,
+      "unique_regular_files": 86
+    }
+  },
+  "factory_cleanup_after_verified_success": true,
+  "production_descendant_quiescence_proven": false
+}

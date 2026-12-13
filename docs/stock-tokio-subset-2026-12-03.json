@@ -1,0 +1,304 @@
+{
+  "scope": "stock stable Rust/Cargo; bounded Tokio full-feature synchronization integration-test subset, not all Tokio tests",
+  "platform": {
+    "system": "Darwin",
+    "release": "27.0.0",
+    "machine": "arm64",
+    "logical_cpus": 16
+  },
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "configuration": {
+    "revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2",
+    "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
+    "test_targets": [
+      "sync_mutex",
+      "sync_semaphore",
+      "sync_mpsc"
+    ],
+    "features": [
+      "full"
+    ],
+    "jobs": 1,
+    "debug": 2,
+    "incremental": true,
+    "offline": true,
+    "locked": true,
+    "stock_codegen_defaults": true,
+    "separate_build_dir": true,
+    "edit_file": "tokio/src/sync/batch_semaphore.rs",
+    "source_sha256": "9ea94955455b645b1e7edeb74e71e84f6b74dfe37e249896b7fa9279ec02ee3e",
+    "edited_source_sha256": "f1e88ec6ea9d7c525236fa6534a77c5c35fa6806f7a83ed2ccd7b54473d03ab4",
+    "max_scratch_bytes": 4000000000,
+    "peak_polling_interval_s": 2,
+    "start_load": [
+      15.0595703125,
+      14.0791015625,
+      12.4111328125
+    ],
+    "end_load": [
+      13.6875,
+      13.89794921875,
+      12.44970703125
+    ]
+  },
+  "registry_input_snapshot": {
+    "logical_bytes": 165196256,
+    "allocated_bytes": 189022208,
+    "unique_regular_files": 9285
+  },
+  "phases": [
+    {
+      "phase": "clean",
+      "wall_s": 36.179666875017574,
+      "units_compiled": 84,
+      "units_fresh": 0,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 433447760,
+        "allocated_bytes": 437596160,
+        "unique_regular_files": 1526
+      },
+      "artifact_union": {
+        "logical_bytes": 433447937,
+        "allocated_bytes": 437600256,
+        "unique_regular_files": 1529
+      },
+      "incremental_tree": {
+        "logical_bytes": 162015296,
+        "allocated_bytes": 163618816,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158002,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8580667919886764
+    },
+    {
+      "phase": "warm",
+      "wall_s": 0.29241208400344476,
+      "units_compiled": 0,
+      "units_fresh": 84,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 433447760,
+        "allocated_bytes": 437596160,
+        "unique_regular_files": 1526
+      },
+      "artifact_union": {
+        "logical_bytes": 433447937,
+        "allocated_bytes": 437600256,
+        "unique_regular_files": 1529
+      },
+      "incremental_tree": {
+        "logical_bytes": 162015296,
+        "allocated_bytes": 163618816,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158002,
+        "files": 21
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.14642237400403246
+    },
+    {
+      "phase": "edit",
+      "wall_s": 2.76118216701434,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 431692462,
+        "allocated_bytes": 435687424,
+        "unique_regular_files": 1527
+      },
+      "artifact_union": {
+        "logical_bytes": 431692639,
+        "allocated_bytes": 435691520,
+        "unique_regular_files": 1530
+      },
+      "incremental_tree": {
+        "logical_bytes": 160196038,
+        "allocated_bytes": 161644544,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102338736,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8745994170021731
+    },
+    {
+      "phase": "revert",
+      "wall_s": 2.4379060830106027,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "target": {
+        "logical_bytes": 177,
+        "allocated_bytes": 4096,
+        "unique_regular_files": 3
+      },
+      "build": {
+        "logical_bytes": 431764636,
+        "allocated_bytes": 435765248,
+        "unique_regular_files": 1528
+      },
+      "artifact_union": {
+        "logical_bytes": 431764813,
+        "allocated_bytes": 435769344,
+        "unique_regular_files": 1531
+      },
+      "incremental_tree": {
+        "logical_bytes": 160204260,
+        "allocated_bytes": 161656832,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102346966,
+        "files": 21
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_full_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 0.8649362509895582
+    }
+  ],
+  "observed_peaks": {
+    "artifacts": {
+      "logical_bytes": 441547942,
+      "allocated_bytes": 445542400
+    },
+    "scratch": {
+      "logical_bytes": 619606180,
+      "allocated_bytes": 650387456
+    }
+  }
+}

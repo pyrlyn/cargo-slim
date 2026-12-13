@@ -1,0 +1,89 @@
+{
+  "scope": "generated fixture only; independent persistent CLI invocations",
+  "init": {
+    "state": "READY",
+    "kind": "generated_fixture_v1",
+    "created": true,
+    "source_generated": true,
+    "user_workspace_enrollment": false,
+    "park_enabled": false
+  },
+  "initial_status": {
+    "kind": "generated_fixture_v1",
+    "state": "READY",
+    "sequence": 1,
+    "execution_enabled": true,
+    "execution_requires_toolchain_recheck": true,
+    "writes": false,
+    "user_workspace_enrollment": false,
+    "park_enabled": false
+  },
+  "build": {
+    "kind": "generated_fixture_v1",
+    "state": "READY",
+    "operation": "build",
+    "compiled": true,
+    "full_debug_incremental_flags_observed": true,
+    "artifact_paths_within_bound_roots": true,
+    "checksum": 42,
+    "test_passed": false,
+    "wall_s": 0.7994767499912996,
+    "artifact_union": {
+      "logical_bytes": 1089080,
+      "allocated_bytes": 1150976,
+      "unique_regular_files": 24
+    },
+    "ambient_environment_inherited": false,
+    "park_enabled": false
+  },
+  "warm": {
+    "kind": "generated_fixture_v1",
+    "state": "READY",
+    "operation": "build",
+    "compiled": false,
+    "full_debug_incremental_flags_observed": null,
+    "artifact_paths_within_bound_roots": true,
+    "checksum": 42,
+    "test_passed": false,
+    "wall_s": 0.12951866700313985,
+    "artifact_union": {
+      "logical_bytes": 1089080,
+      "allocated_bytes": 1150976,
+      "unique_regular_files": 24
+    },
+    "ambient_environment_inherited": false,
+    "park_enabled": false
+  },
+  "test": {
+    "kind": "generated_fixture_v1",
+    "state": "READY",
+    "operation": "test",
+    "compiled": true,
+    "full_debug_incremental_flags_observed": true,
+    "artifact_paths_within_bound_roots": true,
+    "checksum": null,
+    "test_passed": true,
+    "wall_s": 0.41322495802887715,
+    "artifact_union": {
+      "logical_bytes": 2689504,
+      "allocated_bytes": 2822144,
+      "unique_regular_files": 56
+    },
+    "ambient_environment_inherited": false,
+    "park_enabled": false
+  },
+  "final_status": {
+    "kind": "generated_fixture_v1",
+    "state": "READY",
+    "sequence": 7,
+    "execution_enabled": true,
+    "execution_requires_toolchain_recheck": true,
+    "writes": false,
+    "user_workspace_enrollment": false,
+    "park_enabled": false
+  },
+  "preexisting_workspace_refused": true,
+  "foreign_sentinel_unchanged": true,
+  "outer_fixture_entries_exact": true,
+  "ambient_escape_overrides_not_used": true
+}

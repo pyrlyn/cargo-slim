@@ -1,0 +1,396 @@
+{
+  "scope": "factory-owned scratch only, cooperative lock, same-path single-dir publication, not production eviction",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "functions": 16,
+  "demonstrate_idle": true,
+  "park": {
+    "codec": "zstd-3",
+    "pack_verify_sync_s": 0.059228917001746595,
+    "verification_stage_sync_s": 0.12578091697650962,
+    "archive": {
+      "all_logical_bytes": 1479753,
+      "all_packed_member_bytes": 535662,
+      "incremental_logical_bytes": 337948,
+      "incremental_packed_member_bytes": 149064,
+      "incremental_bin_logical_bytes": 245678,
+      "incremental_bin_packed_member_bytes": 106371,
+      "archive_bytes": 555660,
+      "archive_allocated_bytes": 557056,
+      "manifest_and_container_bytes": 19998
+    },
+    "manifest_entries": 101,
+    "snapshots": {
+      "live": {
+        "state": "LIVE",
+        "parts": {
+          "active": {
+            "logical_bytes": 1479753,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 57
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 1479984,
+          "allocated_bytes": 1605632,
+          "unique_regular_files": 60
+        },
+        "whole_scratch": {
+          "logical_bytes": 1540355,
+          "allocated_bytes": 1687552,
+          "unique_regular_files": 69
+        }
+      },
+      "archive_with_verified_stage_and_original": {
+        "state": "VERIFICATION_STAGE_READY",
+        "parts": {
+          "active": {
+            "logical_bytes": 1479753,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 57
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 1479753,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 57
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 580186,
+            "allocated_bytes": 581632,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 3540151,
+          "allocated_bytes": 3784704,
+          "unique_regular_files": 119
+        },
+        "whole_scratch": {
+          "logical_bytes": 3600522,
+          "allocated_bytes": 3866624,
+          "unique_regular_files": 128
+        }
+      },
+      "parked_with_donor": {
+        "state": "PARKED_WITH_DONOR",
+        "parts": {
+          "active": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "donor": {
+            "logical_bytes": 1479753,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 57
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 580186,
+            "allocated_bytes": 581632,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 2060391,
+          "allocated_bytes": 2187264,
+          "unique_regular_files": 62
+        },
+        "whole_scratch": {
+          "logical_bytes": 2120762,
+          "allocated_bytes": 2269184,
+          "unique_regular_files": 71
+        }
+      },
+      "parked_archive_only": {
+        "state": "PARKED",
+        "parts": {
+          "active": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 580186,
+            "allocated_bytes": 581632,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 580627,
+          "allocated_bytes": 589824,
+          "unique_regular_files": 5
+        },
+        "whole_scratch": {
+          "logical_bytes": 640998,
+          "allocated_bytes": 671744,
+          "unique_regular_files": 14
+        }
+      }
+    }
+  },
+  "restore": {
+    "restore_verify_sync_publish_s": 0.14307383299455978,
+    "staged": {
+      "state": "STAGED_VERIFIED",
+      "parts": {
+        "active": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "donor": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "verify-stage": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "restore-stage": {
+          "logical_bytes": 1479753,
+          "allocated_bytes": 1597440,
+          "unique_regular_files": 57
+        },
+        "store": {
+          "logical_bytes": 580186,
+          "allocated_bytes": 581632,
+          "unique_regular_files": 2
+        }
+      },
+      "artifact_store_live_donor_stage_and_state": {
+        "logical_bytes": 2060389,
+        "allocated_bytes": 2187264,
+        "unique_regular_files": 62
+      },
+      "whole_scratch": {
+        "logical_bytes": 2120760,
+        "allocated_bytes": 2269184,
+        "unique_regular_files": 71
+      }
+    },
+    "published": {
+      "state": "LIVE_RESTORED",
+      "parts": {
+        "active": {
+          "logical_bytes": 1479753,
+          "allocated_bytes": 1597440,
+          "unique_regular_files": 57
+        },
+        "donor": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "verify-stage": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "restore-stage": {
+          "logical_bytes": 0,
+          "allocated_bytes": 0,
+          "unique_regular_files": 0
+        },
+        "store": {
+          "logical_bytes": 580186,
+          "allocated_bytes": 581632,
+          "unique_regular_files": 2
+        }
+      },
+      "artifact_store_live_donor_stage_and_state": {
+        "logical_bytes": 2060387,
+        "allocated_bytes": 2187264,
+        "unique_regular_files": 62
+      },
+      "whole_scratch": {
+        "logical_bytes": 2120758,
+        "allocated_bytes": 2269184,
+        "unique_regular_files": 71
+      }
+    }
+  },
+  "debug_map": {
+    "before": {
+      "sha256": "53a6341a02cf6357e2caa2b7793dd8942e5bf48c8539812889b408be54694fdb",
+      "lines": 698,
+      "object_filename_entries": 28
+    },
+    "after": {
+      "sha256": "53a6341a02cf6357e2caa2b7793dd8942e5bf48c8539812889b408be54694fdb",
+      "lines": 698,
+      "object_filename_entries": 28
+    },
+    "identical": true
+  },
+  "phases": [
+    {
+      "phase": "clean",
+      "compiled_units": 2,
+      "wall_s": 0.2824269999982789,
+      "checksum": 15742987220921323801,
+      "active_artifacts": {
+        "logical_bytes": 1479753,
+        "allocated_bytes": 1597440,
+        "unique_regular_files": 57
+      }
+    },
+    {
+      "phase": "warm",
+      "compiled_units": 0,
+      "wall_s": 0.023337542021181434,
+      "checksum": 15742987220921323801,
+      "active_artifacts": {
+        "logical_bytes": 1479753,
+        "allocated_bytes": 1597440,
+        "unique_regular_files": 57
+      }
+    },
+    {
+      "phase": "edit",
+      "compiled_units": 2,
+      "wall_s": 0.1774454999831505,
+      "checksum": 17750047393193872599,
+      "active_artifacts": {
+        "logical_bytes": 1496600,
+        "allocated_bytes": 1617920,
+        "unique_regular_files": 58
+      },
+      "work_product_continuity": {
+        "before": 25,
+        "after": 25,
+        "retained_inode_and_content": 23,
+        "retained_by_crate": {
+          "slim_bench_app": 7,
+          "slim_bench_lib": 16
+        },
+        "retained_into_different_session": 23,
+        "retained_into_different_session_by_crate": {
+          "slim_bench_app": 7,
+          "slim_bench_lib": 16
+        }
+      }
+    },
+    {
+      "phase": "revert",
+      "compiled_units": 2,
+      "wall_s": 0.23743987499619834,
+      "checksum": 15742987220921323801,
+      "active_artifacts": {
+        "logical_bytes": 1499712,
+        "allocated_bytes": 1622016,
+        "unique_regular_files": 59
+      },
+      "work_product_continuity": {
+        "before": 25,
+        "after": 25,
+        "retained_inode_and_content": 23,
+        "retained_by_crate": {
+          "slim_bench_app": 7,
+          "slim_bench_lib": 16
+        },
+        "retained_into_different_session": 23,
+        "retained_into_different_session_by_crate": {
+          "slim_bench_app": 7,
+          "slim_bench_lib": 16
+        }
+      }
+    }
+  ],
+  "final_footprint": {
+    "state": "LIVE_RESTORED",
+    "parts": {
+      "active": {
+        "logical_bytes": 1499712,
+        "allocated_bytes": 1622016,
+        "unique_regular_files": 59
+      },
+      "donor": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "verify-stage": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "restore-stage": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "store": {
+        "logical_bytes": 580186,
+        "allocated_bytes": 581632,
+        "unique_regular_files": 2
+      }
+    },
+    "artifact_store_live_donor_stage_and_state": {
+      "logical_bytes": 2080346,
+      "allocated_bytes": 2211840,
+      "unique_regular_files": 64
+    },
+    "whole_scratch": {
+      "logical_bytes": 2140717,
+      "allocated_bytes": 2293760,
+      "unique_regular_files": 73
+    }
+  }
+}

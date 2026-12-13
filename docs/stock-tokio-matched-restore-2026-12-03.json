@@ -1,0 +1,922 @@
+{
+  "scope": "factory-owned stock Tokio three-suite subset only; scratch archive-only idle, not active 200 MB or production eviction",
+  "platform": {
+    "system": "Darwin",
+    "release": "27.0.0",
+    "machine": "arm64"
+  },
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "configuration": {
+    "revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2",
+    "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
+    "test_targets": [
+      "sync_mutex",
+      "sync_semaphore",
+      "sync_mpsc"
+    ],
+    "features": [
+      "full"
+    ],
+    "jobs": 1,
+    "debug": 2,
+    "incremental": true,
+    "offline": true,
+    "demonstrate_idle": true,
+    "stock_codegen_defaults": true,
+    "separate_build_dir_inside_owned_active": true,
+    "source_sha256": "9ea94955455b645b1e7edeb74e71e84f6b74dfe37e249896b7fa9279ec02ee3e",
+    "edited_source_sha256": "f1e88ec6ea9d7c525236fa6534a77c5c35fa6806f7a83ed2ccd7b54473d03ab4",
+    "max_scratch_bytes": 3000000000,
+    "peak_polling_interval_s": 2,
+    "start_load": [
+      4.94677734375,
+      11.314453125,
+      13.3876953125
+    ],
+    "end_load": [
+      9.70654296875,
+      11.4951171875,
+      13.205078125
+    ]
+  },
+  "registry_input_snapshot": {
+    "logical_bytes": 165196256,
+    "allocated_bytes": 189022208,
+    "unique_regular_files": 9285
+  },
+  "park": {
+    "codec": "zstd-3",
+    "pack_verify_sync_s": 4.828838042012649,
+    "verification_stage_sync_s": 5.835629250010243,
+    "archive": {
+      "all_logical_bytes": 433422203,
+      "all_packed_member_bytes": 135812349,
+      "incremental_logical_bytes": 162012576,
+      "incremental_packed_member_bytes": 61346395,
+      "incremental_bin_logical_bytes": 104158009,
+      "incremental_bin_packed_member_bytes": 44853147,
+      "archive_bytes": 136348328,
+      "archive_allocated_bytes": 151007232,
+      "manifest_and_container_bytes": 535979
+    },
+    "manifest_entries": 2514,
+    "snapshots": {
+      "live": {
+        "state": "LIVE",
+        "parts": {
+          "active": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 438087680,
+            "unique_regular_files": 1529
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 433422435,
+          "allocated_bytes": 438095872,
+          "unique_regular_files": 1532
+        },
+        "whole_scratch": {
+          "logical_bytes": 605245451,
+          "allocated_bytes": 635850752,
+          "unique_regular_files": 11714
+        }
+      },
+      "archive_with_verified_stage_and_original": {
+        "state": "VERIFICATION_STAGE_READY",
+        "parts": {
+          "active": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 438087680,
+            "unique_regular_files": 1529
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 437420032,
+            "unique_regular_files": 1529
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 1003815526,
+          "allocated_bytes": 1027145728,
+          "unique_regular_files": 3063
+        },
+        "whole_scratch": {
+          "logical_bytes": 1175638542,
+          "allocated_bytes": 1224900608,
+          "unique_regular_files": 13245
+        }
+      },
+      "parked_with_donor": {
+        "state": "PARKED_WITH_DONOR",
+        "parts": {
+          "active": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "donor": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 438087680,
+            "unique_regular_files": 1529
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 570393316,
+          "allocated_bytes": 589725696,
+          "unique_regular_files": 1534
+        },
+        "whole_scratch": {
+          "logical_bytes": 742216332,
+          "allocated_bytes": 787480576,
+          "unique_regular_files": 11716
+        }
+      },
+      "parked_archive_only": {
+        "state": "PARKED",
+        "parts": {
+          "active": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 136971102,
+          "allocated_bytes": 151638016,
+          "unique_regular_files": 5
+        },
+        "whole_scratch": {
+          "logical_bytes": 308794118,
+          "allocated_bytes": 349392896,
+          "unique_regular_files": 10187
+        }
+      }
+    }
+  },
+  "idle_goal": {
+    "observed": true,
+    "goal_decimal_bytes": 200000000,
+    "idle_store_manifest_journal_state": {
+      "logical_bytes": 136971102,
+      "allocated_bytes": 151638016,
+      "unique_regular_files": 5
+    },
+    "whole_scratch": {
+      "logical_bytes": 308794118,
+      "allocated_bytes": 349392896,
+      "unique_regular_files": 10187
+    },
+    "logical_below_goal": true,
+    "allocated_below_goal": true,
+    "active_goal_claimed": false
+  },
+  "restore": null,
+  "matched_restore": {
+    "archive_sha256": "7cb9b0e4b7a82f4b889232b5cca0cb029ca4f944ce6af2470eadf812932701cd",
+    "manifest_sha256": "ab53342f10bf36b3bc840356cc5dd9d0bd26bc6d5ce2f72698671e8730aab11a",
+    "per_generation_logical_bytes": 433422203,
+    "repeats": 2,
+    "rows": [
+      {
+        "index": 0,
+        "reuse_verified_inventory": false,
+        "wall_with_reporting_s": 9.662671958998544,
+        "total_before_final_snapshot_s": 9.251993250014493,
+        "phases_s": {
+          "archive_identity": 0.062344167003175244,
+          "stage_restore_and_verify": 3.3766854589921422,
+          "sync": 2.343472832988482,
+          "publish": 3.074942417006241
+        },
+        "exact_manifest_match": true,
+        "cpu_user_s": 2.2499800000000008,
+        "cpu_system_s": 2.027411999999998,
+        "process_peak_rss_native_units_cumulative": 96321536,
+        "staged_whole_scratch": {
+          "logical_bytes": 742216330,
+          "allocated_bytes": 786812928,
+          "unique_regular_files": 11716
+        },
+        "published_whole_scratch": {
+          "logical_bytes": 742216328,
+          "allocated_bytes": 786812928,
+          "unique_regular_files": 11716
+        },
+        "active_artifacts": {
+          "logical_bytes": 433422203,
+          "allocated_bytes": 437420032,
+          "unique_regular_files": 1529
+        },
+        "all_retained_active_and_store": {
+          "logical_bytes": 570392864,
+          "allocated_bytes": 589049856,
+          "unique_regular_files": 1531
+        },
+        "whole_scratch": {
+          "logical_bytes": 742216368,
+          "allocated_bytes": 786812928,
+          "unique_regular_files": 11716
+        }
+      },
+      {
+        "index": 1,
+        "reuse_verified_inventory": true,
+        "wall_with_reporting_s": 8.106849500007229,
+        "total_before_final_snapshot_s": 7.656881000002613,
+        "phases_s": {
+          "archive_identity": 0.061114334006560966,
+          "stage_restore_and_verify": 3.44661325000925,
+          "sync": 0.6894136659975629,
+          "publish": 3.080037457984872
+        },
+        "exact_manifest_match": true,
+        "cpu_user_s": 1.9431379999999994,
+        "cpu_system_s": 1.812035999999999,
+        "process_peak_rss_native_units_cumulative": 100106240,
+        "staged_whole_scratch": {
+          "logical_bytes": 1175638580,
+          "allocated_bytes": 1224232960,
+          "unique_regular_files": 13245
+        },
+        "published_whole_scratch": {
+          "logical_bytes": 1175638578,
+          "allocated_bytes": 1224232960,
+          "unique_regular_files": 13245
+        },
+        "active_artifacts": {
+          "logical_bytes": 433422203,
+          "allocated_bytes": 437420032,
+          "unique_regular_files": 1529
+        },
+        "all_retained_active_and_store": {
+          "logical_bytes": 1003815067,
+          "allocated_bytes": 1026469888,
+          "unique_regular_files": 3060
+        },
+        "whole_scratch": {
+          "logical_bytes": 1175638571,
+          "allocated_bytes": 1224232960,
+          "unique_regular_files": 13245
+        }
+      },
+      {
+        "index": 2,
+        "reuse_verified_inventory": true,
+        "wall_with_reporting_s": 7.29759699999704,
+        "total_before_final_snapshot_s": 6.872919750021538,
+        "phases_s": {
+          "archive_identity": 0.055400083016138524,
+          "stage_restore_and_verify": 2.8381843749957625,
+          "sync": 0.9856588330003433,
+          "publish": 2.5992573749972507
+        },
+        "exact_manifest_match": true,
+        "cpu_user_s": 1.85675,
+        "cpu_system_s": 1.687272,
+        "process_peak_rss_native_units_cumulative": 102612992,
+        "staged_whole_scratch": {
+          "logical_bytes": 1609060783,
+          "allocated_bytes": 1661652992,
+          "unique_regular_files": 14774
+        },
+        "published_whole_scratch": {
+          "logical_bytes": 1609060781,
+          "allocated_bytes": 1661652992,
+          "unique_regular_files": 14774
+        },
+        "active_artifacts": {
+          "logical_bytes": 433422203,
+          "allocated_bytes": 437420032,
+          "unique_regular_files": 1529
+        },
+        "all_retained_active_and_store": {
+          "logical_bytes": 1437237270,
+          "allocated_bytes": 1463889920,
+          "unique_regular_files": 4589
+        },
+        "whole_scratch": {
+          "logical_bytes": 1609060774,
+          "allocated_bytes": 1661652992,
+          "unique_regular_files": 14774
+        }
+      },
+      {
+        "index": 3,
+        "reuse_verified_inventory": false,
+        "wall_with_reporting_s": 9.931373333994998,
+        "total_before_final_snapshot_s": 9.430518915993161,
+        "phases_s": {
+          "archive_identity": 0.05830608299584128,
+          "stage_restore_and_verify": 3.255126291012857,
+          "sync": 1.9269709170039278,
+          "publish": 3.6850974170083646
+        },
+        "exact_manifest_match": true,
+        "cpu_user_s": 2.3086560000000027,
+        "cpu_system_s": 2.1303860000000014,
+        "process_peak_rss_native_units_cumulative": 102875136,
+        "staged_whole_scratch": {
+          "logical_bytes": 2042482986,
+          "allocated_bytes": 2099073024,
+          "unique_regular_files": 16303
+        },
+        "published_whole_scratch": {
+          "logical_bytes": 2042482984,
+          "allocated_bytes": 2099073024,
+          "unique_regular_files": 16303
+        },
+        "active_artifacts": {
+          "logical_bytes": 433422203,
+          "allocated_bytes": 437420032,
+          "unique_regular_files": 1529
+        },
+        "all_retained_active_and_store": {
+          "logical_bytes": 1870659473,
+          "allocated_bytes": 1901309952,
+          "unique_regular_files": 6118
+        },
+        "whole_scratch": {
+          "logical_bytes": 2042482984,
+          "allocated_bytes": 2099073024,
+          "unique_regular_files": 16303
+        }
+      }
+    ],
+    "medians_s": {
+      "False": {
+        "wall_with_reporting_s": 9.797022646496771,
+        "total_before_final_snapshot_s": 9.341256083003827,
+        "archive_identity": 0.06032512499950826,
+        "stage_restore_and_verify": 3.3159058750024997,
+        "sync": 2.135221874996205,
+        "publish": 3.380019917007303
+      },
+      "True": {
+        "wall_with_reporting_s": 7.702223250002135,
+        "total_before_final_snapshot_s": 7.2649003750120755,
+        "archive_identity": 0.058257208511349745,
+        "stage_restore_and_verify": 3.142398812502506,
+        "sync": 0.8375362494989531,
+        "publish": 2.8396474164910614
+      }
+    },
+    "retained_generation_count": 3,
+    "observed_stable_whole_scratch_peak": {
+      "logical_bytes": 2042482986,
+      "allocated_bytes": 2099073024
+    },
+    "rss_unit": "bytes",
+    "last_generation_active": true,
+    "scope": "same archive and original active paths; retained private copies, no per-trial rebuild; stable snapshots not instantaneous peak"
+  },
+  "debug_map": {
+    "before": {
+      "sha256": "a96cdd4c808a08546332fca909f27d21996d74bb833dd1e64682ffbe11bdf2c3",
+      "lines": 6725,
+      "object_filename_entries": 308
+    },
+    "after": {
+      "sha256": "a96cdd4c808a08546332fca909f27d21996d74bb833dd1e64682ffbe11bdf2c3",
+      "lines": 6725,
+      "object_filename_entries": 308
+    },
+    "identical": true
+  },
+  "phases": [
+    {
+      "phase": "clean",
+      "wall_s": 37.5803726669983,
+      "units_compiled": 84,
+      "units_fresh": 0,
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 1.7761400000017602,
+      "active_artifacts": {
+        "logical_bytes": 433422203,
+        "allocated_bytes": 438087680,
+        "unique_regular_files": 1529
+      },
+      "complete_incremental": {
+        "logical_bytes": 162012576,
+        "allocated_bytes": 164139008,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158009,
+        "files": 21
+      },
+      "footprint": {
+        "state": "LIVE",
+        "parts": {
+          "active": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 438087680,
+            "unique_regular_files": 1529
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 433422434,
+          "allocated_bytes": 438095872,
+          "unique_regular_files": 1532
+        },
+        "whole_scratch": {
+          "logical_bytes": 605245450,
+          "allocated_bytes": 635850752,
+          "unique_regular_files": 11714
+        }
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_debug_observed": true,
+        "verbose_incremental_observed": true
+      }
+    },
+    {
+      "phase": "warm",
+      "wall_s": 0.589219666988356,
+      "units_compiled": 0,
+      "units_fresh": 84,
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 1.87198675001855,
+      "active_artifacts": {
+        "logical_bytes": 433422203,
+        "allocated_bytes": 437420032,
+        "unique_regular_files": 1529
+      },
+      "complete_incremental": {
+        "logical_bytes": 162012576,
+        "allocated_bytes": 163471360,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 104158009,
+        "files": 21
+      },
+      "footprint": {
+        "state": "LIVE_RESTORED",
+        "parts": {
+          "active": {
+            "logical_bytes": 433422203,
+            "allocated_bytes": 437420032,
+            "unique_regular_files": 1529
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 570393359,
+          "allocated_bytes": 589058048,
+          "unique_regular_files": 1534
+        },
+        "whole_scratch": {
+          "logical_bytes": 2042482984,
+          "allocated_bytes": 2099073024,
+          "unique_regular_files": 16303
+        }
+      }
+    },
+    {
+      "phase": "edit",
+      "wall_s": 3.336761458980618,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 2.164309501007665,
+      "active_artifacts": {
+        "logical_bytes": 431666921,
+        "allocated_bytes": 435658752,
+        "unique_regular_files": 1530
+      },
+      "complete_incremental": {
+        "logical_bytes": 160193334,
+        "allocated_bytes": 161644544,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102338759,
+        "files": 21
+      },
+      "footprint": {
+        "state": "LIVE_RESTORED",
+        "parts": {
+          "active": {
+            "logical_bytes": 431666921,
+            "allocated_bytes": 435658752,
+            "unique_regular_files": 1530
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 568638077,
+          "allocated_bytes": 587296768,
+          "unique_regular_files": 1535
+        },
+        "whole_scratch": {
+          "logical_bytes": 2040727720,
+          "allocated_bytes": 2097311744,
+          "unique_regular_files": 16304
+        }
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "work_product_continuity": {
+        "before": 686,
+        "after": 686,
+        "retained_inode_and_content": 682,
+        "retained_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_macros": 82,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        },
+        "retained_into_different_session": 600,
+        "retained_into_different_session_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        }
+      }
+    },
+    {
+      "phase": "revert",
+      "wall_s": 3.0282922080077697,
+      "units_compiled": 6,
+      "units_fresh": 78,
+      "tests": {
+        "sync_mpsc": {
+          "passed": 107,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_mutex": {
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        "sync_semaphore": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      },
+      "test_runtime_s": 2.4923587090161163,
+      "active_artifacts": {
+        "logical_bytes": 431739063,
+        "allocated_bytes": 435736576,
+        "unique_regular_files": 1531
+      },
+      "complete_incremental": {
+        "logical_bytes": 160201524,
+        "allocated_bytes": 161656832,
+        "unique_regular_files": 714
+      },
+      "incremental_bin_subset": {
+        "logical_bytes": 102346957,
+        "files": 21
+      },
+      "footprint": {
+        "state": "LIVE_RESTORED",
+        "parts": {
+          "active": {
+            "logical_bytes": 431739063,
+            "allocated_bytes": 435736576,
+            "unique_regular_files": 1531
+          },
+          "donor": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "verify-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "restore-stage": {
+            "logical_bytes": 0,
+            "allocated_bytes": 0,
+            "unique_regular_files": 0
+          },
+          "store": {
+            "logical_bytes": 136970661,
+            "allocated_bytes": 151629824,
+            "unique_regular_files": 2
+          }
+        },
+        "artifact_store_live_donor_stage_and_state": {
+          "logical_bytes": 568710219,
+          "allocated_bytes": 587374592,
+          "unique_regular_files": 1536
+        },
+        "whole_scratch": {
+          "logical_bytes": 2040799844,
+          "allocated_bytes": 2097389568,
+          "unique_regular_files": 16305
+        }
+      },
+      "rustc_evidence": {
+        "cargo_tokio_debug_values": [
+          2
+        ],
+        "tokio_incremental_graphs": 1,
+        "verbose_debug_observed": true,
+        "verbose_incremental_observed": true
+      },
+      "work_product_continuity": {
+        "before": 686,
+        "after": 686,
+        "retained_inode_and_content": 682,
+        "retained_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_macros": 82,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        },
+        "retained_into_different_session": 600,
+        "retained_into_different_session_by_crate": {
+          "sync_mpsc": 111,
+          "sync_mutex": 55,
+          "sync_semaphore": 80,
+          "tokio": 255,
+          "tokio_stream": 23,
+          "tokio_test": 76
+        }
+      }
+    }
+  ],
+  "final_footprint": {
+    "state": "LIVE_RESTORED",
+    "parts": {
+      "active": {
+        "logical_bytes": 431739063,
+        "allocated_bytes": 435736576,
+        "unique_regular_files": 1531
+      },
+      "donor": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "verify-stage": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "restore-stage": {
+        "logical_bytes": 0,
+        "allocated_bytes": 0,
+        "unique_regular_files": 0
+      },
+      "store": {
+        "logical_bytes": 136970661,
+        "allocated_bytes": 151629824,
+        "unique_regular_files": 2
+      }
+    },
+    "artifact_store_live_donor_stage_and_state": {
+      "logical_bytes": 568710219,
+      "allocated_bytes": 587374592,
+      "unique_regular_files": 1536
+    },
+    "whole_scratch": {
+      "logical_bytes": 2040799844,
+      "allocated_bytes": 2097389568,
+      "unique_regular_files": 16305
+    }
+  },
+  "observed_peaks": {
+    "active_artifacts": {
+      "logical_bytes": 433464357,
+      "allocated_bytes": 438087680,
+      "vanished_paths_observed_during_sampling": 0
+    },
+    "whole_scratch": {
+      "logical_bytes": 2042482986,
+      "allocated_bytes": 2099073024,
+      "vanished_paths_observed_during_sampling": 0
+    },
+    "stable_artifact_store_live_donor_stage_and_state": {
+      "logical_bytes": 1003815526,
+      "allocated_bytes": 1027145728
+    }
+  }
+}

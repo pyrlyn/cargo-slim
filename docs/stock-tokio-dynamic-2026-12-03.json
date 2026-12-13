@@ -1,0 +1,770 @@
+{
+  "scope": "pinned 3-suite stock Tokio subset; active local size plus measured external toolchain dependencies; not deployable/debugger parity",
+  "revision": "0dfdc6ac20029a0c0271626379504318d4f1c7f2",
+  "lock_sha256": "4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc",
+  "jobs": 1,
+  "order": [
+    "baseline",
+    "prefer-dynamic"
+  ],
+  "samples": [
+    {
+      "mode": "baseline",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 31.836616583983414,
+          "compiled_units": 84,
+          "fresh_units": 0,
+          "active_artifact_union": {
+            "logical_bytes": 433482191,
+            "allocated_bytes": 438165504,
+            "unique_regular_files": 1529
+          },
+          "complete_incremental": {
+            "logical_bytes": 162017965,
+            "allocated_bytes": 164167680,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 433482191,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-22d9d99e3cbcba18": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-7be2fb293b33dad2": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-f7e2dcd3eb3e9a7e": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {},
+            "toolchain_dylib_logical_bytes": 0,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_mutex": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_semaphore": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": false
+          },
+          "debug_map": {
+            "sha256": "c19598190747fc7833f801827b3b988334c22ee72e43d4eedba2bf529c603aa3",
+            "lines": 6725,
+            "object_filename_entries": 308
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.18753312499029562,
+          "compiled_units": 0,
+          "fresh_units": 84,
+          "active_artifact_union": {
+            "logical_bytes": 433482191,
+            "allocated_bytes": 438165504,
+            "unique_regular_files": 1529
+          },
+          "complete_incremental": {
+            "logical_bytes": 162017965,
+            "allocated_bytes": 164167680,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 433482191,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-22d9d99e3cbcba18": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-7be2fb293b33dad2": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-f7e2dcd3eb3e9a7e": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {},
+            "toolchain_dylib_logical_bytes": 0,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_mutex": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_semaphore": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": null
+        },
+        {
+          "phase": "edit",
+          "wall_s": 2.397139499982586,
+          "compiled_units": 6,
+          "fresh_units": 78,
+          "active_artifact_union": {
+            "logical_bytes": 431726900,
+            "allocated_bytes": 435707904,
+            "unique_regular_files": 1530
+          },
+          "complete_incremental": {
+            "logical_bytes": 160198706,
+            "allocated_bytes": 161644544,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 431726900,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-22d9d99e3cbcba18": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-7be2fb293b33dad2": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-f7e2dcd3eb3e9a7e": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {},
+            "toolchain_dylib_logical_bytes": 0,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_mutex": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_semaphore": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": false
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 2.363512041978538,
+          "compiled_units": 6,
+          "fresh_units": 78,
+          "active_artifact_union": {
+            "logical_bytes": 431799062,
+            "allocated_bytes": 435785728,
+            "unique_regular_files": 1531
+          },
+          "complete_incremental": {
+            "logical_bytes": 160206908,
+            "allocated_bytes": 161656832,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 431799062,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-22d9d99e3cbcba18": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-7be2fb293b33dad2": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-f7e2dcd3eb3e9a7e": [
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {},
+            "toolchain_dylib_logical_bytes": 0,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_mutex": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            },
+            "sync_semaphore": {
+              "returncode": 0,
+              "direct_test_list_ok": true
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": false
+          },
+          "debug_map": {
+            "sha256": "ddea72a384e83c7b2e25b196cb9d99069c5e4ef6cc7795f8848fde7f1e360abd",
+            "lines": 6725,
+            "object_filename_entries": 308
+          }
+        }
+      ],
+      "observed_peaks": {
+        "artifacts": {
+          "logical_bytes": 436253258,
+          "allocated_bytes": 440238080,
+          "vanished_paths_observed_during_sampling": 0
+        },
+        "scratch": {
+          "logical_bytes": 613646404,
+          "allocated_bytes": 644608000,
+          "vanished_paths_observed_during_sampling": 1
+        }
+      },
+      "registry_input_snapshot": {
+        "logical_bytes": 165196256,
+        "allocated_bytes": 189022208,
+        "unique_regular_files": 9285
+      },
+      "start_load": [
+        8.369140625,
+        9.1240234375,
+        11.28173828125
+      ],
+      "end_load": [
+        6.87109375,
+        8.634765625,
+        10.98974609375
+      ],
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+    },
+    {
+      "mode": "prefer-dynamic",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 40.92684516697773,
+          "compiled_units": 84,
+          "fresh_units": 0,
+          "active_artifact_union": {
+            "logical_bytes": 427691648,
+            "allocated_bytes": 432672768,
+            "unique_regular_files": 1529
+          },
+          "complete_incremental": {
+            "logical_bytes": 162009705,
+            "allocated_bytes": 163467264,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 429191232,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-8252914697b27054": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-ca3989b2ea5357ac": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-b6b1aedc244efeb5": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {
+              "libstd-5b7294fd1957169d.dylib": 1499584
+            },
+            "toolchain_dylib_logical_bytes": 1499584,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_mutex": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_semaphore": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": true
+          },
+          "debug_map": {
+            "sha256": "550cccdce4e9ca918b17a00c90ba59ec31221ad2cf60dd18c97e22c441f7230f",
+            "lines": 5878,
+            "object_filename_entries": 302
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 1.3924345829873346,
+          "compiled_units": 0,
+          "fresh_units": 84,
+          "active_artifact_union": {
+            "logical_bytes": 427691648,
+            "allocated_bytes": 431681536,
+            "unique_regular_files": 1529
+          },
+          "complete_incremental": {
+            "logical_bytes": 162009705,
+            "allocated_bytes": 163467264,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 429191232,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-8252914697b27054": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-ca3989b2ea5357ac": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-b6b1aedc244efeb5": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {
+              "libstd-5b7294fd1957169d.dylib": 1499584
+            },
+            "toolchain_dylib_logical_bytes": 1499584,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_mutex": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_semaphore": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": null
+        },
+        {
+          "phase": "edit",
+          "wall_s": 11.328527832985856,
+          "compiled_units": 6,
+          "fresh_units": 78,
+          "active_artifact_union": {
+            "logical_bytes": 425936376,
+            "allocated_bytes": 429920256,
+            "unique_regular_files": 1530
+          },
+          "complete_incremental": {
+            "logical_bytes": 160190465,
+            "allocated_bytes": 161640448,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 427435960,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-8252914697b27054": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-ca3989b2ea5357ac": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-b6b1aedc244efeb5": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {
+              "libstd-5b7294fd1957169d.dylib": 1499584
+            },
+            "toolchain_dylib_logical_bytes": 1499584,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_mutex": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_semaphore": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 145.95696541699,
+          "compiled_units": 6,
+          "fresh_units": 78,
+          "active_artifact_union": {
+            "logical_bytes": 426008565,
+            "allocated_bytes": 429993984,
+            "unique_regular_files": 1531
+          },
+          "complete_incremental": {
+            "logical_bytes": 160198694,
+            "allocated_bytes": 161648640,
+            "unique_regular_files": 714
+          },
+          "external_toolchain_plus_active_logical_bytes": 427508149,
+          "linkage": {
+            "direct": {
+              "sync_mpsc-8252914697b27054": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_mutex-ca3989b2ea5357ac": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ],
+              "sync_semaphore-b6b1aedc244efeb5": [
+                "@rpath/libstd-5b7294fd1957169d.dylib",
+                "/usr/lib/libiconv.2.dylib",
+                "/usr/lib/libSystem.B.dylib"
+              ]
+            },
+            "toolchain_dylibs": {
+              "libstd-5b7294fd1957169d.dylib": 1499584
+            },
+            "toolchain_dylib_logical_bytes": 1499584,
+            "system_dependency_count": 2,
+            "unresolved_non_system": [],
+            "complete_non_system_inventory": true
+          },
+          "direct_loader_probes": {
+            "sync_mpsc": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_mutex": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            },
+            "sync_semaphore": {
+              "returncode": -6,
+              "direct_test_list_ok": false
+            }
+          },
+          "tests": {
+            "sync_mpsc": {
+              "passed": 107,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_mutex": {
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            },
+            "sync_semaphore": {
+              "passed": 33,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0
+            }
+          },
+          "rustc_evidence": {
+            "debug_values": [
+              2
+            ],
+            "debug_observed": true,
+            "incremental_observed": true,
+            "prefer_dynamic_observed": true
+          },
+          "debug_map": {
+            "sha256": "c589440cc33417682236cf1404902113c5d50f6f5ad8cc4f03549b6ab7254cb6",
+            "lines": 5878,
+            "object_filename_entries": 302
+          }
+        }
+      ],
+      "observed_peaks": {
+        "artifacts": {
+          "logical_bytes": 452647738,
+          "allocated_bytes": 457007104,
+          "vanished_paths_observed_during_sampling": 0
+        },
+        "scratch": {
+          "logical_bytes": 648377218,
+          "allocated_bytes": 678543360,
+          "vanished_paths_observed_during_sampling": 0
+        }
+      },
+      "registry_input_snapshot": {
+        "logical_bytes": 165196256,
+        "allocated_bytes": 189022208,
+        "unique_regular_files": 9285
+      },
+      "start_load": [
+        7.62060546875,
+        8.6904296875,
+        10.966796875
+      ],
+      "end_load": [
+        515.05615234375,
+        239.08203125,
+        105.49951171875
+      ],
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+    }
+  ]
+}

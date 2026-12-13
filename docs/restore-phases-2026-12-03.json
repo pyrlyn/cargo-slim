@@ -1,0 +1,88 @@
+{
+  "fixture": "synthetic 14 MiB random payload, 36 files; not stock Rust output",
+  "python": "3.14.7 (main, Aug  5 2026, 10:29:49) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "samples": [
+    {
+      "repeat": 0,
+      "reuse": false,
+      "archive_bytes": 14687873,
+      "logical_bytes": 14680064,
+      "total_s": 0.7978428749775048,
+      "archive_identity": 0.0072022079839371145,
+      "stage_restore_and_verify": 0.21287754201330245,
+      "sync": 0.33957962499698624,
+      "publish": 0.23087429098086432
+    },
+    {
+      "repeat": 0,
+      "reuse": true,
+      "archive_bytes": 14687865,
+      "logical_bytes": 14680064,
+      "total_s": 2.228601415990852,
+      "archive_identity": 0.014761708007426932,
+      "stage_restore_and_verify": 0.43711620799149387,
+      "sync": 0.4332004999741912,
+      "publish": 1.3074026669783052
+    },
+    {
+      "repeat": 1,
+      "reuse": true,
+      "archive_bytes": 14687863,
+      "logical_bytes": 14680064,
+      "total_s": 0.9145122500194702,
+      "archive_identity": 0.009141959017142653,
+      "stage_restore_and_verify": 0.24479004100430757,
+      "sync": 0.2713906660210341,
+      "publish": 0.3835747090051882
+    },
+    {
+      "repeat": 1,
+      "reuse": false,
+      "archive_bytes": 14687853,
+      "logical_bytes": 14680064,
+      "total_s": 3.6621876249846537,
+      "archive_identity": 0.013900874997489154,
+      "stage_restore_and_verify": 0.9124905419885181,
+      "sync": 1.9289115830033552,
+      "publish": 0.7581491250020918
+    },
+    {
+      "repeat": 2,
+      "reuse": false,
+      "archive_bytes": 14687867,
+      "logical_bytes": 14680064,
+      "total_s": 2.567158666002797,
+      "archive_identity": 0.011710999999195337,
+      "stage_restore_and_verify": 0.5064072090026457,
+      "sync": 0.8127940839913208,
+      "publish": 1.2061689580150414
+    },
+    {
+      "repeat": 2,
+      "reuse": true,
+      "archive_bytes": 14687870,
+      "logical_bytes": 14680064,
+      "total_s": 1.2901518330036197,
+      "archive_identity": 0.010311542020644993,
+      "stage_restore_and_verify": 0.30893454200122505,
+      "sync": 0.2898339999956079,
+      "publish": 0.6534237920132
+    }
+  ],
+  "medians_s": {
+    "False": {
+      "total_s": 2.567158666002797,
+      "archive_identity": 0.011710999999195337,
+      "stage_restore_and_verify": 0.5064072090026457,
+      "sync": 0.8127940839913208,
+      "publish": 0.7581491250020918
+    },
+    "True": {
+      "total_s": 1.2901518330036197,
+      "archive_identity": 0.010311542020644993,
+      "stage_restore_and_verify": 0.30893454200122505,
+      "sync": 0.2898339999956079,
+      "publish": 0.6534237920132
+    }
+  }
+}

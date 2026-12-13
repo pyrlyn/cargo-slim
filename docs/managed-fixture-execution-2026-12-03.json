@@ -1,0 +1,91 @@
+{
+  "scope": "factory-owned synthetic source only, no managed user execution or archive",
+  "toolchain": {
+    "release": "1.100.0",
+    "cargo_sha256": "ad0566b5b484db86c6787b2c77d96c753c31193b23f36d121a334ecadaf6c788",
+    "rustc_sha256": "574f8ce13814c332aa5e63445f68ce7fee7c506f802d6135194731d2ae8370ad",
+    "cargo_version": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc_version": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  },
+  "phases": [
+    {
+      "phase": "clean",
+      "compiled": true,
+      "wall_s": 0.28624812499037944,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "artifact_union": {
+        "logical_bytes": 1088731,
+        "allocated_bytes": 1150976,
+        "unique_regular_files": 24
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "warm",
+      "compiled": false,
+      "wall_s": 0.016336708009475842,
+      "full_debug_incremental_flags_observed": null,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "artifact_union": {
+        "logical_bytes": 1088731,
+        "allocated_bytes": 1150976,
+        "unique_regular_files": 24
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "edit",
+      "compiled": true,
+      "wall_s": 0.1058790420065634,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 43,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "artifact_union": {
+        "logical_bytes": 1108535,
+        "allocated_bytes": 1171456,
+        "unique_regular_files": 25
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "revert",
+      "compiled": true,
+      "wall_s": 0.11577045900048688,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": 42,
+      "test_passed": false,
+      "artifact_paths_within_bound_roots": true,
+      "artifact_union": {
+        "logical_bytes": 1114383,
+        "allocated_bytes": 1179648,
+        "unique_regular_files": 26
+      },
+      "journal_state": "LIVE"
+    },
+    {
+      "phase": "test",
+      "compiled": true,
+      "wall_s": 0.3505324170109816,
+      "full_debug_incremental_flags_observed": true,
+      "checksum": null,
+      "test_passed": true,
+      "artifact_paths_within_bound_roots": true,
+      "artifact_union": {
+        "logical_bytes": 2714285,
+        "allocated_bytes": 2850816,
+        "unique_regular_files": 58
+      },
+      "journal_state": "LIVE"
+    }
+  ],
+  "independent_process_per_phase": true,
+  "ambient_environment_inherited": false,
+  "park_enabled": false,
+  "final_independent_lock_and_journal_verified": true
+}

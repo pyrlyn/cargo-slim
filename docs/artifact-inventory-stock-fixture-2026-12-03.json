@@ -1,0 +1,275 @@
+{
+  "scope": "read-only quiescent artifact inventory; no removal/replacement authorization",
+  "root_layout": "distinct-roots",
+  "roots": {
+    "target": {
+      "unique_inodes": 7,
+      "logical_bytes": 513176,
+      "allocated_bytes": 528384
+    },
+    "build": {
+      "unique_inodes": 34,
+      "logical_bytes": 797838,
+      "allocated_bytes": 888832
+    }
+  },
+  "union": {
+    "unique_inodes": 41,
+    "logical_bytes": 1311014,
+    "allocated_bytes": 1417216
+  },
+  "existing_hardlink_alias_paths": 9,
+  "existing_shared_logical_alias_bytes": 48266,
+  "outside_link_inodes": 0,
+  "skipped_nonregular_paths": {},
+  "reachable_kind_totals_nonadditive": {
+    "archive": {
+      "unique_inodes": 2,
+      "logical_bytes": 33936,
+      "allocated_bytes": 40960
+    },
+    "cargo-state": {
+      "unique_inodes": 12,
+      "logical_bytes": 3133,
+      "allocated_bytes": 45056
+    },
+    "incremental": {
+      "unique_inodes": 17,
+      "logical_bytes": 281134,
+      "allocated_bytes": 315392
+    },
+    "incremental-bin": {
+      "unique_inodes": 6,
+      "logical_bytes": 232868,
+      "allocated_bytes": 245760
+    },
+    "incremental-lock": {
+      "unique_inodes": 2,
+      "logical_bytes": 0,
+      "allocated_bytes": 0
+    },
+    "incremental-work-product": {
+      "unique_inodes": 9,
+      "logical_bytes": 48266,
+      "allocated_bytes": 69632
+    },
+    "linked-macho-output": {
+      "unique_inodes": 2,
+      "logical_bytes": 990848,
+      "allocated_bytes": 991232
+    },
+    "metadata": {
+      "unique_inodes": 5,
+      "logical_bytes": 6163,
+      "allocated_bytes": 24576
+    },
+    "object": {
+      "unique_inodes": 8,
+      "logical_bytes": 43712,
+      "allocated_bytes": 61440
+    },
+    "other": {
+      "unique_inodes": 6,
+      "logical_bytes": 991202,
+      "allocated_bytes": 999424
+    }
+  },
+  "incremental_session_observations": {
+    "observed_nonempty_finalized_sessions": 2,
+    "observed_nonempty_working_sessions": 0,
+    "observed_other_session_shapes": 0,
+    "sibling_lock_file_paths": 2,
+    "finalized_sessions_missing_observed_matching_lock": 0,
+    "scope": "regular-file paths only; empty directories and held kernel locks are not proved by this inventory"
+  },
+  "debug_maps": {
+    "linked_output_candidates": 2,
+    "selected_maps": [
+      {
+        "binary": "target/debug/slim-bench-app",
+        "exit_code": 0,
+        "stderr_line_count": 0,
+        "reference_entries": 12,
+        "malformed_entries": 0,
+        "has_objects_marker": true,
+        "matched_object_refs": 7,
+        "matched_archive_member_refs": 1,
+        "outside_roots": 4
+      }
+    ],
+    "referenced_unique_inodes": {
+      "unique_inodes": 8,
+      "logical_bytes": 49440,
+      "allocated_bytes": 69632
+    },
+    "object_inodes_not_observed_in_selected_maps": {
+      "unique_inodes": 1,
+      "logical_bytes": 11240,
+      "allocated_bytes": 12288
+    },
+    "coverage_complete": false,
+    "warning": "unobserved objects remain protected; other binaries, archive members, Cargo, rustc and debugger references may exist"
+  },
+  "whole_file_duplicates": {
+    "same_size_candidate_groups": 6,
+    "hashed_bytes": 1025613,
+    "hash_budget_bytes": 10000000,
+    "skipped_candidate_groups": 0,
+    "skipped_size_only_redundancy_upper_bound_bytes": 0,
+    "observed_duplicate_groups": 5,
+    "observed_payload_redundancy_bytes": 512702,
+    "largest_groups": [
+      {
+        "bytes_each": 495424,
+        "distinct_inodes": 2,
+        "payload_redundancy_bytes": 495424,
+        "existing_alias_paths": 2,
+        "kinds": [
+          "linked-macho-output",
+          "other"
+        ],
+        "protections": [
+          "linked-output",
+          "references-not-proven-complete"
+        ],
+        "example_paths": [
+          "build/debug/build/slim-bench-app/780c43e742772b1b/out/slim_bench_app",
+          "target/debug/slim-bench-app"
+        ]
+      },
+      {
+        "bytes_each": 16968,
+        "distinct_inodes": 2,
+        "payload_redundancy_bytes": 16968,
+        "existing_alias_paths": 2,
+        "kinds": [
+          "archive"
+        ],
+        "protections": [
+          "debug-map-archive-carrier",
+          "references-not-proven-complete"
+        ],
+        "example_paths": [
+          "build/debug/build/slim_bench_lib/cc852fc5fa9644c0/out/libslim_bench_lib-cc852fc5fa9644c0.rlib",
+          "target/debug/libslim_bench_lib.rlib"
+        ]
+      },
+      {
+        "bytes_each": 177,
+        "distinct_inodes": 2,
+        "payload_redundancy_bytes": 177,
+        "existing_alias_paths": 2,
+        "kinds": [
+          "other"
+        ],
+        "protections": [
+          "references-not-proven-complete"
+        ],
+        "example_paths": [
+          "build/CACHEDIR.TAG",
+          "target/CACHEDIR.TAG"
+        ]
+      },
+      {
+        "bytes_each": 85,
+        "distinct_inodes": 2,
+        "payload_redundancy_bytes": 85,
+        "existing_alias_paths": 2,
+        "kinds": [
+          "cargo-state"
+        ],
+        "protections": [
+          "cargo-state",
+          "references-not-proven-complete"
+        ],
+        "example_paths": [
+          "build/debug/build/slim-bench-app/780c43e742772b1b/fingerprint/output-bin-slim-bench-app",
+          "build/debug/build/slim_bench_lib/cc852fc5fa9644c0/fingerprint/output-lib-slim_bench_lib"
+        ]
+      },
+      {
+        "bytes_each": 48,
+        "distinct_inodes": 2,
+        "payload_redundancy_bytes": 48,
+        "existing_alias_paths": 2,
+        "kinds": [
+          "cargo-state"
+        ],
+        "protections": [
+          "cargo-state",
+          "references-not-proven-complete"
+        ],
+        "example_paths": [
+          "build/debug/build/slim-bench-app/780c43e742772b1b/fingerprint/invoked.timestamp",
+          "build/debug/build/slim_bench_lib/cc852fc5fa9644c0/fingerprint/invoked.timestamp"
+        ]
+      }
+    ]
+  },
+  "mach_o_sections": {
+    "header_status": {
+      "thin-macho64": 10
+    },
+    "file_backed_section_bytes": 600861,
+    "largest_section_kinds": {
+      "__TEXT,__text": 441288,
+      "__TEXT,__eh_frame": 56024,
+      "__TEXT,__const": 23296,
+      "__DATA_CONST,__const": 13424,
+      "__TEXT,__cstring": 12036,
+      "__TEXT,__unwind_info": 10208,
+      "__TEXT,__gcc_except_tab": 9208,
+      "__DWARF,__debug_str": 6561,
+      "__DWARF,__debug_info": 5997,
+      "__DATA,__data": 5264,
+      "__DWARF,__apple_types": 3626,
+      "__DWARF,__apple_names": 2216,
+      "__DWARF,__debug_line": 1847,
+      "__DWARF,__debug_abbrev": 1726,
+      "__DWARF,__apple_namespac": 1692,
+      "__TEXT,__stub_helper": 1680,
+      "__TEXT,__stubs": 1632,
+      "__DATA,__la_symbol_ptr": 1088,
+      "__LD,__compact_unwind": 896,
+      "__DWARF,__debug_aranges": 400
+    },
+    "same_shape_candidate_groups": 23,
+    "skipped_candidate_groups": 0,
+    "section_hash_budget_bytes": 10000000,
+    "hashed_section_bytes": 575895,
+    "observed_equal_section_payload_bytes": 286676,
+    "largest_equal_section_kinds": {
+      "__TEXT,__text": 219880,
+      "__TEXT,__eh_frame": 27420,
+      "__TEXT,__const": 11648,
+      "__DATA_CONST,__const": 6712,
+      "__TEXT,__cstring": 6016,
+      "__TEXT,__unwind_info": 5104,
+      "__TEXT,__gcc_except_tab": 4604,
+      "__DATA,__data": 2632,
+      "__TEXT,__stub_helper": 840,
+      "__TEXT,__stubs": 816,
+      "__DATA,__la_symbol_ptr": 544,
+      "__DWARF,__apple_objc": 252,
+      "__DATA,__thread_vars": 144,
+      "__DATA,__thread_data": 48,
+      "__DATA_CONST,__got": 16,
+      "__DWARF,__debug_abbrev": 0,
+      "__DWARF,__apple_namespac": 0,
+      "__DWARF,__debug_aranges": 0,
+      "__DWARF,__apple_names": 0,
+      "__LD,__compact_unwind": 0
+    },
+    "scope": "only selected thin little-endian Mach-O64 file-backed sections; no archive members, relocations or linkability analysis; non-additive to whole-file estimate"
+  },
+  "warning": "all redundancy estimates are potential exact-content payload reuse, not active on-disk savings, safe hardlink replacements, or deletion candidates",
+  "fixture": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "functions": 16,
+    "full_debug": true,
+    "incremental": true,
+    "jobs": 1,
+    "runtime_checksum_verified": true
+  }
+}

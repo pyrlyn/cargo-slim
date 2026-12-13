@@ -1,0 +1,2269 @@
+{
+  "scope": "small two-crate dependency-free stock workspace, active artifact union only, not real app",
+  "platform": "Darwin",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "configuration": {
+    "repeats": 2,
+    "functions": 32,
+    "jobs": 1,
+    "full_debug": true,
+    "incremental": true,
+    "offline": true,
+    "start_load": [
+      6.90185546875,
+      9.56005859375,
+      12.1318359375
+    ],
+    "end_load": [
+      6.892578125,
+      9.3115234375,
+      11.95263671875
+    ]
+  },
+  "variants": {
+    "baseline": {},
+    "split-off": {
+      "split-debuginfo": "off"
+    },
+    "split-unpacked": {
+      "split-debuginfo": "unpacked"
+    },
+    "split-packed": {
+      "split-debuginfo": "packed"
+    },
+    "cgu-1": {
+      "codegen-units": 1
+    },
+    "cgu-4": {
+      "codegen-units": 4
+    },
+    "prefer-dynamic": {
+      "prefer-dynamic": true
+    }
+  },
+  "medians": {
+    "baseline": {
+      "clean": {
+        "wall_s": 0.41735487499681767,
+        "wall_range_s": [
+          0.2901861669961363,
+          0.544523582997499
+        ],
+        "logical_bytes": 1434353.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378837.0
+      },
+      "warm": {
+        "wall_s": 0.02486833301372826,
+        "wall_range_s": [
+          0.024042333010584116,
+          0.025694333016872406
+        ],
+        "logical_bytes": 1434353.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378837.0
+      },
+      "edit": {
+        "wall_s": 0.22290177100512665,
+        "wall_range_s": [
+          0.19937975000357255,
+          0.24642379200668074
+        ],
+        "logical_bytes": 1467395.0,
+        "allocated_bytes": 1576960.0,
+        "incremental_bytes": 392399.0
+      },
+      "revert": {
+        "wall_s": 0.20781654148595408,
+        "wall_range_s": [
+          0.19302679199608974,
+          0.2226062909758184
+        ],
+        "logical_bytes": 1486875.0,
+        "allocated_bytes": 1597440.0,
+        "incremental_bytes": 392399.0
+      }
+    },
+    "split-off": {
+      "clean": {
+        "wall_s": 0.3182059375103563,
+        "wall_range_s": [
+          0.29506545900949277,
+          0.34134641601121984
+        ],
+        "logical_bytes": 1434256.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378835.0
+      },
+      "warm": {
+        "wall_s": 0.023962500505149364,
+        "wall_range_s": [
+          0.020992167002987117,
+          0.026932834007311612
+        ],
+        "logical_bytes": 1434256.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378835.0
+      },
+      "edit": {
+        "wall_s": 0.20164827049302403,
+        "wall_range_s": [
+          0.1978342079964932,
+          0.20546233298955485
+        ],
+        "logical_bytes": 1447818.0,
+        "allocated_bytes": 1556480.0,
+        "incremental_bytes": 392397.0
+      },
+      "revert": {
+        "wall_s": 0.1986232709750766,
+        "wall_range_s": [
+          0.18195087497588247,
+          0.21529566697427072
+        ],
+        "logical_bytes": 1447818.0,
+        "allocated_bytes": 1556480.0,
+        "incremental_bytes": 392397.0
+      }
+    },
+    "split-unpacked": {
+      "clean": {
+        "wall_s": 0.33430066650907975,
+        "wall_range_s": [
+          0.31629925000015646,
+          0.35230208301800303
+        ],
+        "logical_bytes": 1434353.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378837.0
+      },
+      "warm": {
+        "wall_s": 0.026989041492925026,
+        "wall_range_s": [
+          0.02403820797917433,
+          0.02993987500667572
+        ],
+        "logical_bytes": 1434353.0,
+        "allocated_bytes": 1540096.0,
+        "incremental_bytes": 378837.0
+      },
+      "edit": {
+        "wall_s": 0.1898647704947507,
+        "wall_range_s": [
+          0.18568787499680184,
+          0.19404166599269956
+        ],
+        "logical_bytes": 1467395.0,
+        "allocated_bytes": 1576960.0,
+        "incremental_bytes": 392399.0
+      },
+      "revert": {
+        "wall_s": 0.22268608349259011,
+        "wall_range_s": [
+          0.20641924999654293,
+          0.2389529169886373
+        ],
+        "logical_bytes": 1486875.0,
+        "allocated_bytes": 1597440.0,
+        "incremental_bytes": 392399.0
+      }
+    },
+    "split-packed": {
+      "clean": {
+        "wall_s": 0.43971785400935914,
+        "wall_range_s": [
+          0.4173724160064012,
+          0.4620632920123171
+        ],
+        "logical_bytes": 3814065.0,
+        "allocated_bytes": 3923968.0,
+        "incremental_bytes": 378837.0
+      },
+      "warm": {
+        "wall_s": 0.02881214549415745,
+        "wall_range_s": [
+          0.02491733297938481,
+          0.03270695800893009
+        ],
+        "logical_bytes": 3814065.0,
+        "allocated_bytes": 3923968.0,
+        "incremental_bytes": 378837.0
+      },
+      "edit": {
+        "wall_s": 0.34468427099636756,
+        "wall_range_s": [
+          0.33095283299917355,
+          0.35841570899356157
+        ],
+        "logical_bytes": 3827627.0,
+        "allocated_bytes": 3940352.0,
+        "incremental_bytes": 392399.0
+      },
+      "revert": {
+        "wall_s": 0.3355371249926975,
+        "wall_range_s": [
+          0.3066044999868609,
+          0.3644697499985341
+        ],
+        "logical_bytes": 3827627.0,
+        "allocated_bytes": 4710400.0,
+        "incremental_bytes": 392399.0
+      }
+    },
+    "cgu-1": {
+      "clean": {
+        "wall_s": 0.29471558349905536,
+        "wall_range_s": [
+          0.29295400000410154,
+          0.29647716699400917
+        ],
+        "logical_bytes": 1408761.0,
+        "allocated_bytes": 1495040.0,
+        "incremental_bytes": 358620.0
+      },
+      "warm": {
+        "wall_s": 0.02366089599672705,
+        "wall_range_s": [
+          0.021873666992178187,
+          0.025448125001275912
+        ],
+        "logical_bytes": 1408761.0,
+        "allocated_bytes": 1495040.0,
+        "incremental_bytes": 358620.0
+      },
+      "edit": {
+        "wall_s": 0.1870354795100866,
+        "wall_range_s": [
+          0.18225512499338947,
+          0.1918158340267837
+        ],
+        "logical_bytes": 1441803.0,
+        "allocated_bytes": 1531904.0,
+        "incremental_bytes": 372182.0
+      },
+      "revert": {
+        "wall_s": 0.22088324998912867,
+        "wall_range_s": [
+          0.19439512499957345,
+          0.2473713749786839
+        ],
+        "logical_bytes": 1461283.0,
+        "allocated_bytes": 1552384.0,
+        "incremental_bytes": 372182.0
+      }
+    },
+    "cgu-4": {
+      "clean": {
+        "wall_s": 0.2724471874971641,
+        "wall_range_s": [
+          0.2666302080033347,
+          0.27826416699099354
+        ],
+        "logical_bytes": 1424703.0,
+        "allocated_bytes": 1527808.0,
+        "incremental_bytes": 371937.0
+      },
+      "warm": {
+        "wall_s": 0.03150749998167157,
+        "wall_range_s": [
+          0.03120562498224899,
+          0.03180937498109415
+        ],
+        "logical_bytes": 1424703.0,
+        "allocated_bytes": 1527808.0,
+        "incremental_bytes": 371937.0
+      },
+      "edit": {
+        "wall_s": 0.2051624999876367,
+        "wall_range_s": [
+          0.20375408299150877,
+          0.20657091698376462
+        ],
+        "logical_bytes": 1457745.0,
+        "allocated_bytes": 1564672.0,
+        "incremental_bytes": 385499.0
+      },
+      "revert": {
+        "wall_s": 0.1984208545036381,
+        "wall_range_s": [
+          0.19075375000829808,
+          0.20608795899897814
+        ],
+        "logical_bytes": 1477225.0,
+        "allocated_bytes": 1585152.0,
+        "incremental_bytes": 385499.0
+      }
+    },
+    "prefer-dynamic": {
+      "clean": {
+        "wall_s": 0.3002844165021088,
+        "wall_range_s": [
+          0.29154904099414125,
+          0.30901979201007634
+        ],
+        "logical_bytes": 556622.0,
+        "allocated_bytes": 659456.0,
+        "incremental_bytes": 376104.0
+      },
+      "warm": {
+        "wall_s": 0.024998666500323452,
+        "wall_range_s": [
+          0.019166290992870927,
+          0.030831042007775977
+        ],
+        "logical_bytes": 556622.0,
+        "allocated_bytes": 659456.0,
+        "incremental_bytes": 376104.0
+      },
+      "edit": {
+        "wall_s": 0.18886570799804758,
+        "wall_range_s": [
+          0.1828925409936346,
+          0.19483887500246055
+        ],
+        "logical_bytes": 589688.0,
+        "allocated_bytes": 696320.0,
+        "incremental_bytes": 389690.0
+      },
+      "revert": {
+        "wall_s": 0.19326250000449363,
+        "wall_range_s": [
+          0.19039725000038743,
+          0.19612775000859983
+        ],
+        "logical_bytes": 609168.0,
+        "allocated_bytes": 716800.0,
+        "incremental_bytes": 389690.0
+      }
+    }
+  },
+  "samples": [
+    {
+      "repeat": 0,
+      "name": "baseline",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.544523582997499,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.024042333010584116,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.24642379200668074,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1467395,
+            "allocated_bytes": 1576960,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2226062909758184,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1486875,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 12,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "split-off",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.34134641601121984,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434256,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378835,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.026932834007311612,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434256,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378835,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.20546233298955485,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1447818,
+            "allocated_bytes": 1556480,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 392397,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.18195087497588247,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1447818,
+            "allocated_bytes": 1556480,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 392397,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 5,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "split-unpacked",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.35230208301800303,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.02993987500667572,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.19404166599269956,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1467395,
+            "allocated_bytes": 1576960,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2389529169886373,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1486875,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 12,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "split-packed",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.4173724160064012,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3814065,
+            "allocated_bytes": 3923968,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.03270695800893009,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 3814065,
+            "allocated_bytes": 3923968,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.33095283299917355,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3827627,
+            "allocated_bytes": 3940352,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.3066044999868609,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3827627,
+            "allocated_bytes": 4710400,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 2,
+            "debug_map_filename_entries": 5,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": true
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "cgu-1",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.29647716699400917,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1408761,
+            "allocated_bytes": 1495040,
+            "unique_regular_files": 35
+          },
+          "complete_incremental": {
+            "logical_bytes": 358620,
+            "allocated_bytes": 376832,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.021873666992178187,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1408761,
+            "allocated_bytes": 1495040,
+            "unique_regular_files": 35
+          },
+          "complete_incremental": {
+            "logical_bytes": 358620,
+            "allocated_bytes": 376832,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.1918158340267837,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1441803,
+            "allocated_bytes": 1531904,
+            "unique_regular_files": 36
+          },
+          "complete_incremental": {
+            "logical_bytes": 372182,
+            "allocated_bytes": 393216,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.2473713749786839,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1461283,
+            "allocated_bytes": 1552384,
+            "unique_regular_files": 37
+          },
+          "complete_incremental": {
+            "logical_bytes": 372182,
+            "allocated_bytes": 393216,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 6,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "cgu-4",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.27826416699099354,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1424703,
+            "allocated_bytes": 1527808,
+            "unique_regular_files": 38
+          },
+          "complete_incremental": {
+            "logical_bytes": 371937,
+            "allocated_bytes": 401408,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.03120562498224899,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1424703,
+            "allocated_bytes": 1527808,
+            "unique_regular_files": 38
+          },
+          "complete_incremental": {
+            "logical_bytes": 371937,
+            "allocated_bytes": 401408,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.20657091698376462,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1457745,
+            "allocated_bytes": 1564672,
+            "unique_regular_files": 39
+          },
+          "complete_incremental": {
+            "logical_bytes": 385499,
+            "allocated_bytes": 417792,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.20608795899897814,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1477225,
+            "allocated_bytes": 1585152,
+            "unique_regular_files": 40
+          },
+          "complete_incremental": {
+            "logical_bytes": 385499,
+            "allocated_bytes": 417792,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 9,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "name": "prefer-dynamic",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.30901979201007634,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 556622,
+            "allocated_bytes": 659456,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 376104,
+            "allocated_bytes": 409600,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.030831042007775977,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 556622,
+            "allocated_bytes": 659456,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 376104,
+            "allocated_bytes": 409600,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.19483887500246055,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 589688,
+            "allocated_bytes": 696320,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 389690,
+            "allocated_bytes": 425984,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.19039725000038743,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 609168,
+            "allocated_bytes": 716800,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 389690,
+            "allocated_bytes": 425984,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 8,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "prefer-dynamic",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.29154904099414125,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 556622,
+            "allocated_bytes": 659456,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 376104,
+            "allocated_bytes": 409600,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.019166290992870927,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 556622,
+            "allocated_bytes": 659456,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 376104,
+            "allocated_bytes": 409600,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.1828925409936346,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 589688,
+            "allocated_bytes": 696320,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 389690,
+            "allocated_bytes": 425984,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": false
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.19612775000859983,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "prefer-dynamic": true,
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 609168,
+            "allocated_bytes": 716800,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 389690,
+            "allocated_bytes": 425984,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 60112,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": false
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 8,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "cgu-4",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.2666302080033347,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1424703,
+            "allocated_bytes": 1527808,
+            "unique_regular_files": 38
+          },
+          "complete_incremental": {
+            "logical_bytes": 371937,
+            "allocated_bytes": 401408,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.03180937498109415,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1424703,
+            "allocated_bytes": 1527808,
+            "unique_regular_files": 38
+          },
+          "complete_incremental": {
+            "logical_bytes": 371937,
+            "allocated_bytes": 401408,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.20375408299150877,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1457745,
+            "allocated_bytes": 1564672,
+            "unique_regular_files": 39
+          },
+          "complete_incremental": {
+            "logical_bytes": 385499,
+            "allocated_bytes": 417792,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.19075375000829808,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "4",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1477225,
+            "allocated_bytes": 1585152,
+            "unique_regular_files": 40
+          },
+          "complete_incremental": {
+            "logical_bytes": 385499,
+            "allocated_bytes": 417792,
+            "unique_regular_files": 14
+          },
+          "binary_bytes": 496256,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 9,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "cgu-1",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.29295400000410154,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1408761,
+            "allocated_bytes": 1495040,
+            "unique_regular_files": 35
+          },
+          "complete_incremental": {
+            "logical_bytes": 358620,
+            "allocated_bytes": 376832,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.025448125001275912,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1408761,
+            "allocated_bytes": 1495040,
+            "unique_regular_files": 35
+          },
+          "complete_incremental": {
+            "logical_bytes": 358620,
+            "allocated_bytes": 376832,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.18225512499338947,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1441803,
+            "allocated_bytes": 1531904,
+            "unique_regular_files": 36
+          },
+          "complete_incremental": {
+            "logical_bytes": 372182,
+            "allocated_bytes": 393216,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.19439512499957345,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "codegen-units": "1",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1461283,
+            "allocated_bytes": 1552384,
+            "unique_regular_files": 37
+          },
+          "complete_incremental": {
+            "logical_bytes": 372182,
+            "allocated_bytes": 393216,
+            "unique_regular_files": 11
+          },
+          "binary_bytes": 494944,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 6,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "split-packed",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.4620632920123171,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3814065,
+            "allocated_bytes": 3923968,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.02491733297938481,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 3814065,
+            "allocated_bytes": 3923968,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.35841570899356157,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3827627,
+            "allocated_bytes": 3940352,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.3644697499985341,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "packed",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 3827627,
+            "allocated_bytes": 4710400,
+            "unique_regular_files": 44
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 2,
+            "debug_map_filename_entries": 5,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": true
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "split-unpacked",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.31629925000015646,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.02403820797917433,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.18568787499680184,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1467395,
+            "allocated_bytes": 1576960,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.20641924999654293,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1486875,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 12,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "split-off",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.29506545900949277,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434256,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378835,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.020992167002987117,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434256,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378835,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.1978342079964932,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1447818,
+            "allocated_bytes": 1556480,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 392397,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.21529566697427072,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "off",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1447818,
+            "allocated_bytes": 1556480,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 392397,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497584,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 5,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "name": "baseline",
+      "phases": [
+        {
+          "phase": "clean",
+          "wall_s": 0.2901861669961363,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "warm",
+          "wall_s": 0.025694333016872406,
+          "compiled_units": 0,
+          "flags": [],
+          "artifact_union": {
+            "logical_bytes": 1434353,
+            "allocated_bytes": 1540096,
+            "unique_regular_files": 41
+          },
+          "complete_incremental": {
+            "logical_bytes": 378837,
+            "allocated_bytes": 413696,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "edit",
+          "wall_s": 0.19937975000357255,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1467395,
+            "allocated_bytes": 1576960,
+            "unique_regular_files": 42
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 10314235374185915937,
+            "runs_without_added_toolchain_loader_path": true
+          }
+        },
+        {
+          "phase": "revert",
+          "wall_s": 0.19302679199608974,
+          "compiled_units": 2,
+          "flags": [
+            {
+              "crate": "slim_bench_lib",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            },
+            {
+              "crate": "slim_bench_app",
+              "debuginfo": "2",
+              "split-debuginfo": "unpacked",
+              "incremental": true
+            }
+          ],
+          "artifact_union": {
+            "logical_bytes": 1486875,
+            "allocated_bytes": 1597440,
+            "unique_regular_files": 43
+          },
+          "complete_incremental": {
+            "logical_bytes": 392399,
+            "allocated_bytes": 430080,
+            "unique_regular_files": 17
+          },
+          "binary_bytes": 497632,
+          "runtime": {
+            "checksum": 231207397323842081,
+            "runs_without_added_toolchain_loader_path": true
+          },
+          "debug_observation": {
+            "dsym_bundles": 0,
+            "debug_map_filename_entries": 12,
+            "final_dwarf_inspection_ok": true,
+            "final_dwarf_contains_variable": false
+          }
+        }
+      ]
+    }
+  ]
+}
