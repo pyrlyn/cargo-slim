@@ -1,0 +1,175 @@
+"""Store diagnostics: stats, read-only verify, explain, timings, prune (issue #5)."""
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import unittest
+
+TESTS = Path(__file__).resolve().parent
+SCRIPTS = TESTS.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_tests = load("test_slim_cache_for_store", TESTS / "test_slim_cache.py")
+cache = cache_tests.cache
+tool = load("slim_store", SCRIPTS / "slim_store.py")
+
+
+def snapshot(root: Path) -> dict:
+    found = {}
+    for parent, dirs, names in os.walk(root, followlinks=False):
+        for name in dirs + names:
+            path = Path(parent) / name
+            info = path.lstat()
+            data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
+            found[str(path)] = (info.st_mode, info.st_size, info.st_mtime_ns, hashlib.sha256(data).hexdigest())
+    return found
+
+
+class StoreToolTest(cache_tests.Fixture):
+    def populate(self, env=None):
+        decision = self.decide(env=env)
+        started = time.time_ns() - 1_000_000_000
+        self.compile_outputs()
+        cache.insert(decision, b"", b"", env or self.env, str(self.root), started, 12.5)
+        return decision
+
+    def event(self, decision, result, reason, **extra):
+        event = {"ts": time.time(), "result": result, "reason": reason, "crate": decision.inv.crate_name,
+                 "unit": decision.inv.unit, "l1": decision.key.l1[:16], "package": "dep", "version": "0.1.0",
+                 "dims": cache.short_dims(decision.key.dims), "arg_labels": cache.arg_labels(decision.inv.args),
+                 **extra}
+        decision.store.log(event)
+        return event
+
+    def run_tool(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tool.main(["--store", str(self.store_root), *args])
+        return code, json.loads(out.getvalue())
+
+    def test_stats_counts_entries_objects_and_events(self):
+        decision = self.populate()
+        hit = self.decide()
+        self.event(hit, "hit", "match", variant=next(cache.Store(self.store_root).entry_dir(hit.key.l1).glob("*")).stem,
+                   bytes=10, wall_ms=3.0, methods={"clone": 3})
+        self.event(decision, "pass", "incremental")
+        code, report = self.run_tool("stats")
+        self.assertEqual(code, 0)
+        self.assertEqual(report["entries"], 1)
+        self.assertEqual(report["objects"]["files"], 4)  # rlib, rmeta, object, dep-info
+        self.assertEqual(report["events"]["by_result"], {"hit": 1, "pass": 1})
+        self.assertEqual(report["events"]["original_rustc_ms_of_hits"], 12.5)
+        _, again = self.run_tool("stats")
+        self.assertEqual(again, report)  # deterministic
+
+    def test_verify_is_read_only_and_finds_damage(self):
+        self.populate()
+        outside = self.root / "user-file.txt"
+        outside.write_text("precious")
+        code, report = self.run_tool("verify")
+        self.assertEqual((code, report["ok"], report["problems"]), (0, True, []))
+        objects = sorted(p for p in (self.store_root / "objects").rglob("*") if p.is_file())
+        os.chmod(objects[0], 0o644)
+        objects[0].write_bytes(b"corrupt")
+        objects[1].unlink()
+        (self.store_root / "objects" / "zz").mkdir()
+        os.symlink(outside, self.store_root / "objects" / "zz" / "link")
+        entry_dir = self.store_root / "entries" / "ab" / ("ab" + "0" * 62)
+        entry_dir.mkdir(parents=True)
+        (entry_dir / "bad.json").write_text("{")
+        stale = self.store_root / "tmp" / "left.1.x"
+        stale.write_bytes(b"x")
+        os.utime(stale, (time.time() - 7200, time.time() - 7200))
+        before = snapshot(self.store_root)
+        code, report = self.run_tool("verify")
+        self.assertEqual(snapshot(self.store_root), before)
+        self.assertEqual(outside.read_text(), "precious")
+        self.assertEqual(code, 1)
+        text = "\n".join(report["problems"])
+        for needle in ("does not match its digest", "writable blob", "missing or invalid blob",
+                       "not a regular file", "unreadable or unknown schema", "stale temporary file"):
+            self.assertIn(needle, text)
+
+    def test_explain_names_changed_dimensions_without_values(self):
+        self.populate()
+        env = dict(self.env, RUSTFLAGS="-C secret-ish-value", CARGO_PKG_NAME="dep")
+        argv = cache_tests.unit_args(self.root, "--cfg", 'feature="extra"')
+        miss = self.decide(argv=argv, env=env)
+        self.assertEqual(miss.kind, "miss")
+        self.event(miss, "miss", miss.reason)
+        _, report = self.run_tool("explain", "--crate", "dep")
+        diff = report["events"][-1]["closest_entry_differs_in"]
+        self.assertEqual(diff["env"]["added"], ["RUSTFLAGS"])
+        self.assertIn("--cfg", [a["option"] for a in diff["args"]])
+        self.assertNotIn("secret-ish-value", json.dumps(report))
+        self.assertNotIn("extra", json.dumps(report))
+
+    def test_prune_previews_then_applies_only_the_selection(self):
+        self.populate()
+        other_env = dict(self.env, EXTRA_KEY="1")
+        self.populate(env=other_env)  # second entry shares most blobs
+        for path in (self.store_root / "objects").rglob("*"):
+            if path.is_file():
+                os.utime(path, (time.time() - 3600, time.time() - 3600))
+        with self.assertRaises(SystemExit):
+            with contextlib.redirect_stderr(io.StringIO()):
+                tool.main(["--store", str(self.store_root), "prune"])
+        before = snapshot(self.store_root)
+        _, preview = self.run_tool("prune", "--crate", "dep")
+        self.assertFalse(preview["apply"])
+        self.assertEqual(len(preview["entries"]), 2)
+        self.assertEqual(snapshot(self.store_root), before)
+        _, none = self.run_tool("prune", "--crate", "other")
+        self.assertEqual(none["entries"], [])
+        # Removing one of two entries keeps every blob the other still needs.
+        first = sorted((self.store_root / "entries").rglob("*.json"))[0]
+        created = json.loads(first.read_text())["created"]
+        data = json.loads(first.read_text())
+        data["created"] = created - 30 * 86400
+        os.chmod(first, 0o600)
+        first.write_text(json.dumps(data))
+        _, applied = self.run_tool("prune", "--older-than-days", "7", "--apply")
+        self.assertEqual(len(applied["entries"]), 1)
+        self.assertEqual(applied["blobs"], 0)
+        self.assertFalse(first.exists())
+        _, report = self.run_tool("verify")
+        self.assertTrue(report["ok"], report)
+        _, applied = self.run_tool("prune", "--crate", "dep", "--apply")
+        self.assertGreater(applied["blobs"], 0)
+        self.assertEqual(list((self.store_root / "entries").rglob("*.json")), [])
+
+    def test_timings_critical_path(self):
+        units = [
+            {"i": 0, "name": "app", "version": "0.1.0", "target": "", "mode": "todo", "start": 3.0,
+             "duration": 2.0, "unblocked_units": [], "unblocked_rmeta_units": []},
+            {"i": 1, "name": "dep", "version": "0.1.0", "target": "", "mode": "todo", "start": 0.0,
+             "duration": 3.0, "unblocked_units": [0], "unblocked_rmeta_units": []},
+            {"i": 2, "name": "small", "version": "1.0.0", "target": "", "mode": "todo", "start": 0.0,
+             "duration": 0.5, "unblocked_units": [0], "unblocked_rmeta_units": []},
+        ]
+        html = self.root / "timing.html"
+        html.write_text("<script>\nconst UNIT_DATA = " + json.dumps(units) + ";\nconst X = 1;\n</script>")
+        decision = self.populate()
+        self.event(decision, "hit", "match", wall_ms=4.0)
+        _, report = self.run_tool("timings", "--cargo-timings", str(html))
+        self.assertEqual([u["package"] for u in report["critical_path"]], ["dep", "app"])
+        self.assertEqual(report["critical_path"][0]["cache"], ["hit:match"])
+        self.assertEqual(report["build_s"], 5.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

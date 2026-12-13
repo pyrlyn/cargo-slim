@@ -61,6 +61,11 @@ existing `RUSTC_WRAPPER`. Design, guarantees and limits:
 On APFS the store and restored outputs share blocks through `clonefile`
 (never hard links); elsewhere bytes are copied: [docs/apfs-clone.md](docs/apfs-clone.md).
 
+Inspect and maintain the store with `scripts/slim_store.py` (`stats`, read-only
+`verify`, `explain`, `timings`, previewed `prune`). Compare against stock Cargo
+with `scripts/bench_cache.py`. See [docs/cache-diagnostics.md](docs/cache-diagnostics.md)
+and the [pinned Tokio results](docs/stock-vs-slim-2026-12-06.md).
+
 ### Managed-store interface preview
 
 Experimental `scripts/managed_store.py` exposes explicit init/status/plan for

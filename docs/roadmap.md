@@ -189,16 +189,16 @@ only the selected profile's debug field, not the options above.
   A D2 cache hit avoiding rustc on an exact revert is not proof that a later
   new edit can safely reuse incremental state. Audit debug-map/object
   references and verify cache generation consistency before expansion.
-- [ ] Design a stock-compatible local CAS path for immutable completed
+- [x] [Cross-checkout unit cache](unit-cache.md) (#3). Original item: design a stock-compatible local CAS path for immutable completed
   artifacts (do not infer Cargo unit fingerprints from mtimes or a source
   subset). Include toolchain version, target, features, inputs and env,
   build-script output, dependencies and compiler flags. Uncertain cache
   keys must miss; leave stock Cargo responsible for normal freshness.
-- [ ] Separate persistent immutable content from writable Cargo/rustc
+- [x] [APFS clone / copy materialization](apfs-clone.md) (#4). Original item: separate persistent immutable content from writable Cargo/rustc
   artifacts. Hard links only where immutability and break-before-write are
   enforced across every writer; otherwise copy/reflink or restore into a
   fresh directory. Test same-device and cross-device behavior.
-- [ ] Benchmark dedup across exact output artifacts, generations and workspaces.
+- [x] [Diagnostics and stock-vs-slim harness](cache-diagnostics.md) (#5); generations across many edits remain open. Original item: benchmark dedup across exact output artifacts, generations and workspaces.
   Report store-hit/miss rates, byte budget, cold/warm costs, restore validation,
   path portability, concurrent builds, corruption and crash recovery.
   Do not publish/store credentials, private source or build-script secrets

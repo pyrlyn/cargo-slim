@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -I -S
 """Cargo ``RUSTC_WRAPPER`` for the Cargo Slim unit cache (see slim_cache.py).
 
 Usage: RUSTC_WRAPPER=/path/to/slim_rustc.py cargo build
@@ -11,7 +11,15 @@ import signal
 import sys
 import time
 
-import slim_cache as cache
+# -I drops the script directory from sys.path; add exactly that directory.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+try:
+    import slim_cache as cache
+except Exception as error:  # noqa: BLE001 - a broken install must not break builds
+    sys.stderr.write(f"cargo-slim: warning: cache unavailable, compiling normally: {error!r}\n")
+    if len(sys.argv) > 1:
+        os.execvp(sys.argv[1], sys.argv[1:])
+    raise
 
 QUIET_PASS = {"not-a-unit", "foreign-wrapper", "stdin-input", "disabled"}
 
@@ -85,20 +93,22 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(__doc__)
         return 2
     env, cwd = dict(os.environ), os.getcwd()
-    started = time.perf_counter()
+    started, started_wall = time.perf_counter(), time.time()
     try:
         decision = cache.decide(argv, env, cwd)
     except Exception as error:  # noqa: BLE001 - any cache bug must not break the build
         warn(f"cache lookup failed, compiling normally: {error!r}")
         decision = cache.Decision("pass", "error")
-    event = {"ts": round(time.time(), 3), "pid": os.getpid(), "result": decision.kind,
+    event = {"ts": round(started_wall, 3), "pid": os.getpid(), "result": decision.kind,
              "reason": decision.reason}
     if decision.inv is not None and decision.inv.crate_name:
-        event.update(crate=decision.inv.crate_name, unit=decision.inv.unit)
+        event.update(crate=decision.inv.crate_name, unit=decision.inv.unit,
+                     package=env.get("CARGO_PKG_NAME"), version=env.get("CARGO_PKG_VERSION"))
     if decision.key is not None:
         event.update(l1=decision.key.l1[:16],
                      dims=cache.short_dims(decision.key.dims),
-                     externs=[path for _, path in decision.inv.externs if path],
+                     arg_labels=cache.arg_labels(decision.inv.args),
+                     externs=[cache.normalize(path, decision.roots) for _, path in decision.inv.externs if path],
                      out_dir=cache.normalize(str(decision.inv.out_dir), decision.roots))
     if decision.kind == "pass":
         log(decision, event)

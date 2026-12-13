@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""Inspect, verify, explain and (explicitly) prune the Cargo Slim unit store.
+
+  stats    store usage and hit/miss counts from the event log
+  verify   read-only integrity check; exit status 1 if anything is wrong
+  explain  why units missed, by key dimension (names only, never values)
+  timings  per-unit cache timing; critical path from `cargo build --timings`
+  prune    preview removal of selected entries; nothing changes without --apply
+
+Every command except `prune --apply` only reads. Output is sorted JSON so two
+runs over the same store compare byte for byte.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import slim_cache as cache  # noqa: E402
+import slim_clone as clone  # noqa: E402
+
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+TMP_STALE_S = 3600
+# Unreferenced blobs younger than this may belong to an insert whose entry is
+# not written yet: never collect them.
+GRACE_S = 600
+
+
+def open_store(path: Path | None) -> cache.Store:
+    root = (path or cache.default_store()).absolute()
+    try:
+        return cache.Store(root).open(create=False)
+    except cache.Ineligible as why:
+        raise SystemExit(f"cargo-slim store {root}: {why}") from None
+
+
+def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
+    path = store.root / "log" / "events.jsonl"
+    events = []
+    if not path.exists():
+        return events
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if since is None or event.get("ts", 0) >= since:
+            events.append(event)
+    return events
+
+
+def iter_entries(store: cache.Store):
+    for path in sorted((store.root / "entries").glob("*/*/*.json")):
+        try:
+            yield path, json.loads(path.read_text())
+        except (OSError, ValueError):
+            yield path, None
+
+
+def regular_files(directory: Path):
+    """Regular files below directory, never following symlinks."""
+    for parent, dirs, names in os.walk(directory, followlinks=False):
+        for name in sorted(names):
+            path = Path(parent) / name
+            yield path, path.lstat()
+        dirs.sort()
+
+
+# ------------------------------------------------------------------ stats
+
+def stats(store: cache.Store, since: float | None) -> dict:
+    entries = list(iter_entries(store))
+    objects = [(p, i) for p, i in regular_files(store.root / "objects") if stat.S_ISREG(i.st_mode)]
+    quarantine = list(regular_files(store.root / "quarantine"))
+    tmp = list(regular_files(store.root / "tmp"))
+    events = read_events(store, since)
+    by_result = Counter(e.get("result") for e in events)
+    by_reason = Counter(f"{e.get('result')}:{e.get('reason')}" for e in events)
+    entry_index = {(e["l1"][:16], p.stem): e for p, e in entries if e}
+    saved_ms = sum(entry_index.get((e.get("l1"), e.get("variant")), {}).get("rustc_ms", 0)
+                   for e in events if e.get("result") == "hit")
+    hits = [e for e in events if e.get("result") == "hit"]
+    return {
+        "store": str(store.root),
+        "entries": len(entries), "unreadable_entries": sum(1 for _, e in entries if e is None),
+        "units": len({(e["crate"], e["extra"]) for _, e in entries if e}),
+        "pinned_entries": sum(1 for _, e in entries if e and e.get("pinned")),
+        "objects": {"files": len(objects), **{k: v for k, v in clone.space([store.root / "objects"]).items()
+                                            if k != "files"}},
+        "entries_bytes": sum(p.stat().st_size for p, _ in entries),
+        "ident_records": sum(1 for _ in regular_files(store.root / "ident")),
+        "quarantine": {"files": len(quarantine), "bytes": sum(i.st_size for _, i in quarantine)},
+        "tmp_leftovers": len(tmp),
+        "events": {
+            "total": len(events), "by_result": dict(sorted(by_result.items())),
+            "by_reason": dict(sorted(by_reason.items())),
+            "restored_bytes": sum(e.get("bytes", 0) for e in hits),
+            "restore_wall_ms": round(sum(e.get("wall_ms", 0) for e in hits), 1),
+            "original_rustc_ms_of_hits": round(saved_ms, 1),
+            "methods": dict(sorted(Counter(m for e in events for m, n in (e.get("methods") or {}).items()
+                                           for _ in range(n)).items())),
+        },
+        "note": "objects.physical_bytes is clone-aware: blocks shared with target outputs count once "
+                "for the store. Target directories are not included here.",
+    }
+
+
+# ------------------------------------------------------------------ verify
+
+def verify(store: cache.Store) -> dict:
+    problems: list[str] = []
+    root = store.root
+    info = root.lstat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        problems.append("store root is not private to its owner")
+    secret = root / "secret"
+    if secret.exists() and (secret.lstat().st_mode & 0o077 or secret.stat().st_size != 32):
+        problems.append("secret has wrong permissions or size")
+    known: set[str] = set()
+    for path, st in regular_files(root / "objects"):
+        rel = path.relative_to(root)
+        if not stat.S_ISREG(st.st_mode):
+            problems.append(f"{rel}: not a regular file")
+            continue
+        if not HEX64.match(path.name) or path.parent.name != path.name[:2]:
+            problems.append(f"{rel}: unexpected name")
+            continue
+        if st.st_mode & 0o222:
+            problems.append(f"{rel}: writable blob")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            digest = clone._hash_fd(fd)
+        finally:
+            os.close(fd)
+        if digest != path.name:
+            problems.append(f"{rel}: content does not match its digest")
+        else:
+            known.add(path.name)
+    referenced = 0
+    for path, entry in iter_entries(store):
+        rel = path.relative_to(root)
+        if entry is None or entry.get("schema") != cache.SCHEMA:
+            problems.append(f"{rel}: unreadable or unknown schema")
+            continue
+        if entry.get("l1") != path.parent.name:
+            problems.append(f"{rel}: key does not match its directory")
+        variant = cache.sha256_bytes(cache.canonical([entry.get("pinned", {}), entry.get("inputs", []),
+                                                      entry.get("env_deps", {})]))[:32]
+        if variant != path.stem:
+            problems.append(f"{rel}: variant does not match its content")
+        digests = [o.get("sha256") for o in entry.get("outputs", [])]
+        digests += [entry.get(name) for name in ("stdout", "stderr") if entry.get(name)]
+        for digest in digests:
+            referenced += 1
+            if digest not in known:
+                problems.append(f"{rel}: missing or invalid blob {str(digest)[:16]}")
+    for path, st in regular_files(root / "ident"):
+        if not HEX64.match(path.name) or not HEX64.match(path.read_text().strip()):
+            problems.append(f"{path.relative_to(root)}: malformed identity record")
+    now = time.time()
+    for path, st in regular_files(root / "tmp"):
+        if now - st.st_mtime > TMP_STALE_S:
+            problems.append(f"{path.relative_to(root)}: stale temporary file")
+    for directory in ("objects", "entries", "ident"):
+        for parent, dirs, names in os.walk(root / directory, followlinks=False):
+            for name in dirs + names:
+                if (Path(parent) / name).is_symlink():
+                    problems.append(f"{(Path(parent) / name).relative_to(root)}: symlink in store")
+    return {"ok": not problems, "objects_verified": len(known), "blob_references": referenced,
+            "problems": sorted(problems)}
+
+
+# ------------------------------------------------------------------ explain
+
+def diff_dims(event: dict, entry: dict) -> dict:
+    current, stored = event.get("dims") or {}, cache.short_dims(entry["dims"])
+    labels = event.get("arg_labels") or []
+    out: dict = {}
+    if current.get("toolchain") != stored["toolchain"]:
+        out["toolchain"] = "changed"
+    a, b = current.get("args", []), stored["args"]
+    if a != b:
+        changed = [i for i in range(max(len(a), len(b))) if i >= len(a) or i >= len(b) or a[i] != b[i]]
+        out["args"] = [{"index": i, "option": labels[i] if i < len(labels) else "?"} for i in changed[:20]]
+        if len(a) != len(b):
+            out["arg_count"] = {"now": len(a), "stored": len(b)}
+    if current.get("cwd") != stored["cwd"]:
+        out["cwd"] = "changed"
+    env_now, env_then = current.get("env", {}), stored["env"]
+    env = {"added": sorted(set(env_now) - set(env_then)), "removed": sorted(set(env_then) - set(env_now)),
+           "changed": sorted(k for k in set(env_now) & set(env_then) if env_now[k] != env_then[k])}
+    if any(env.values()):
+        out["env"] = env
+    ext_now, ext_then = current.get("externs", {}), stored["externs"]
+    externs = sorted(k for k in set(ext_now) | set(ext_then) if ext_now.get(k) != ext_then.get(k))
+    if externs:
+        out["externs"] = externs
+    return out
+
+
+def explain(store: cache.Store, crate: str | None, since: float | None) -> dict:
+    by_unit: dict[str, list[dict]] = {}
+    for _, entry in iter_entries(store):
+        if entry:
+            by_unit.setdefault(entry["crate"] + entry["extra"], []).append(entry)
+    report = []
+    events = [e for e in read_events(store, since) if e.get("result") in ("miss", "pass")
+              and e.get("crate") and (crate is None or e.get("crate") == crate)]
+    for event in events:
+        item = {"unit": event.get("unit"), "result": event["result"], "reason": event["reason"]}
+        if event["result"] == "miss" and event.get("dims"):
+            candidates = [e for e in by_unit.get(event["unit"], []) if e["created"] < event["ts"]
+                          or e["l1"][:16] != event.get("l1")]
+            if not candidates:
+                item["detail"] = "no earlier entry for this unit: first compile with these inputs"
+            else:
+                closest = min(candidates, key=lambda e: len(json.dumps(diff_dims(event, e))))
+                diff = diff_dims(event, closest)
+                item["closest_entry_differs_in"] = diff or {"key": "same key; see reason (inputs or path)"}
+        report.append(item)
+    return {"events": report, "reasons": dict(sorted(Counter(r["reason"] for r in report).items()))}
+
+
+# ------------------------------------------------------------------ timings
+
+def cargo_units(html: str) -> list[dict]:
+    marker = "const UNIT_DATA = "
+    start = html.index(marker) + len(marker)
+    end = html.index("];", start) + 1
+    return json.loads(html[start:end])
+
+
+def critical_path(units: list[dict]) -> list[dict]:
+    """Longest dependency chain ending at the last unit to finish."""
+    if not units:
+        return []
+    by_id = {u["i"]: u for u in units}
+    preds: dict[int, list[int]] = {}
+    for unit in units:
+        for key in ("unblocked_units", "unblocked_rmeta_units"):
+            for child in unit.get(key) or []:
+                preds.setdefault(child, []).append(unit["i"])
+    current = max(units, key=lambda u: u["start"] + u["duration"])
+    path = [current]
+    while preds.get(current["i"]):
+        current = max((by_id[i] for i in preds[current["i"]] if i in by_id),
+                      key=lambda u: u["start"] + u["duration"])
+        path.append(current)
+    return list(reversed(path))
+
+
+def timings(store: cache.Store, html_path: Path | None, since: float | None) -> dict:
+    events = [e for e in read_events(store, since) if e.get("crate")]
+    units = sorted(({"unit": e["unit"], "package": e.get("package"), "version": e.get("version"),
+                     "result": e["result"], "reason": e["reason"], "wall_ms": e.get("wall_ms"),
+                     "rustc_ms": e.get("rustc_ms")} for e in events),
+                   key=lambda u: (-(u["wall_ms"] or 0), u["unit"]))
+    report: dict = {"wrapper_units": units}
+    if html_path:
+        cargo = cargo_units(html_path.read_text())
+        by_pkg = {}
+        for e in events:
+            by_pkg.setdefault((e.get("package"), e.get("version")), []).append(e)
+        path = []
+        for unit in critical_path(cargo):
+            matches = [e for e in by_pkg.get((unit["name"], unit["version"]), [])
+                       if unit.get("target", "").strip() in ("", "lib")]
+            path.append({"package": unit["name"], "version": unit["version"],
+                         "target": unit.get("target", "").strip() or "lib", "mode": unit.get("mode"),
+                         "start_s": unit["start"], "duration_s": unit["duration"],
+                         "cache": sorted({f"{e['result']}:{e['reason']}" for e in matches})})
+        report["critical_path"] = path
+        report["critical_path_s"] = round(sum(u["duration_s"] for u in path), 3)
+        report["build_s"] = round(max((u["start"] + u["duration"] for u in cargo), default=0), 3)
+    return report
+
+
+# ------------------------------------------------------------------ prune
+
+def select(store: cache.Store, older_than_days: float | None, crate: str | None) -> list[tuple[Path, dict]]:
+    now = time.time()
+    chosen = []
+    for path, entry in iter_entries(store):
+        if entry is None:
+            continue
+        if older_than_days is not None and now - entry.get("created", now) < older_than_days * 86400:
+            continue
+        if crate is not None and entry.get("crate") != crate:
+            continue
+        chosen.append((path, entry))
+    return chosen
+
+
+def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
+          quarantine: bool, apply: bool) -> dict:
+    root = store.root.resolve()
+    lock_fd = None
+    if apply:
+        lock_fd = os.open(root / "prune.lock", os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("another prune holds the store lock") from None
+    try:
+        chosen = select(store, older_than_days, crate) if (older_than_days is not None or crate) else []
+        chosen_paths = {p for p, _ in chosen}
+        keep_refs: set[str] = set()
+        for path, entry in iter_entries(store):
+            if path in chosen_paths:
+                continue
+            if entry is None:
+                continue  # Unreadable entries keep nothing alive but are not removed here.
+            keep_refs.update(o.get("sha256") for o in entry.get("outputs", []))
+            keep_refs.update(entry.get(k) for k in ("stdout", "stderr") if entry.get(k))
+        candidates = {o["sha256"] for _, e in chosen for o in e.get("outputs", [])}
+        candidates |= {e.get(k) for _, e in chosen for k in ("stdout", "stderr") if e.get(k)}
+        now = time.time()
+        blobs = []
+        for digest in sorted(candidates - keep_refs):
+            path = store.object_path(digest)
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(info.st_mode) or now - info.st_mtime < GRACE_S:
+                continue
+            blobs.append((path, info))
+        quarantined = [(p, i) for p, i in regular_files(root / "quarantine")
+                       if stat.S_ISREG(i.st_mode)] if quarantine else []
+        plan = {
+            "apply": apply,
+            "entries": [{"unit": e["crate"] + e["extra"], "created": e.get("created"),
+                         "file": str(p.relative_to(root))} for p, e in chosen],
+            "blobs": len(blobs),
+            "logical_bytes": sum(i.st_size for _, i in blobs) + sum(i.st_size for _, i in quarantined),
+            # Deleting a clone frees only its private blocks; blocks shared
+            # with target outputs stay allocated to those outputs.
+            "physical_bytes_freed_estimate": sum((clone.private_size(p) or i.st_blocks * 512)
+                                                 for p, i in blobs + quarantined),
+            "quarantine_files": len(quarantined),
+        }
+        if apply:
+            for path in [p for p, _ in chosen] + [p for p, _ in blobs] + [p for p, _ in quarantined]:
+                resolved = path.parent.resolve() / path.name
+                if root not in resolved.parents or path.is_symlink():
+                    raise SystemExit(f"refusing to delete outside the store: {path}")
+                path.unlink(missing_ok=True)
+            for path, _ in chosen:
+                try:
+                    path.parent.rmdir()
+                except OSError:
+                    pass
+        return plan
+    finally:
+        if lock_fd is not None:
+            os.close(lock_fd)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--store", type=Path, help="store directory (default: CARGO_SLIM_STORE or per-user cache)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("stats", "explain", "timings"):
+        command = sub.add_parser(name)
+        command.add_argument("--since", type=float, help="only events at or after this Unix time")
+        if name == "explain":
+            command.add_argument("--crate")
+        if name == "timings":
+            command.add_argument("--cargo-timings", type=Path, help="HTML report from cargo --timings")
+    sub.add_parser("verify")
+    pruning = sub.add_parser("prune")
+    pruning.add_argument("--older-than-days", type=float)
+    pruning.add_argument("--crate")
+    pruning.add_argument("--quarantine", action="store_true", help="also remove quarantined files")
+    pruning.add_argument("--apply", action="store_true", help="delete the previewed selection")
+    args = parser.parse_args(argv)
+    store = open_store(args.store)
+    if args.command == "stats":
+        result = stats(store, args.since)
+    elif args.command == "verify":
+        result = verify(store)
+    elif args.command == "explain":
+        result = explain(store, args.crate, args.since)
+    elif args.command == "timings":
+        result = timings(store, args.cargo_timings, args.since)
+    else:
+        if args.older_than_days is None and not args.crate and not args.quarantine:
+            parser.error("prune needs an explicit selection: --older-than-days, --crate or --quarantine")
+        result = prune(store, args.older_than_days, args.crate, args.quarantine, args.apply)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0 if result.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
