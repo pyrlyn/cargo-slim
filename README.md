@@ -87,6 +87,7 @@ zig/zig-out/bin/cargo-slim --cache local --cc-cache -- build  # reuse C objects 
 zig/zig-out/bin/cargo-slim --doctor                           # is the setup sound?
 zig/zig-out/bin/cargo-slim-store du target ../other/target    # clone-aware disk use
 zig/zig-out/bin/cargo-slim-store report . ../other            # where space goes, what the store saved
+zig/zig-out/bin/cargo-slim-store prune --budget 5GB           # plan; add --apply to delete
 ```
 
 `--relocate` also reuses workspace crates, incremental units and linked units

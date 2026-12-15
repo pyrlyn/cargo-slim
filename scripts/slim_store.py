@@ -32,6 +32,7 @@ TMP_STALE_S = 3600
 # Unreferenced blobs younger than this may belong to an insert whose entry is
 # not written yet: never collect them.
 GRACE_S = 600
+LOCK_WAIT_S = 10
 
 
 def open_store(path: Path | None) -> cache.Store:
@@ -304,11 +305,19 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
     root = store.root.resolve()
     lock_fd = None
     if apply:
-        lock_fd = os.open(root / "prune.lock", os.O_RDWR | os.O_CREAT, 0o600)
-        try:
-            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise SystemExit("another prune holds the store lock") from None
+        lock_fd = os.open(root / cache.PRUNE_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+        # A restore or insert takes milliseconds to seconds, but a busy build
+        # seldom leaves a gap.
+        give_up = time.monotonic() + LOCK_WAIT_S
+        while True:
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > give_up:
+                    os.close(lock_fd)
+                    raise SystemExit("the store is busy: a build or another prune is using it") from None
+                time.sleep(0.02)
     try:
         chosen = select(store, older_than_days, crate) if (older_than_days is not None or crate) else []
         chosen_paths = {p for p, _ in chosen}

@@ -32,6 +32,8 @@ pub const SCHEMA = 1;
 pub const STORE_ENV = "CARGO_SLIM_STORE";
 pub const DISABLE_ENV = "CARGO_SLIM_CACHE";
 const MAX_VARIANTS = 16;
+/// Shared by restores and inserts, exclusive for `prune --apply`.
+pub const PRUNE_LOCK = "prune.lock";
 const EXPECTED_VERSION = std.fmt.comptimePrint("cargo-slim-store {d}", .{SCHEMA});
 
 // rustc options that consume a value, either as the next argument or inline.
@@ -499,6 +501,16 @@ pub const Store = struct {
         const text = sys.readFile(gpa, try s.path(&.{"VERSION"})) catch return ineligible("store-version");
         if (!std.mem.eql(u8, std.mem.trim(u8, text, " \t\r\n"), EXPECTED_VERSION)) return ineligible("store-version");
         return s;
+    }
+
+    /// Keep `prune` out while a unit is restored or stored, until the
+    /// descriptor is closed: between a blob found present and the entry that
+    /// names it, the blob looks unreferenced. Best effort: a restore without
+    /// it still proves every blob and compiles if one is gone.
+    pub fn hold(s: Store) ?c_int {
+        const fd = sys.openRw(s.path(&.{PRUNE_LOCK}) catch return null, 0o600) catch return null;
+        sys.flockShared(fd) catch {};
+        return fd;
     }
 
     pub fn secret(s: Store) Error![32]u8 {
@@ -1300,6 +1312,8 @@ fn writePatched(gpa: Allocator, dest: []const u8, rendered: []const u8, base: ?B
 /// Materialize every output under temporary names, verify, then publish.
 pub fn restore(gpa: Allocator, d: Decision, out_fd: c_int, err_fd: c_int) Error!Restored {
     const store = d.store.?;
+    const held = store.hold();
+    defer if (held) |fd| sys.close(fd);
     const entry = d.entry.?;
     const roots = d.roots.?;
     const out_dir = d.inv.?.out_dir.?;
@@ -1592,6 +1606,8 @@ pub const Inserted = struct { variant: []const u8, pinned: [][]const u8, bytes: 
 
 pub fn insert(gpa: Allocator, d: Decision, stdout: []const u8, stderr: []const u8, env: sys.Env, cwd: []const u8, started_ns: i128, rustc_ms: f64) Error!Inserted {
     const store = d.store.?;
+    const held = store.hold();
+    defer if (held) |fd| sys.close(fd);
     const roots = d.roots.?;
     const inv = d.inv.?;
     var c: Collected = undefined;

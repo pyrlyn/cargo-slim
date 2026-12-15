@@ -406,6 +406,8 @@ fn readBlob(gpa: Allocator, store: cache.Store, digest: []const u8) Error![]cons
 
 /// Put the object where the compiler would have, then say what it said.
 pub fn restore(gpa: Allocator, store: cache.Store, entry: Value, p: Plan, out_fd: c_int, err_fd: c_int) Error!Restored {
+    const held = store.hold();
+    defer if (held) |fd| sys.close(fd);
     const output = json.get(entry, "outputs").?.array.items[0];
     const digest = json.getStr(output, "sha256").?;
     var streams: [2][]const u8 = .{ "", "" };
@@ -431,6 +433,8 @@ pub const Inserted = struct { bytes: u64, method: []const u8 };
 
 /// Store the object the compiler just wrote and what it printed.
 pub fn insert(gpa: Allocator, store: cache.Store, look: Lookup, p: Plan, stdout: []const u8, stderr: []const u8, compile_ms: f64) Error!Inserted {
+    const held = store.hold();
+    defer if (held) |fd| sys.close(fd);
     // The compiler read these after they were hashed: any write in between
     // moved ctime, and the object may hold bytes the key does not.
     for (look.inputs) |input| {
