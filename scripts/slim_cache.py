@@ -434,6 +434,11 @@ def mac(secret: bytes, value: str | None) -> str | None:
     return hmac.new(secret, value.encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def build_tag(secret: bytes, root: str) -> str:
+    """Names a build root in the event log without its path."""
+    return mac(secret, "build-root\n" + os.path.realpath(root))[:16]
+
+
 def env_digests(env: dict[str, str], roots: dict[str, str], secret: bytes) -> dict[str, str]:
     return {name: mac(secret, normalize(value, roots)) for name, value in sorted(env.items())
             if name not in VOLATILE_ENV and not name.startswith(VOLATILE_PREFIXES)}

@@ -59,6 +59,52 @@ python3 scripts/slim_store.py prune --older-than-days 30 --apply  # delete
   size: deleting a blob that shares blocks with target outputs frees only its
   private blocks.
 
+## Disk report
+
+`cargo-slim-store report PROJECT...` (native binary only) says where the disk
+space of the named projects and of the store goes, and what the store saved:
+
+```sh
+zig/zig-out/bin/cargo-slim-store report ~/src/app ~/src/app-worktree
+zig/zig-out/bin/cargo-slim-store report --json ~/src/app
+```
+
+It prints, per project, the target directory, the build directory when
+`build.build-dir` sets one, and the hits, misses and last use that the event
+log records for them; then the store with its units by time saved; then the
+sum. `--json` has the same facts with stable keys (`schema: 1`).
+
+- **Scope.** Only the named projects and the store are read. Cargo itself says
+  where a project builds (`cargo metadata --no-deps --offline`, which compiles
+  and writes nothing). Symlinks are counted and not followed, other volumes
+  are not entered, and a target directory that contains the sources or the
+  home directory is refused. `not_measured` gives the reason.
+- **Sizes.** `logical_bytes` is file length, `allocated_bytes` the blocks each
+  file claims. `physical_bytes` counts APFS clones once within what is being
+  measured. Hard links are counted once everywhere. `total` is measured over
+  all directories together, so a shared build directory, and blocks the store
+  shares with a target directory, enter it once.
+- **What deleting frees** is a range, `freed_min_bytes` to `freed_max_bytes`.
+  The low end is blocks that certainly belong to nothing else. The two differ
+  when a clone or a hard link elsewhere may keep blocks alive, and for
+  compressed files, whose private size APFS always reports as 0. Partly
+  rewritten clones make `physical_bytes` an upper bound, and a local snapshot
+  can hold freed blocks for longer.
+- **Unknown is null** in JSON and "unknown" in text, never 0. A project whose
+  directories no event names has `cache: null`: either it never used the store
+  or its events are older than the `build` field described next. Units the
+  cache does not take, and C objects, are logged without a project: only the
+  store's `events` count them, and a project's `uncached` is null.
+- **Time.** `rebuild_ms` is the rustc time measured when the unit was stored,
+  `restore_ms_mean` the mean of its hits, `saved_ms` the difference over all
+  hits. This is compiler time summed over units, not wall time: units compile
+  in parallel.
+
+Both wrappers now add `build` to each event: 16 hex digits of an HMAC, under the
+store's secret, of the build directory's path. The path itself is not stored.
+The field is additive; the store format and the cache keys are unchanged, and
+older logs and binaries keep working.
+
 ## Safe limits
 
 - One user per store (mode 0700, owner checked); no cross-user sharing.

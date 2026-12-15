@@ -6,9 +6,11 @@
 //!   explain  why units missed, by key dimension (names only, never values)
 //!   timings  per-unit cache timing; critical path from `cargo build --timings`
 //!   prune    preview removal of selected entries; nothing changes without --apply
+//!   report   space of named projects and of the store, and what the store saved
 //!
 //! Every command except `prune --apply` only reads. Output is sorted JSON so
-//! two runs over the same store compare byte for byte.
+//! two runs over the same store compare byte for byte; `report` prints text
+//! unless given --json.
 const std = @import("std");
 const slim = @import("slim");
 const sys = slim.sys;
@@ -16,11 +18,12 @@ const json = slim.json;
 const cache = slim.cache;
 const clone = slim.clone;
 const timing = slim.timing;
+const disk_report = @import("report.zig");
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
 
 const USAGE =
-    \\usage: cargo-slim-store [-h] [--store STORE] {stats,explain,timings,verify,prune,du} ...
+    \\usage: cargo-slim-store [-h] [--store STORE] {stats,explain,timings,verify,prune,du,report} ...
     \\
     \\Inspect, verify, explain and (explicitly) prune the Cargo Slim unit store.
     \\
@@ -33,6 +36,8 @@ const USAGE =
     \\                                       preview removal of selected entries; nothing changes without --apply
     \\  du       [PATH ...]                  disk use of the store and target directories, counting
     \\                                       copy-on-write clones once (APFS private sizes)
+    \\  report   [--json] PROJECT ...        space of the named projects' target and build directories and of
+    \\                                       the store, cache use per project and time saved per unit
     \\
 ;
 
@@ -97,21 +102,21 @@ fn roundValue(v: Value, places: u32) Value {
     };
 }
 
-const Ctx = struct {
+pub const Ctx = struct {
     gpa: Allocator,
     store: cache.Store,
 
-    fn rel(ctx: Ctx, p: []const u8) []const u8 {
+    pub fn rel(ctx: Ctx, p: []const u8) []const u8 {
         if (std.mem.startsWith(u8, p, ctx.store.root) and p.len > ctx.store.root.len and p[ctx.store.root.len] == '/')
             return p[ctx.store.root.len + 1 ..];
         return p;
     }
 };
 
-const Entry = struct { path: []const u8, value: ?Value };
+pub const Entry = struct { path: []const u8, value: ?Value };
 
 /// Entries in sorted path order (sorted(glob("*/*/*.json"))).
-fn iterEntries(ctx: Ctx) ![]Entry {
+pub fn iterEntries(ctx: Ctx) ![]Entry {
     const gpa = ctx.gpa;
     var out: std.ArrayList(Entry) = .empty;
     const base = try ctx.store.path(&.{"entries"});
@@ -153,7 +158,7 @@ fn regularFiles(gpa: Allocator, dir: []const u8) ![]clone.Walker.Item {
     return out.items;
 }
 
-fn readEvents(ctx: Ctx, since: ?f64) ![]Value {
+pub fn readEvents(ctx: Ctx, since: ?f64) ![]Value {
     const gpa = ctx.gpa;
     var out: std.ArrayList(Value) = .empty;
     const text = sys.readFile(gpa, try ctx.store.path(&.{ "log", "events.jsonl" })) catch return out.items;
@@ -756,7 +761,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     }
     if (i == args.len) return usageError(gpa, "the following arguments are required: command", .{});
     const command = args[i];
-    const known = [_][]const u8{ "stats", "explain", "timings", "verify", "prune", "du" };
+    const known = [_][]const u8{ "stats", "explain", "timings", "verify", "prune", "du", "report" };
     for (known) |k| {
         if (std.mem.eql(u8, k, command)) break;
     } else return usageError(gpa, "argument command: invalid choice: '{s}'", .{command});
@@ -766,6 +771,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var older: ?f64 = null;
     var quarantine = false;
     var apply = false;
+    var as_json = false;
     var paths: std.ArrayList([]const u8) = .empty;
     i += 1;
     while (i < args.len) : (i += 1) {
@@ -803,7 +809,9 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             quarantine = true;
         } else if (is(arg, "--apply") and cmd_prune) {
             apply = true;
-        } else if (is(command, "du") and !std.mem.startsWith(u8, arg, "-")) {
+        } else if (is(arg, "--json") and is(command, "report")) {
+            as_json = true;
+        } else if ((is(command, "du") or is(command, "report")) and !std.mem.startsWith(u8, arg, "-")) {
             try paths.append(gpa, arg);
         } else return usageError(gpa, "unrecognized arguments: {s}", .{arg});
     }
@@ -816,6 +824,13 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     const env = try sys.Env.fromProcess(gpa);
     const raw_root = store_arg orelse try cache.defaultStore(gpa, env);
     const root = if (std.fs.path.isAbsolute(raw_root)) raw_root else try std.fs.path.join(gpa, &.{ try sys.getcwd(gpa), raw_root });
+    if (std.mem.eql(u8, command, "report")) {
+        if (paths.items.len == 0) return usageError(gpa, "report needs at least one project directory", .{});
+        const result = try disk_report.run(gpa, root, paths.items);
+        const text = if (as_json) try std.mem.concat(gpa, u8, &.{ try json.pretty(gpa, result, 2), "\n" }) else try disk_report.text(gpa, result);
+        try sys.writeAll(1, text);
+        return 0;
+    }
     const store = cache.Store.open(gpa, root, false) catch |err| {
         if (err == error.Ineligible) return fatal(gpa, "cargo-slim store {s}: {s}", .{ root, cache.why });
         return err;
@@ -862,6 +877,10 @@ pub fn main(init: std.process.Init.Minimal) u8 {
             return 1;
         },
     };
+}
+
+test {
+    _ = disk_report;
 }
 
 test "critical path follows the latest predecessor" {
