@@ -281,6 +281,22 @@ python3 -m unittest discover -s tests -v
 CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_TEST_TOOLCHAIN=1.100.0 python3 -m unittest discover -s tests -v
 ```
 
+### Test-binary growth over edit, recompile and run cycles
+
+```sh
+nice -n 15 python3 scripts/bench_test_binary_growth.py \
+  --scratch ~/Grok/cargo-slim-growth/run \
+  --patched-cargo ~/Grok/cargo-slim-bin/cargo --iterations 100
+```
+
+Generates a dependency-free crate with 20 or 50 seeded unit tests linked into
+one test binary, then repeats edit, `cargo test --no-run --lib` and a direct
+run of that binary, recording `target/`, the D2 store (hard links counted
+once) and the binary size per iteration, for D2 and stock Cargo. With the
+default store settings D2 grew about 300% because the store keeps three old
+copies of the test binary; stock stayed flat. See the
+[measured growth, root cause and reduction proposals](docs/test-binary-growth-2026-12-16.md).
+
 ## What D2 is
 
 D2 is **not** a compilation backend. rustc still generates code with LLVM unless you opt into
