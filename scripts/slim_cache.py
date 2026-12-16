@@ -12,7 +12,9 @@ incremental state, debug maps and build-script behaviour stay stock.
 """
 from __future__ import annotations
 
+import contextlib
 import errno
+import fcntl
 import hashlib
 import hmac
 import json
@@ -25,6 +27,8 @@ import time
 import slim_clone
 
 SCHEMA = 1
+# Shared by restores and inserts, exclusive for `prune --apply`.
+PRUNE_LOCK = "prune.lock"
 STORE_ENV = "CARGO_SLIM_STORE"
 DISABLE_ENV = "CARGO_SLIM_CACHE"
 MAX_VARIANTS = 16
@@ -316,6 +320,26 @@ class Store:
         if len(data) != 32:
             raise Ineligible("store-secret")
         return data
+
+    @contextlib.contextmanager
+    def hold(self):
+        """Keep ``prune`` out while a unit is restored or stored.
+
+        Between a blob found present and the entry that names it, the blob
+        looks unreferenced. Best effort: a restore without it still proves
+        every blob and compiles if one is gone.
+        """
+        fd = None
+        try:
+            fd = os.open(self.root / PRUNE_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_SH)
+        except OSError:
+            pass
+        try:
+            yield
+        finally:
+            if fd is not None:
+                os.close(fd)
 
     def object_path(self, digest: str) -> Path:
         return self.root / "objects" / digest[:2] / digest
@@ -635,6 +659,19 @@ def MATERIALIZE(source: Path, dest: Path, digest: str) -> str:
     return slim_clone.materialize_verified(source, dest, digest)
 
 
+def read_blob(store: Store, digest: str) -> bytes:
+    blob = store.object_path(digest)
+    try:
+        data = blob.read_bytes()
+    except FileNotFoundError:
+        # A prune removed the unit after it was looked up.
+        raise Ineligible("missing-blob") from None
+    if sha256_bytes(data) != digest:
+        store.quarantine(blob, "blob")
+        raise Ineligible("corrupt-blob")
+    return data
+
+
 def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
     """Materialize every output under temporary names, verify, then publish."""
     out = out or sys.stdout.buffer
@@ -650,10 +687,7 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
             blob = store.object_path(output["sha256"])
             staged.append((tmp, final))
             if output.get("template"):
-                data = blob.read_bytes()
-                if sha256_bytes(data) != output["sha256"]:
-                    store.quarantine(blob, "blob")
-                    raise Ineligible("corrupt-blob")
+                data = read_blob(store, output["sha256"])
                 with open(tmp, "xb") as handle:
                     handle.write(render_bytes(data, roots))
             else:
@@ -678,12 +712,7 @@ def restore(store: Store, decision: Decision, out=None, err=None) -> dict:
         for name in ("stdout", "stderr"):
             digest = entry.get(name)
             if digest:
-                blob = store.object_path(digest)
-                data = blob.read_bytes()
-                if sha256_bytes(data) != digest:
-                    store.quarantine(blob, "blob")
-                    raise Ineligible("corrupt-blob")
-                streams[name] = render_bytes(data, roots)
+                streams[name] = render_bytes(read_blob(store, digest), roots)
         for tmp, final in staged:
             os.replace(tmp, final)
         staged.clear()

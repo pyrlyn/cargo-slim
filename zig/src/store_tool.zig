@@ -19,6 +19,7 @@ const cache = slim.cache;
 const clone = slim.clone;
 const timing = slim.timing;
 const disk_report = @import("report.zig");
+const budget = @import("budget.zig");
 const Allocator = std.mem.Allocator;
 const Value = json.Value;
 
@@ -34,6 +35,9 @@ const USAGE =
     \\                                       per-unit cache timing; critical path from `cargo build --timings`
     \\  prune    [--older-than-days N] [--crate NAME] [--quarantine] [--apply]
     \\                                       preview removal of selected entries; nothing changes without --apply
+    \\  prune    --budget SIZE [--quarantine] [--json] [--apply]
+    \\                                       preview bringing the store down to SIZE (500MB, 5GB, 2GiB): units
+    \\                                       unused for long and cheap to rebuild first
     \\  du       [PATH ...]                  disk use of the store and target directories, counting
     \\                                       copy-on-write clones once (APFS private sizes)
     \\  report   [--json] PROJECT ...        space of the named projects' target and build directories and of
@@ -41,10 +45,10 @@ const USAGE =
     \\
 ;
 
-const TMP_STALE_S = 3600;
+pub const TMP_STALE_S = 3600;
 // Unreferenced blobs younger than this may belong to an insert whose entry
 // is not written yet: never collect them.
-const GRACE_S = 600;
+pub const GRACE_S = 600;
 
 const Exit = error{ Usage, Fatal };
 var message: []const u8 = "";
@@ -144,7 +148,7 @@ pub fn iterEntries(ctx: Ctx) ![]Entry {
     return out.items;
 }
 
-fn regularFiles(gpa: Allocator, dir: []const u8) ![]clone.Walker.Item {
+pub fn regularFiles(gpa: Allocator, dir: []const u8) ![]clone.Walker.Item {
     var out: std.ArrayList(clone.Walker.Item) = .empty;
     var w = clone.Walker.init(gpa);
     // Items live in the walker's arena; keep it alive with the caller's arena.
@@ -629,15 +633,41 @@ fn timings(ctx: Ctx, html_path: ?[]const u8, since: ?f64) !Value {
 
 // ------------------------------------------------------------------ prune
 
+/// How long a prune waits for restores and inserts under way: each takes
+/// milliseconds to seconds, but a busy build seldom leaves a gap.
+const LOCK_WAIT_MS = 10_000;
+
+/// Sole use of the store: no restore or insert runs until it is closed.
+pub fn lockStore(ctx: Ctx) !c_int {
+    const fd = try sys.openRw(try ctx.store.path(&.{cache.PRUNE_LOCK}), 0o600);
+    errdefer sys.close(fd);
+    const step = 20;
+    for (0..LOCK_WAIT_MS / step) |_| {
+        if (sys.flockExclusiveNb(fd)) |_| return fd else |_| sys.sleepMs(step);
+    }
+    return fatal(ctx.gpa, "the store is busy: a build or another prune is using it", .{});
+}
+
+/// Delete files of the store. Anything that resolves elsewhere stops it.
+pub fn removeInside(ctx: Ctx, paths: []const []const u8) !void {
+    const gpa = ctx.gpa;
+    const root = try sys.realpath(gpa, ctx.store.root);
+    for (paths) |p| {
+        const parent = sys.realpath(gpa, sys.dirname(p)) catch continue;
+        const inside = std.mem.eql(u8, parent, root) or (std.mem.startsWith(u8, parent, root) and parent[root.len] == '/');
+        const l = sys.lstat(p) catch continue;
+        if (!inside or l.isLink()) return fatal(gpa, "refusing to delete outside the store: {s}", .{p});
+        sys.unlinkIfExists(p);
+    }
+}
+
 fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine: bool, apply: bool) !Value {
     const gpa = ctx.gpa;
     const root = try sys.realpath(gpa, ctx.store.root);
     var lock_fd: ?c_int = null;
     defer if (lock_fd) |fd| sys.close(fd);
     if (apply) {
-        const fd = try sys.openRw(try std.fs.path.join(gpa, &.{ root, "prune.lock" }), 0o600);
-        lock_fd = fd;
-        sys.flockExclusiveNb(fd) catch return fatal(gpa, "another prune holds the store lock", .{});
+        lock_fd = try lockStore(ctx);
     }
     const entries = try iterEntries(ctx);
     const now = sys.now();
@@ -707,13 +737,7 @@ fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine:
         for (chosen.items) |e| try victims.append(gpa, e.path);
         for (blobs.items) |b| try victims.append(gpa, b.path);
         for (quarantined.items) |q| try victims.append(gpa, q.path);
-        for (victims.items) |p| {
-            const parent = sys.realpath(gpa, sys.dirname(p)) catch continue;
-            const inside = std.mem.eql(u8, parent, root) or (std.mem.startsWith(u8, parent, root) and parent[root.len] == '/');
-            const l = sys.lstat(p) catch continue;
-            if (!inside or l.isLink()) return fatal(gpa, "refusing to delete outside the store: {s}", .{p});
-            sys.unlinkIfExists(p);
-        }
+        try removeInside(ctx, victims.items);
         for (chosen.items) |e| sys.rmdir(sys.dirname(e.path)) catch {};
     }
     return plan;
@@ -772,6 +796,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var quarantine = false;
     var apply = false;
     var as_json = false;
+    var limit: ?u64 = null;
     var paths: std.ArrayList([]const u8) = .empty;
     i += 1;
     while (i < args.len) : (i += 1) {
@@ -779,7 +804,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
         const eq = std.mem.indexOfScalar(u8, arg, '=');
         const name = if (eq) |e| arg[0..e] else arg;
         const takes_value = std.mem.eql(u8, name, "--since") or std.mem.eql(u8, name, "--crate") or
-            std.mem.eql(u8, name, "--cargo-timings") or std.mem.eql(u8, name, "--older-than-days");
+            std.mem.eql(u8, name, "--cargo-timings") or std.mem.eql(u8, name, "--older-than-days") or
+            std.mem.eql(u8, name, "--budget");
         var value: []const u8 = "";
         if (takes_value) {
             if (eq) |e| value = arg[e + 1 ..] else {
@@ -805,11 +831,13 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             html = value;
         } else if (is(name, "--older-than-days") and cmd_prune) {
             older = try parseFloat(gpa, "--older-than-days", value);
+        } else if (is(name, "--budget") and cmd_prune) {
+            limit = budget.parseSize(value) orelse return usageError(gpa, "argument --budget: invalid size: '{s}' (such as 500MB, 5GB, 2GiB)", .{value});
         } else if (is(arg, "--quarantine") and cmd_prune) {
             quarantine = true;
         } else if (is(arg, "--apply") and cmd_prune) {
             apply = true;
-        } else if (is(arg, "--json") and is(command, "report")) {
+        } else if (is(arg, "--json") and (is(command, "report") or cmd_prune)) {
             as_json = true;
         } else if ((is(command, "du") or is(command, "report")) and !std.mem.startsWith(u8, arg, "-")) {
             try paths.append(gpa, arg);
@@ -819,8 +847,12 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     if (crate_filter) |cf| if (cf.len == 0) {
         crate_filter = null;
     };
-    if (std.mem.eql(u8, command, "prune") and older == null and crate_filter == null and !quarantine)
-        return usageError(gpa, "prune needs an explicit selection: --older-than-days, --crate or --quarantine", .{});
+    if (std.mem.eql(u8, command, "prune") and older == null and crate_filter == null and !quarantine and limit == null)
+        return usageError(gpa, "prune needs an explicit selection: --older-than-days, --crate, --quarantine or --budget", .{});
+    // A budget chooses by age and cost itself; two selections would leave
+    // unclear which one a deleted unit fell to.
+    if (limit != null and (older != null or crate_filter != null))
+        return usageError(gpa, "--budget does not combine with --older-than-days or --crate", .{});
     const env = try sys.Env.fromProcess(gpa);
     const raw_root = store_arg orelse try cache.defaultStore(gpa, env);
     const root = if (std.fs.path.isAbsolute(raw_root)) raw_root else try std.fs.path.join(gpa, &.{ try sys.getcwd(gpa), raw_root });
@@ -831,11 +863,17 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
         try sys.writeAll(1, text);
         return 0;
     }
-    const store = cache.Store.open(gpa, root, false) catch |err| {
+    const store = (if (limit != null) cache.Store.inspect(gpa, root) else cache.Store.open(gpa, root, false)) catch |err| {
         if (err == error.Ineligible) return fatal(gpa, "cargo-slim store {s}: {s}", .{ root, cache.why });
         return err;
     };
     const ctx = Ctx{ .gpa = gpa, .store = store };
+    if (limit) |bytes| {
+        const plan = try budget.run(ctx, bytes, quarantine, apply);
+        const text = if (as_json) try std.mem.concat(gpa, u8, &.{ try json.pretty(gpa, plan, 2), "\n" }) else try budget.text(gpa, plan);
+        try sys.writeAll(1, text);
+        return if (apply and !json.truthy(json.get(plan, "met"))) 1 else 0;
+    }
     const result = if (std.mem.eql(u8, command, "stats"))
         try stats(ctx, since)
     else if (std.mem.eql(u8, command, "verify"))
@@ -881,6 +919,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
 
 test {
     _ = disk_report;
+    _ = budget;
 }
 
 test "critical path follows the latest predecessor" {

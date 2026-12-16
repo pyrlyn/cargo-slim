@@ -116,7 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         exec_rustc(argv)
     if decision.kind == "hit":
         try:
-            restored = cache.restore(decision.store, decision)
+            with decision.store.hold():
+                restored = cache.restore(decision.store, decision)
         except cache.Ineligible as why:
             event.update(result="miss", reason=str(why))
         except Exception as error:  # noqa: BLE001
@@ -137,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
             if decision.kind == "observe":
                 event.update(cache.record_identity(decision, env, cwd))
             else:
-                event.update(cache.insert(decision, stdout, stderr, env, cwd, started_ns, rustc_ms))
+                with decision.store.hold():
+                    event.update(cache.insert(decision, stdout, stderr, env, cwd, started_ns, rustc_ms))
                 event["stored"] = True
         except cache.Ineligible as why:
             event.update(stored=False, store_reason=str(why))

@@ -105,6 +105,47 @@ store's secret, of the build directory's path. The path itself is not stored.
 The field is additive; the store format and the cache keys are unchanged, and
 older logs and binaries keep working.
 
+## Size budget
+
+`cargo-slim-store prune --budget SIZE` (native binary only) plans how to bring
+the store down to a size and prints the plan. Only `--apply` deletes, and only
+files of the store: never a target directory, `~/.cargo` or sources. Nothing
+runs it in the background.
+
+```sh
+zig/zig-out/bin/cargo-slim-store prune --budget 5GB            # plan
+zig/zig-out/bin/cargo-slim-store prune --budget 5GB --json     # plan, stable keys
+zig/zig-out/bin/cargo-slim-store prune --budget 5GB --apply    # delete
+```
+
+Sizes are `500MB`, `5GB` (powers of ten), `2GiB` or plain bytes. The budget is
+counted in allocated bytes of everything in the store. What the volume gains
+is printed as a range, as in the report: while a target directory still holds
+clones of a blob, deleting the blob frees little.
+
+- **Order.** First what no build can use: leftovers of interrupted writes
+  older than an hour, entries that do not parse, blobs that no entry names.
+  Then units by time since last use times size, divided by rebuild time,
+  highest first: old units that are cheap to rebuild for the room they make go,
+  recent or expensive ones stay. An unknown rebuild time counts as expensive.
+  Units chosen early stay after all if the rest makes enough room.
+- **Kept whatever the budget.** Units stored or used in the last 10 minutes,
+  blobs written in the last 10 minutes, blobs any remaining unit names, locks
+  and the list of stores still running, and the event log with the toolchain
+  and identity records. Quarantined files go only with `--quarantine`. If an
+  entry exists but cannot be read, no unit or blob is removed, since what it
+  names is unknown.
+- **If the budget is not met**, the output says by how much, and what holds
+  the rest and why. `--apply` then exits with status 1.
+- **Lock.** Both wrappers hold `prune.lock` shared while they restore or store
+  a unit, not while rustc runs. `--apply`, of every kind of prune, takes it
+  exclusively, waits up to 10 seconds and otherwise reports the store as busy.
+  The plan is made anew under the lock. A build that looked a unit up just
+  before it went finds the blob missing and compiles. Binaries older than this
+  lock do not take it; for them the 10-minute rules and the digest check on
+  every restore still apply. Entries are deleted before blobs, so an
+  interrupted prune leaves unnamed blobs, not units without blobs.
+
 ## Safe limits
 
 - One user per store (mode 0700, owner checked); no cross-user sharing.
