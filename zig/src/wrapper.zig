@@ -102,6 +102,7 @@ fn run(gpa: Allocator, original: []const []const u8) !u8 {
         const inv = d.inv.?;
         const roots = d.roots.?;
         try json.put(gpa, &event, "l1", json.str(key.l1[0..16]));
+        try json.put(gpa, &event, "build", json.str(try cache.buildTag(gpa, d.secret, roots.build)));
         try json.put(gpa, &event, "dims", try cache.shortDims(gpa, key.dims));
         try json.put(gpa, &event, "arg_labels", try cache.argLabels(gpa, inv.args));
         var externs = json.array(gpa);

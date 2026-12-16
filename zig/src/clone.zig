@@ -255,6 +255,132 @@ pub fn space(gpa: Allocator, roots: []const []const u8) Error!Space {
     return result;
 }
 
+pub const Extents = struct {
+    /// Bytes only this file holds. Null where the file system does not say:
+    /// outside APFS, and for a compressed file, whose private size APFS
+    /// reports as 0 whether or not it has clones.
+    private: ?u64 = null,
+    /// Equal for files whose whole content is shared (APFS clone id).
+    clone_id: ?u64 = null,
+};
+
+const ATTR_CMNEXT_CLONEID: u32 = 0x00000100;
+
+pub fn extents(path: []const u8, info: sys.Stat) Extents {
+    if (!sys.is_darwin) return .{};
+    var pbuf: sys.Path = undefined;
+    const p = sys.z(path, &pbuf) catch return .{};
+    const attrs = AttrList{ .bitmapcount = ATTR_BIT_MAP_COUNT, .reserved = 0, .commonattr = 0, .volattr = 0, .dirattr = 0, .fileattr = 0, .forkattr = ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID };
+    // Packed in bit order: u32 length, i64 private size, u64 clone id.
+    var out: [24]u8 align(8) = @splat(0);
+    if (getattrlist(p, &attrs, &out, out.len, FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED) != 0) return .{};
+    if (std.mem.readInt(u32, out[0..4], .little) < 20) return .{};
+    const private = std.mem.readInt(i64, out[4..12], .little);
+    const id = std.mem.readInt(u64, out[12..20], .little);
+    return .{
+        .private = if (info.compressed) null else @intCast(@max(private, 0)),
+        .clone_id = if (id == 0) null else id,
+    };
+}
+
+/// Disk use of any number of trees, each inode and each clone counted once.
+/// Reads metadata only, never follows a symlink and never leaves the volume
+/// a tree starts on. What could not be read is counted, not taken for zero.
+pub const Usage = struct {
+    files: u64 = 0,
+    logical_bytes: u64 = 0,
+    allocated_bytes: u64 = 0,
+    latest_ns: ?i128 = null,
+    symlinks_skipped: u64 = 0,
+    mounts_skipped: u64 = 0,
+    unreadable: u64 = 0,
+    private_total: u64 = 0,
+    sharing_known: bool = true,
+    inodes: std.AutoHashMapUnmanaged([2]u64, Inode) = .empty,
+    shared: std.AutoHashMapUnmanaged([2]u64, u64) = .empty,
+
+    const Inode = struct { seen: u64, nlink: u64, private: ?u64 };
+
+    /// `root` itself must be a directory, not a symlink to one.
+    pub fn addTree(u: *Usage, gpa: Allocator, root: []const u8) Allocator.Error!void {
+        const info = sys.lstat(root) catch {
+            u.unreadable += 1;
+            return;
+        };
+        if (info.isLink()) u.symlinks_skipped += 1;
+        if (info.isDir()) try u.walk(gpa, root, info.dev);
+    }
+
+    fn walk(u: *Usage, gpa: Allocator, dir: []const u8, dev: u64) Allocator.Error!void {
+        const names = sys.sortedListDir(gpa, dir) catch |err| {
+            if (err == error.OutOfMemory) return error.OutOfMemory;
+            u.unreadable += 1;
+            return;
+        };
+        for (names) |name| {
+            const path = try std.fs.path.join(gpa, &.{ dir, name });
+            const info = sys.lstat(path) catch |err| {
+                // Gone since it was listed: a build at work, not a failure.
+                if (err != error.NotFound) u.unreadable += 1;
+                continue;
+            };
+            if (info.isLink()) {
+                u.symlinks_skipped += 1;
+            } else if (info.dev != dev) {
+                u.mounts_skipped += 1;
+            } else if (info.isDir()) {
+                try u.walk(gpa, path, dev);
+            } else if (info.isReg()) try u.addFile(gpa, path, info);
+        }
+    }
+
+    pub fn addFile(u: *Usage, gpa: Allocator, path: []const u8, info: sys.Stat) Allocator.Error!void {
+        const slot = try u.inodes.getOrPut(gpa, .{ info.dev, info.ino });
+        if (slot.found_existing) {
+            slot.value_ptr.seen += 1;
+            return;
+        }
+        const ext = extents(path, info);
+        slot.value_ptr.* = .{ .seen = 1, .nlink = info.nlink, .private = ext.private };
+        const blocks = info.blocks * 512;
+        u.files += 1;
+        u.logical_bytes += info.size;
+        u.allocated_bytes += blocks;
+        if (u.latest_ns == null or info.mtime_ns > u.latest_ns.?) u.latest_ns = info.mtime_ns;
+        // A compressed file's private size is unknown: all of it may be shared.
+        const private = ext.private orelse 0;
+        u.private_total += private;
+        if (blocks <= private) return;
+        const id = ext.clone_id orelse {
+            u.sharing_known = false;
+            return;
+        };
+        const group = try u.shared.getOrPut(gpa, .{ info.dev, id });
+        if (!group.found_existing or group.value_ptr.* < blocks - private) group.value_ptr.* = blocks - private;
+    }
+
+    /// Blocks these trees hold, clones once. Null where clones cannot be told.
+    pub fn physical(u: Usage) ?u64 {
+        if (!u.sharing_known) return null;
+        var total = u.private_total;
+        var it = u.shared.valueIterator();
+        while (it.next()) |v| total += v.*;
+        return total;
+    }
+
+    /// What deleting all of it is sure to free: private blocks of files with
+    /// no name elsewhere. Null where the file system tells nothing.
+    pub fn freedAtLeast(u: Usage) ?u64 {
+        if (!sys.is_darwin or !u.sharing_known) return null;
+        var total: u64 = 0;
+        var it = u.inodes.valueIterator();
+        while (it.next()) |inode| {
+            if (inode.seen >= inode.nlink) total += inode.private orelse 0;
+        }
+        return total;
+    }
+};
+
 /// Depth-first walk that never follows symlinks (os.walk followlinks=False).
 /// Directories are visited in sorted order; every non-directory is yielded.
 pub const Walker = struct {
@@ -341,4 +467,32 @@ test "verified copy and clone, mismatch removes destination" {
     force_copy = false;
     sys.unlinkIfExists(src);
     try sys.rmdir(dir);
+}
+
+test "usage counts hard links once and does not follow symlinks" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const base = try std.fmt.allocPrint(a, "/tmp/cargo-slim-usage-test-{d}", .{sys.getpid()});
+    const inside = try std.fs.path.join(a, &.{ base, "in" });
+    const outside = try std.fs.path.join(a, &.{ base, "out" });
+    defer sys.removeTree(a, base) catch {};
+    for ([_][]const u8{ inside, outside }) |d| try sys.mkdirAll(d, 0o700);
+    for ([_][]const u8{ inside, outside }) |d| {
+        const fd = try sys.createExcl(try std.fs.path.join(a, &.{ d, "file" }), 0o600);
+        defer sys.close(fd);
+        try sys.writeAll(fd, &@as([8192]u8, @splat('x')));
+    }
+    try sys.link(try std.fs.path.join(a, &.{ inside, "file" }), try std.fs.path.join(a, &.{ inside, "again" }));
+    try std.testing.expectEqual(@as(c_int, 0), c.symlink(try std.fmt.allocPrintSentinel(a, "{s}", .{outside}, 0), try std.fmt.allocPrintSentinel(a, "{s}/link", .{inside}, 0)));
+    var u: Usage = .{};
+    try u.addTree(a, inside);
+    try std.testing.expectEqual(@as(u64, 1), u.files);
+    try std.testing.expectEqual(@as(u64, 8192), u.logical_bytes);
+    try std.testing.expectEqual(@as(u64, 1), u.symlinks_skipped);
+    // A name outside the tree keeps the inode alive: nothing is sure to go.
+    try sys.link(try std.fs.path.join(a, &.{ inside, "file" }), try std.fs.path.join(a, &.{ outside, "held" }));
+    var held: Usage = .{};
+    try held.addTree(a, inside);
+    if (held.freedAtLeast()) |least| try std.testing.expectEqual(@as(u64, 0), least);
 }

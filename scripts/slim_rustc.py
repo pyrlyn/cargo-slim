@@ -106,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
                      package=env.get("CARGO_PKG_NAME"), version=env.get("CARGO_PKG_VERSION"))
     if decision.key is not None:
         event.update(l1=decision.key.l1[:16],
+                     build=cache.build_tag(decision.secret, decision.roots["BUILD"]),
                      dims=cache.short_dims(decision.key.dims),
                      arg_labels=cache.arg_labels(decision.inv.args),
                      externs=[cache.normalize(path, decision.roots) for _, path in decision.inv.externs if path],

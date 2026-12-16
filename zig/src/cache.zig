@@ -32,6 +32,7 @@ pub const SCHEMA = 1;
 pub const STORE_ENV = "CARGO_SLIM_STORE";
 pub const DISABLE_ENV = "CARGO_SLIM_CACHE";
 const MAX_VARIANTS = 16;
+const EXPECTED_VERSION = std.fmt.comptimePrint("cargo-slim-store {d}", .{SCHEMA});
 
 // rustc options that consume a value, either as the next argument or inline.
 const VALUE_OPTIONS = [_][]const u8{
@@ -47,13 +48,11 @@ const FLAG_OPTIONS = [_][]const u8{ "-g", "-O", "--test", "--bench", "-v", "-vV"
 // Variables that differ between terminals or runs without changing rustc's
 // output. Everything else in the environment is part of the key, hashed.
 const VOLATILE_ENV = [_][]const u8{
-    "CARGO_MAKEFLAGS", "MAKEFLAGS", "MFLAGS", "PWD", "OLDPWD", "SHLVL", "_",
-    "TERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TERM_SESSION_ID", "COLORTERM",
-    "COLUMNS", "LINES", "TMPDIR", "SSH_AUTH_SOCK", "SSH_AGENT_PID", "SSH_CONNECTION",
-    "SSH_CLIENT", "SSH_TTY", "DISPLAY", "WINDOWID", "ITERM_SESSION_ID",
-    "__CF_USER_TEXT_ENCODING", "SECURITYSESSIONID", "LaunchInstanceID",
-    "XPC_FLAGS", "XPC_SERVICE_NAME", "Apple_PubSub_Socket_Render",
-    "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+    "CARGO_MAKEFLAGS",            "MAKEFLAGS",        "MFLAGS",                  "PWD",               "OLDPWD",           "SHLVL",     "_",
+    "TERM",                       "TERM_PROGRAM",     "TERM_PROGRAM_VERSION",    "TERM_SESSION_ID",   "COLORTERM",        "COLUMNS",   "LINES",
+    "TMPDIR",                     "SSH_AUTH_SOCK",    "SSH_AGENT_PID",           "SSH_CONNECTION",    "SSH_CLIENT",       "SSH_TTY",   "DISPLAY",
+    "WINDOWID",                   "ITERM_SESSION_ID", "__CF_USER_TEXT_ENCODING", "SECURITYSESSIONID", "LaunchInstanceID", "XPC_FLAGS", "XPC_SERVICE_NAME",
+    "Apple_PubSub_Socket_Render", "RUSTC_WRAPPER",    "RUSTC_WORKSPACE_WRAPPER",
 };
 // macOS strips DYLD_* from any process started through a system binary such
 // as /usr/bin/env (SIP), so whether a wrapper sees them depends on how it was
@@ -382,6 +381,13 @@ pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env, cwd: []c
     return roots;
 }
 
+/// Names a build root in the event log without its path, so `report` can
+/// tell which checkout a hit or miss belongs to.
+pub fn buildTag(gpa: Allocator, secret: [32]u8, root: []const u8) Allocator.Error![]const u8 {
+    const real = sys.realpath(gpa, root) catch root;
+    return (try mac(gpa, secret, try std.mem.concat(gpa, u8, &.{ "build-root\n", real })))[0..16];
+}
+
 pub fn normalize(gpa: Allocator, text: []const u8, roots: Roots) Allocator.Error![]const u8 {
     var out = text;
     for (roots.ordered()) |maybe| {
@@ -476,13 +482,22 @@ pub const Store = struct {
             try sys.mkdirOk(try s.path(&.{name}), 0o700);
         }
         const version = try s.path(&.{"VERSION"});
-        const expected = std.fmt.comptimePrint("cargo-slim-store {d}", .{SCHEMA});
         if (!sys.exists(version)) {
-            try s.writeAtomic(version, expected ++ "\n", 0o600);
+            try s.writeAtomic(version, EXPECTED_VERSION ++ "\n", 0o600);
         } else {
             const text = try sys.readFile(gpa, version);
-            if (!std.mem.eql(u8, std.mem.trim(u8, text, " \t\r\n"), expected)) return ineligible("store-version");
+            if (!std.mem.eql(u8, std.mem.trim(u8, text, " \t\r\n"), EXPECTED_VERSION)) return ineligible("store-version");
         }
+        return s;
+    }
+
+    /// Check a store the way `open` does, creating and writing nothing.
+    pub fn inspect(gpa: Allocator, root: []const u8) Error!Store {
+        const s = Store{ .gpa = gpa, .root = root };
+        const info = sys.lstat(root) catch return ineligible("no-store");
+        if (!info.isDir() or info.uid != sys.getuid() or info.mode & 0o077 != 0) return ineligible("unsafe-store");
+        const text = sys.readFile(gpa, try s.path(&.{"VERSION"})) catch return ineligible("store-version");
+        if (!std.mem.eql(u8, std.mem.trim(u8, text, " \t\r\n"), EXPECTED_VERSION)) return ineligible("store-version");
         return s;
     }
 

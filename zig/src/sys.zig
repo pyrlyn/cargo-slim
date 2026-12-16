@@ -72,6 +72,9 @@ pub const Stat = struct {
     blocks: u64,
     mtime_ns: i128,
     ctime_ns: i128,
+    nlink: u64 = 1,
+    /// APFS transparent compression (UF_COMPRESSED); always false elsewhere.
+    compressed: bool = false,
 
     pub fn isReg(s: Stat) bool {
         return s.mode & 0o170000 == 0o100000;
@@ -103,6 +106,8 @@ fn convert(st: c.Stat) Stat {
         .blocks = @intCast(st.blocks),
         .mtime_ns = ns(m),
         .ctime_ns = ns(ct),
+        .nlink = @intCast(st.nlink),
+        .compressed = if (@hasField(c.Stat, "flags")) st.flags & 0x20 != 0 else false,
     };
 }
 
@@ -126,6 +131,7 @@ fn statxAt(dirfd: c_int, path: [*:0]const u8, flags: u32) Error!Stat {
         .blocks = sx.blocks,
         .mtime_ns = tsNs(sx.mtime),
         .ctime_ns = tsNs(sx.ctime),
+        .nlink = sx.nlink,
     };
 }
 
