@@ -53,6 +53,8 @@ def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
             event = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(event, dict):
+            continue
         if since is None or event.get("ts", 0) >= since:
             events.append(event)
     return events
@@ -61,9 +63,11 @@ def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
 def iter_entries(store: cache.Store):
     for path in sorted((store.root / "entries").glob("*/*/*.json")):
         try:
-            yield path, json.loads(path.read_text())
+            entry = json.loads(path.read_text())
         except (OSError, ValueError):
-            yield path, None
+            entry = None
+        # Anything but an object is as unusable as a file that does not parse.
+        yield path, entry if isinstance(entry, dict) else None
 
 
 def regular_files(directory: Path):

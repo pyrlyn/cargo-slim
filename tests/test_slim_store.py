@@ -113,6 +113,23 @@ class StoreToolTest(cache_tests.Fixture):
                        "not a regular file", "unreadable or unknown schema", "stale temporary file"):
             self.assertIn(needle, text)
 
+    def test_json_that_is_not_an_object_is_skipped_not_fatal(self):
+        decision = self.populate()
+        entry_dir = self.store_root / "entries" / "ab" / ("ab" + "0" * 62)
+        entry_dir.mkdir(parents=True)
+        (entry_dir / "list.json").write_text("[1, 2]")
+        with open(self.store_root / "log" / "events.jsonl", "a") as log:
+            log.write('[1]\n"text"\n3\n')
+        self.event(decision, "miss", "no-entry")
+        code, report = self.run_tool("stats")
+        self.assertEqual((code, report["entries"], report["unreadable_entries"]), (0, 2, 1))
+        self.assertEqual(report["events"]["total"], 1)
+        code, report = self.run_tool("verify")
+        self.assertEqual(code, 1)
+        self.assertEqual(report["problems"], ["entries/ab/" + entry_dir.name + "/list.json: unreadable or unknown schema"])
+        for command in (["explain"], ["timings"], ["prune", "--crate", "dep"]):
+            self.assertEqual(self.run_tool(*command)[0], 0, command)
+
     def test_explain_names_changed_dimensions_without_values(self):
         self.populate()
         env = dict(self.env, RUSTFLAGS="-C secret-ish-value", CARGO_PKG_NAME="dep")
