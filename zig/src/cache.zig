@@ -1066,7 +1066,7 @@ fn validEntry(entry: Value) bool {
         const digest = json.getStr(o, "sha256") orelse return false;
         if (digest.len != 64) return false;
         // Restores read these; a malformed entry must not crash them.
-        if (json.getInt(o, "mode") == null or json.getInt(o, "size") == null) return false;
+        if (json.getInt(o, "mode") == null or (json.getInt(o, "size") orelse return false) < 0) return false;
     }
     return true;
 }
@@ -1931,6 +1931,17 @@ test "parse and eligibility reasons" {
     try std.testing.expectEqual(@as(usize, 3), inv.emits.items.len);
     try std.testing.expectError(error.Ineligible, checkEligible(inv));
     try std.testing.expectEqualStrings("incremental", why);
+}
+
+test "entries with a size no file can have are not valid" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const digest: [64]u8 = @splat('a');
+    inline for (.{ .{ "12", true }, .{ "0", true }, .{ "-1", false }, .{ "1e300", false }, .{ "\"12\"", false } }) |case| {
+        const text = try std.fmt.allocPrint(a, "{{\"schema\":1,\"outputs\":[{{\"name\":\"libx.rlib\",\"sha256\":\"{s}\",\"mode\":420,\"size\":{s}}}]}}", .{ &digest, case[0] });
+        try std.testing.expectEqual(case[1], validEntry(try json.parse(a, text)));
+    }
 }
 
 test "templates round trip and refuse collisions" {
