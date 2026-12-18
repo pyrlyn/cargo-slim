@@ -831,6 +831,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             html = value;
         } else if (is(name, "--older-than-days") and cmd_prune) {
             older = try parseFloat(gpa, "--older-than-days", value);
+            // NaN compares false with every age and would select every entry.
+            if (std.math.isNan(older.?)) return usageError(gpa, "argument --older-than-days: invalid float value: '{s}'", .{value});
         } else if (is(name, "--budget") and cmd_prune) {
             limit = budget.parseSize(value) orelse return usageError(gpa, "argument --budget: invalid size: '{s}' (such as 500MB, 5GB, 2GiB)", .{value});
         } else if (is(arg, "--quarantine") and cmd_prune) {

@@ -1,3 +1,10 @@
+---
+title: "Stock Tokio synchronization subset — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Stock Tokio synchronization subset — 2026-12-03
 
 ## Reproduce

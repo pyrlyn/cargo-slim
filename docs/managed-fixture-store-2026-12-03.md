@@ -1,6 +1,13 @@
+---
+title: "Persistent managed build/test CLI: generated fixture only"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Persistent managed build/test CLI: generated fixture only
 
-The [empty managed-store preview](managed-store-preview.md) remains
+The [[managed-store-preview|empty managed-store preview]] remains
 read-only except for new-empty-root init. A separate opt-in executable
 `scripts/managed_fixture_store.py` now exposes real **build and test**,
 but only for the exact generated dependency-free fixture. This is not
@@ -46,7 +53,7 @@ generated binary to check checksum 42; test executes its one known test.
 The journal records CHILD_RUNNING before launching, then READY only after
 verified success; a failed or unknown child state is blocked, never
 automatically cleared. The child inherits the lock while the controller
-holds it. The separate [controlled orphan experiment](managed-cargo-orphan-2026-12-03.md)
+holds it. The separate [[managed-cargo-orphan-2026-12-03|controlled orphan experiment]]
 demonstrates positive FD retention for a particular native path, not all
 possible descendants. No production recovery authority is added here.
 Unknown source/artifact/private-state changes or mismatched capability

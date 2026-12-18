@@ -1,3 +1,10 @@
+---
+title: "Complete stock incremental-session archive — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Complete stock incremental-session archive — 2026-12-03
 
 ## Contract: more than three cache files
@@ -10,7 +17,7 @@ Verbose rustc invocations confirmed `-C incremental=<build-dir>/debug/incrementa
 and `-C debuginfo=2`. Measuring only target-dir is therefore incomplete;
 count the union of both roots and deduplicate by device/inode, not by filename.
 
-The [previous codec probe](incremental-probe-2026-12-03.md) compressed only
+The [[incremental-probe-2026-12-03|previous codec probe]] compressed only
 three named `.bin` files to test codec feasibility. It is **not** enough
 to restore an incremental generation. rustc places each finalized session
 under an original directory name such as
