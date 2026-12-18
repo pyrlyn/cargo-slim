@@ -1,3 +1,10 @@
+---
+title: "Cargo Slim: technical decision and next backlog (2026-12-03)"
+tags:
+  - cargo-slim
+  - adr
+---
+
 # Cargo Slim: technical decision and next backlog (2026-12-03)
 
 ## Decision
@@ -31,13 +38,13 @@ application has been validated.
 
 | Observation | Measured result | Interpretation |
 |---|---|---|
-| [Owned full-generation lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md) | 433.42 MB logical / 438.44 MB allocated live; 136.98 / 147.72 MB parked archive+manifest+state after own verified donor release | Idle artifact+state passes 200 MB, live does not. Whole idle scratch including registry/source was 308.80 / 345.47 MB. |
+| [[stock-tokio-owned-lifecycle-2026-12-03\|Owned full-generation lifecycle]] | 433.42 MB logical / 438.44 MB allocated live; 136.98 / 147.72 MB parked archive+manifest+state after own verified donor release | Idle artifact+state passes 200 MB, live does not. Whole idle scratch including registry/source was 308.80 / 345.47 MB. |
 | Same lifecycle correctness | 596 passing test executions; 600 products reused into new finalized sessions per edit/revert; identical selected Mach-O debug map | Exact full-generation byte/mode/mtime/path/hardlink verification and real rustc reuse; not actual debugger variable/breakpoint equivalence or power-loss proof. |
-| [Matched restore ABBA](stock-tokio-matched-restore-2026-12-03.md) | Baseline 9.252/9.431 s, optimized 7.657/6.873 s (medians 9.341→7.265 s) | One redundant hash inventory avoided, all required fsync and independent verification retained. Two pairs only, observed 22.2% shorter; no generalized guarantee. |
+| [[stock-tokio-matched-restore-2026-12-03\|Matched restore ABBA]] | Baseline 9.252/9.431 s, optimized 7.657/6.873 s (medians 9.341→7.265 s) | One redundant hash inventory avoided, all required fsync and independent verification retained. Two pairs only, observed 22.2% shorter; no generalized guarantee. |
 | Same run, iteration cost | Warm 0.589 s; edit 3.337 s; revert 3.028 s; 596 test executions passed on final baseline restore | Optimized restore still slower than a normal edit. Retained comparison copies inflated peak; measured whole-scratch peak 2.099 GB allocated. |
-| [Dynamic linking comparison](stock-tokio-dynamic-2026-12-03.md) | Final active 431.799→426.009 MB; 427.508 MB counting one external stock libstd; incremental 160.207→160.199 MB | Only ~1.0% after external library accounting, direct runtime loader failure without extra configuration, different debug map. 1,192 tests passed with required environment; extreme host load invalidates timing inference. No default adoption. |
-| [Stock microfixture profile sweep](stock-profile-sweep-2026-12-03.md) | Split-off ~2.6% active saving; CGU1 ~1.7%, CGU4 ~0.65%; packed debug increased active size ~157% | Tiny fixture only; changed debug representation requires debugger parity. Dynamic's ~59% microfixture saving did not transfer to Tokio. |
-| [Read-only artifact inventory](artifact-inventory-2026-12-03.md) | ZRust mixed test-only 286.89 MB union: 610 existing aliases, only 19,392 B extra exact-file redundancy, 114,202 B equal whole Mach-O sections | This is a different compiler path, not stock. Equal section payload is not proven legally foldable. Tiny stock app had copied final outputs, but no active stock Tokio/large-app scan yet. |
+| [[stock-tokio-dynamic-2026-12-03\|Dynamic linking comparison]] | Final active 431.799→426.009 MB; 427.508 MB counting one external stock libstd; incremental 160.207→160.199 MB | Only ~1.0% after external library accounting, direct runtime loader failure without extra configuration, different debug map. 1,192 tests passed with required environment; extreme host load invalidates timing inference. No default adoption. |
+| [[stock-profile-sweep-2026-12-03\|Stock microfixture profile sweep]] | Split-off ~2.6% active saving; CGU1 ~1.7%, CGU4 ~0.65%; packed debug increased active size ~157% | Tiny fixture only; changed debug representation requires debugger parity. Dynamic's ~59% microfixture saving did not transfer to Tokio. |
+| [[artifact-inventory-2026-12-03\|Read-only artifact inventory]] | ZRust mixed test-only 286.89 MB union: 610 existing aliases, only 19,392 B extra exact-file redundancy, 114,202 B equal whole Mach-O sections | This is a different compiler path, not stock. Equal section payload is not proven legally foldable. Tiny stock app had copied final outputs, but no active stock Tokio/large-app scan yet. |
 
 The full archive stores all current files losslessly, including finalized
 session directories and sibling locks, work products, debug objects and
@@ -74,17 +81,16 @@ the P2 research instead. Existing standard Cargo behavior stays untouched.
 ### P1 — Managed execution and idle archival, staged gates
 
 **Gate 1: managed execution in a throwaway factory-owned fixture.**
-A first [factory-owned execution milestone](managed-fixture-execution-2026-12-03.md)
+A first [[managed-fixture-execution-2026-12-03|factory-owned execution milestone]]
 now verifies five actual stock phases in independent interpreters with
 bound paths/toolchain/home, fixed command/env and durable child state.
-Controlled child lock-after-controller-exit and refusal pass. A [persistent
-fixture-only CLI](managed-fixture-store-2026-12-03.md) now permits real
+Controlled child lock-after-controller-exit and refusal pass. A [[managed-fixture-store-2026-12-03|persistent fixture-only CLI]] now permits real
 build/test across independently opened exact private generated-source roots,
 but rejects real-workspace enrollment. Production execution/orphan handling
 remain separate gates.
 
 
-Current [preview](managed-store-preview.md) only initializes new empty
+Current [[managed-store-preview|preview]] only initializes new empty
 roots, validates persistent separate capability, and reports read-only
 blocked plans. Do not enroll an existing workspace or target. For the next
 real functional milestone, implement an explicit isolated source fixture
@@ -100,18 +106,18 @@ This is not a sandbox for arbitrary build scripts, proc macros or run code;
 no adoption of untrusted or noncooperating projects.
 
 **Gate 2: opt-in park/restore only for such owned generations.**
-A [combined factory-only lifecycle](managed-fixture-lifecycle-2026-12-03.md)
+A [[managed-fixture-lifecycle-2026-12-03|combined factory-only lifecycle]]
 now verifies native Cargo exclusion while running, separate archive and
 restore controllers, clean-to-published manifest identity, actual process
 exit after publish and independently verified recovery, warm/edit/revert
-and work-product reuse. A [follow-up controlled Cargo/build.rs experiment](managed-cargo-orphan-2026-12-03.md)
+and work-product reuse. A [[managed-cargo-orphan-2026-12-03|follow-up controlled Cargo/build.rs experiment]]
 now observes inherited lock survival after controller exit and exact
 build-script FD identity on this native path, followed by independently
 verified completion. This is not general production descendant quiescence
 or arbitrary project authorization.
 
 
-[Independent process recovery](scratch-restart-2026-12-03.md) verifies
+[[scratch-restart-2026-12-03|Independent process recovery]] verifies
 fresh locks and two real process-exit boundaries, not persistent production
 crash/power-loss safety. Require a durable independent authorization
 record, descriptor-relative path checks, owner/lock/root identity,

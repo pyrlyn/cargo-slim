@@ -1,3 +1,10 @@
+---
+title: "Independent-process owned fixture recovery (2026-12-03)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Independent-process owned fixture recovery (2026-12-03)
 
 The earlier scratch lifecycle tested actual child exit while the original

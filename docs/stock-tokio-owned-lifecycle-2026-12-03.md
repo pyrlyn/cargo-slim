@@ -1,6 +1,13 @@
+---
+title: "Owned stock Tokio subset: actual idle archive store under 200 MB"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Owned stock Tokio subset: actual idle archive store under 200 MB
 
-This scales the [owned scratch transaction prototype](scratch-lifecycle-2026-12-03.md)
+This scales the [[scratch-lifecycle-2026-12-03|owned scratch transaction prototype]]
 to the same pinned three-suite native stock Tokio workload. It establishes
 a measured **idle artifact store** goal for this controlled subset, not
 an ordinary user's active target or production cache eviction.
@@ -22,7 +29,7 @@ after a durable archive, exact manifest and complete staged restoration
 have been verified. Default behavior retains the donor.
 
 The exact source/lock and benchmark configuration match the
-[stock subset baseline](stock-tokio-subset-2026-12-03.md):
+[[stock-tokio-subset-2026-12-03|stock subset baseline]]:
 Tokio `0dfdc6ac20029a0c0271626379504318d4f1c7f2`, Cargo.lock
 SHA-256 `4293ba00e3ec5983a9fe8b93c332ed383e60013e0acb03dc35a156cb84aad5fc`,
 stock Cargo/rustc 1.100.0 native LLVM codegen, Tokio full feature, three

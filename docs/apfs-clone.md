@@ -1,8 +1,15 @@
+---
+title: "Copy-on-write materialization (issue #4)"
+tags:
+  - cargo-slim
+  - spec
+---
+
 # Copy-on-write materialization (issue #4)
 
 Reference: [Forge architecture](https://github.com/0xtlt/forge/blob/main/docs/architecture.md)
 (APFS cloning for shared artifacts). This builds on the unit cache from
-[unit-cache.md](unit-cache.md) and changes only how bytes move between the
+[[unit-cache]] and changes only how bytes move between the
 store and a target directory. Keys, eligibility and Cargo behaviour are
 unchanged.
 

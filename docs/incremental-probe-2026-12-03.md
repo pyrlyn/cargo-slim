@@ -1,3 +1,10 @@
+---
+title: "Incremental cache codec probe — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Incremental cache codec probe — 2026-12-03
 
 ## Data and scope
