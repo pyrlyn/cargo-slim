@@ -183,6 +183,23 @@ class StoreToolTest(cache_tests.Fixture):
         self.assertGreater(applied["blobs"], 0)
         self.assertEqual(list((self.store_root / "entries").rglob("*.json")), [])
 
+    def test_prune_refuses_an_age_that_is_not_a_number(self):
+        self.populate()
+        before = snapshot(self.store_root)
+        for value in ("nan", "-nan", "soon"):
+            command = ["--store", str(self.store_root), "prune", f"--older-than-days={value}", "--apply"]
+            if STORE_TOOL:
+                refused = subprocess.run([STORE_TOOL, *command], capture_output=True, text=True, timeout=120)
+                code, said = refused.returncode, refused.stderr
+            else:
+                said = io.StringIO()
+                with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stderr(said):
+                    tool.main(command)
+                code, said = stopped.exception.code, said.getvalue()
+            self.assertEqual(code, 2, value)
+            self.assertIn(f"argument --older-than-days: invalid float value: '{value}'", said)
+            self.assertEqual(snapshot(self.store_root), before, value)
+
     def test_timings_critical_path(self):
         units = [
             {"i": 0, "name": "app", "version": "0.1.0", "target": "", "mode": "todo", "start": 3.0,
