@@ -458,9 +458,8 @@ directory can be left in place and reused later.
 
 ## License
 
-Original material in this repository (documentation, examples, and scripts) is licensed under the
-GNU General Public License v3.0, the same license as [pyrlyn/tools](https://github.com/pyrlyn/tools).
-See `LICENSE`.
+Original material in this repository is licensed under the GNU General Public License
+v3.0 or later (`GPL-3.0-or-later`). See [LICENSE](LICENSE).
 
 `patches/slim-d2-nightly.patch` and `patches/slim-d2.patch` are modifications of
 [rust-lang/cargo](https://github.com/rust-lang/cargo), which is dual-licensed Apache-2.0 OR MIT.
