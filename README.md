@@ -1,24 +1,51 @@
 # cargo-slim
 
-Patched Cargo with content-hash fingerprints and a hard-linked generation store (D2). This
-repository packages the **winning** configuration from the cargo-slim research: the nightly D2
-Cargo build with `incremental = false` and `debug = 0`. Code generation stays LLVM; Cranelift is
-not used.
+Cargo Slim is an experimental local cache and disk-usage toolkit for Rust builds.
+Start with **stock Cargo and rustc**: the wrapper can control debug information
+per invocation, and the opt-in local cache reuses completed compilation outputs.
+The separate D2 research patch requires patched Cargo and uses a hard-linked
+generation store. Neither path requires ZRust.
 
-Full measurements and discarded alternatives: [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18).
+## Benchmarks on pinned Tokio
 
-## Stock Cargo path (new work)
+[Stock Cargo 1.100.0 unit-cache comparison](docs/stock-vs-slim-2026-12-06.md):
+five paired repeats, test profile with incremental compilation and full debug
+info, on a shared host. Ratios below compare Slim to stock in the same repeat.
 
-The next research track works with **ordinary, unmodified Cargo and rustc**; it
-does not require ZRust, D2, or a different codegen backend. The historical
-D2 winner below remains an optional, expressly selected configuration, not a
-default for this track. Preserve incremental compilation and existing debug
-settings unless the user selects otherwise.
+| Scenario | Median result |
+| --- | --- |
+| Cold build | 1.13× stock wall time |
+| In-place edit / revert | 1.00× / 1.02× stock wall time |
+| Warm no-op | 0.29 s stock / 0.28 s Slim (absolute medians) |
+| Second checkout | 0.87× stock wall time; all 64 library units hit |
+| Two checkouts plus store, physical disk use | 869.9 MB stock / 677.8 MB APFS clone / 1,068.8 MB copy fallback |
 
-**Current decision:** owned stock Tokio idle archive+state is below 200 MB;
-active artifacts remain about 433 MB. See the
-[technical decision and prioritized backlog](docs/technical-decision-2026-12-03.md)
-for evidence, limitations and acceptance gates before any production lifecycle.
+The separate [archive lifecycle experiment](docs/technical-decision-2026-12-03.md)
+measured 433.42 MB logical / 438.44 MB allocated **live** versus 136.98 MB
+logical / 147.72 MB allocated for the parked archive, manifest and state.
+The latter excludes the registry and source, and is not an active-build result.
+
+The [Dec 16 D2 test-binary experiment](docs/test-binary-growth-2026-12-16.md)
+is separate: for the 20-test fixture, combined target and generation-store
+size grew from 1.020 to 4.079 MB across 100 unique edits; the stock comparison
+stayed at 1.019 MB. This is not a claim that the live target quadrupled.
+
+## Quick start with stock Cargo
+
+From a checkout, use the Python wrapper or build the native tools with Zig
+0.17.1. The optional `mise.toml` pins both tools for development.
+
+```sh
+python3 scripts/cargo_slim.py --debug inherit -- build
+(cd zig && zig build -Drelease)
+zig/zig-out/bin/cargo-slim --doctor
+```
+
+The wrapper leaves caching off unless requested. The native store tool can
+show disk use and preview pruning before applying it. The historical D2
+configuration and its measurements are described separately below.
+
+## Stock Cargo tools
 
 ### Control debug information per invocation
 
@@ -423,6 +450,11 @@ directory can be left in place and reused later.
 - The original research, benches, and discarded approaches (B, C, bounded-store variants, Cranelift
   sweep) live in [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18) and
   [pyrlyn/tools#17](https://github.com/pyrlyn/tools/pull/17).
+
+## Related projects
+
+- [Rustx](https://github.com/pyrlyn/rustx) adds Rust syntax sugar through procedural macros.
+- [ZRust](https://github.com/pyrlyn/zrust) is an experimental Rust compiler backend written in Zig.
 
 ## License
 
