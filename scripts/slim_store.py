@@ -16,6 +16,7 @@ import argparse
 from collections import Counter
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -286,22 +287,75 @@ def timings(store: cache.Store, html_path: Path | None, since: float | None) -> 
 
 # ------------------------------------------------------------------ prune
 
-def select(store: cache.Store, older_than_days: float | None, crate: str | None) -> list[tuple[Path, dict]]:
-    now = time.time()
-    chosen = []
-    for path, entry in iter_entries(store):
-        if entry is None:
+def _known_prune_entry(root: Path, lexical_root: Path, path: Path, entry: dict | None) -> bool:
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode) or path.resolve() != root / path.relative_to(lexical_root):
+            return False
+    except OSError:
+        return False
+    if not isinstance(entry, dict) or type(entry.get("schema")) is not int or entry["schema"] != cache.SCHEMA:
+        return False
+    l1 = entry.get("l1")
+    if not isinstance(l1, str) or not HEX64.fullmatch(l1) or l1 != path.parent.name:
+        return False
+    outputs = entry.get("outputs")
+    if not isinstance(outputs, list) or any(not isinstance(o, dict) for o in outputs):
+        return False
+    digests = [o.get("sha256") for o in outputs]
+    digests += [entry[k] for k in ("stdout", "stderr") if k in entry and entry[k] not in (None, "")]
+    return all(isinstance(d, str) and HEX64.fullmatch(d) for d in digests)
+
+
+def _read_stale_usage(store: cache.Store) -> dict[str, float]:
+    path = store.root / "log" / "events.jsonl"
+    used = {}
+    try:
+        if path.is_symlink() or path.parent.is_symlink() or not stat.S_ISREG(path.lstat().st_mode):
+            raise OSError("not a local regular log")
+        text = path.read_text()
+    except (OSError, UnicodeError):
+        raise SystemExit("cannot read usage history; no stale units selected") from None
+    if not text.strip():
+        raise SystemExit("empty usage history; no stale units selected")
+    for line in text.splitlines():
+        if not line.strip():
             continue
-        if older_than_days is not None and now - entry.get("created", now) < older_than_days * 86400:
+        try:
+            event = json.loads(line)
+        except (ValueError, RecursionError):
+            raise SystemExit("invalid usage history; no stale units selected") from None
+        if not isinstance(event, dict):
+            raise SystemExit("invalid usage history; no stale units selected")
+        if event.get("result") != "hit":
             continue
-        if crate is not None and entry.get("crate") != crate:
-            continue
-        chosen.append((path, entry))
-    return chosen
+        l1, variant, ts = event.get("l1"), event.get("variant"), event.get("ts")
+        if (not isinstance(l1, str) or not re.fullmatch(r"[0-9a-f]{16}", l1)
+                or not isinstance(ts, (int, float)) or isinstance(ts, bool)
+                or not 0 < ts <= sys.float_info.max):
+            raise SystemExit("invalid hit in usage history; no stale units selected")
+        # Old or unrecognized hits protect every matching key.
+        key = f"{l1}/{variant}" if isinstance(variant, str) and re.fullmatch(r"[0-9a-f]{32}", variant) else l1
+        used[key] = max(ts, used.get(key, 0))
+    return used
+
+
+def _last_used(path: Path, entry: dict, used: dict[str, float]) -> float | None:
+    if "compile_ms" in entry or entry.get("pinned"):
+        return None
+    created = entry.get("created")
+    if (not isinstance(created, (int, float)) or isinstance(created, bool)
+            or not 0 < created <= sys.float_info.max or not re.fullmatch(r"[0-9a-f]{32}", path.stem)):
+        return None
+    prefix = entry["l1"][:16]
+    try:
+        mtime = path.lstat().st_mtime
+    except OSError:
+        return None
+    return max(created, mtime, used.get(prefix, 0), used.get(f"{prefix}/{path.stem}", 0))
 
 
 def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
-          quarantine: bool, apply: bool) -> dict:
+          quarantine: bool, apply: bool, unused_for_days: float | None = None) -> dict:
     root = store.root.resolve()
     lock_fd = None
     if apply:
@@ -319,10 +373,30 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
                     raise SystemExit("the store is busy: a build or another prune is using it") from None
                 time.sleep(0.02)
     try:
-        chosen = select(store, older_than_days, crate) if (older_than_days is not None or crate) else []
+        entries = list(iter_entries(store))
+        now = time.time()
+        used = {}
+        idle = {}
+        if unused_for_days is not None:
+            if any(not _known_prune_entry(root, store.root, path, entry) for path, entry in entries):
+                raise SystemExit("unrecognized manifest; no stale units selected")
+            used = _read_stale_usage(store)
+        chosen = []
+        if older_than_days is not None or unused_for_days is not None or crate:
+            for path, entry in entries:
+                if entry is None or (crate is not None and entry.get("crate") != crate):
+                    continue
+                if older_than_days is not None and now - entry.get("created", now) < older_than_days * 86400:
+                    continue
+                if unused_for_days is not None:
+                    last = _last_used(path, entry, used)
+                    if last is None or now - last < max(unused_for_days * 86400, GRACE_S):
+                        continue
+                    idle[path] = last
+                chosen.append((path, entry))
         chosen_paths = {p for p, _ in chosen}
         keep_refs: set[str] = set()
-        for path, entry in iter_entries(store):
+        for path, entry in entries:
             if path in chosen_paths:
                 continue
             if entry is None:
@@ -347,7 +421,8 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
         plan = {
             "apply": apply,
             "entries": [{"unit": e["crate"] + e["extra"], "created": e.get("created"),
-                         "file": str(p.relative_to(root))} for p, e in chosen],
+                         "file": str(p.relative_to(store.root)),
+                         **({"last_used": idle[p]} if p in idle else {})} for p, e in chosen],
             "blobs": len(blobs),
             "logical_bytes": sum(i.st_size for _, i in blobs) + sum(i.st_size for _, i in quarantined),
             # Deleting a clone frees only its private blocks; blocks shared
@@ -386,7 +461,9 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--cargo-timings", type=Path, help="HTML report from cargo --timings")
     sub.add_parser("verify")
     pruning = sub.add_parser("prune")
-    pruning.add_argument("--older-than-days", type=float)
+    age = pruning.add_mutually_exclusive_group()
+    age.add_argument("--older-than-days", type=float)
+    age.add_argument("--unused-for-days", type=float, help="select units by creation and recorded last use")
     pruning.add_argument("--crate")
     pruning.add_argument("--quarantine", action="store_true", help="also remove quarantined files")
     pruning.add_argument("--apply", action="store_true", help="delete the previewed selection")
@@ -401,9 +478,11 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "timings":
         result = timings(store, args.cargo_timings, args.since)
     else:
-        if args.older_than_days is None and not args.crate and not args.quarantine:
-            parser.error("prune needs an explicit selection: --older-than-days, --crate or --quarantine")
-        result = prune(store, args.older_than_days, args.crate, args.quarantine, args.apply)
+        if args.unused_for_days is not None and (not math.isfinite(args.unused_for_days) or args.unused_for_days <= 0):
+            parser.error("--unused-for-days requires a finite positive number")
+        if args.older_than_days is None and args.unused_for_days is None and not args.crate and not args.quarantine:
+            parser.error("prune needs an explicit selection: --older-than-days, --unused-for-days, --crate or --quarantine")
+        result = prune(store, args.older_than_days, args.crate, args.quarantine, args.apply, args.unused_for_days)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result.get("ok", True) else 1
 

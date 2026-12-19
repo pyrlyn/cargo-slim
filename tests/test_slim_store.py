@@ -127,6 +127,51 @@ class StoreToolTest(cache_tests.Fixture):
         self.assertNotIn("secret-ish-value", json.dumps(report))
         self.assertNotIn("extra", json.dumps(report))
 
+    def test_unused_prune_preserves_recent_hits_pins_shared_blobs_and_foreign_trees(self):
+        def old_entry(label, pinned=False):
+            decision = self.populate(env={**self.env, "STALE_CASE": label})
+            path = next(cache.Store(self.store_root).entry_dir(decision.key.l1).glob("*.json"))
+            old = time.time() - 40 * 86400
+            data = json.loads(path.read_text())
+            if pinned:
+                data["pinned"] = ["fixture"]
+            data["created"] = old
+            path.chmod(0o644)
+            path.write_text(json.dumps(data))
+            os.utime(path, (old, old))
+            return decision, path
+
+        unused, victim = old_entry("unused")
+        recent, kept = old_entry("recent")
+        _, pinned = old_entry("pinned", pinned=True)
+        self.event(unused, "hit", "match", variant=victim.stem, ts=time.time() - 35 * 86400)
+        self.event(recent, "hit", "match", variant=kept.stem)
+        foreign = self.store_root / "zrust-sets-v1" / "store-marker"
+        foreign.parent.mkdir()
+        foreign.write_text("zrust")
+        target = self.root / "target" / "live-marker"
+        target.parent.mkdir(exist_ok=True)
+        target.write_text("target")
+        old = time.time() - 3600
+        for blob in (self.store_root / "objects").rglob("*"):
+            if blob.is_file():
+                os.utime(blob, (old, old))
+        before = snapshot(self.store_root)
+        code, plan = self.run_tool("prune", "--unused-for-days", "30")
+        self.assertEqual(code, 0)
+        self.assertEqual(snapshot(self.store_root), before)
+        self.assertEqual(len(plan["entries"]), 1)
+        self.assertIn(victim.name, str(plan["entries"][0]))
+        self.assertIn("last_used", plan["entries"][0])
+        code, applied = self.run_tool("prune", "--unused-for-days", "30", "--apply")
+        self.assertEqual(code, 0)
+        self.assertEqual(applied["blobs"], 0)
+        self.assertFalse(victim.exists())
+        self.assertTrue(kept.exists())
+        self.assertTrue(pinned.exists())
+        self.assertEqual(foreign.read_text(), "zrust")
+        self.assertEqual(target.read_text(), "target")
+
     def test_prune_previews_then_applies_only_the_selection(self):
         self.populate()
         other_env = dict(self.env, EXTRA_KEY="1")
