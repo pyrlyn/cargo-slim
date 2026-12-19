@@ -1,6 +1,13 @@
+---
+title: "Zig wrapper vs Python wrapper on pinned Tokio (2026-12-06)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Zig wrapper vs Python wrapper on pinned Tokio (2026-12-06)
 
-Same inputs as [stock-vs-slim-2026-12-06.md](stock-vs-slim-2026-12-06.md):
+Same inputs as [[stock-vs-slim-2026-12-06]]:
 Tokio `0dfdc6ac`, bundled lockfile, a registry snapshot fetched with
 `cargo fetch --locked`, toolchain 1.100.0, profile `test`, `debug=2`,
 incremental on, `-p tokio --features full`, three sync test suites (149 tests).

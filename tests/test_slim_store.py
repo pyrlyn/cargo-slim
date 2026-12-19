@@ -113,6 +113,23 @@ class StoreToolTest(cache_tests.Fixture):
                        "not a regular file", "unreadable or unknown schema", "stale temporary file"):
             self.assertIn(needle, text)
 
+    def test_json_that_is_not_an_object_is_skipped_not_fatal(self):
+        decision = self.populate()
+        entry_dir = self.store_root / "entries" / "ab" / ("ab" + "0" * 62)
+        entry_dir.mkdir(parents=True)
+        (entry_dir / "list.json").write_text("[1, 2]")
+        with open(self.store_root / "log" / "events.jsonl", "a") as log:
+            log.write('[1]\n"text"\n3\n')
+        self.event(decision, "miss", "no-entry")
+        code, report = self.run_tool("stats")
+        self.assertEqual((code, report["entries"], report["unreadable_entries"]), (0, 2, 1))
+        self.assertEqual(report["events"]["total"], 1)
+        code, report = self.run_tool("verify")
+        self.assertEqual(code, 1)
+        self.assertEqual(report["problems"], ["entries/ab/" + entry_dir.name + "/list.json: unreadable or unknown schema"])
+        for command in (["explain"], ["timings"], ["prune", "--crate", "dep"]):
+            self.assertEqual(self.run_tool(*command)[0], 0, command)
+
     def test_explain_names_changed_dimensions_without_values(self):
         self.populate()
         env = dict(self.env, RUSTFLAGS="-C secret-ish-value", CARGO_PKG_NAME="dep")
@@ -165,6 +182,23 @@ class StoreToolTest(cache_tests.Fixture):
         _, applied = self.run_tool("prune", "--crate", "dep", "--apply")
         self.assertGreater(applied["blobs"], 0)
         self.assertEqual(list((self.store_root / "entries").rglob("*.json")), [])
+
+    def test_prune_refuses_an_age_that_is_not_a_number(self):
+        self.populate()
+        before = snapshot(self.store_root)
+        for value in ("nan", "-nan", "soon"):
+            command = ["--store", str(self.store_root), "prune", f"--older-than-days={value}", "--apply"]
+            if STORE_TOOL:
+                refused = subprocess.run([STORE_TOOL, *command], capture_output=True, text=True, timeout=120)
+                code, said = refused.returncode, refused.stderr
+            else:
+                said = io.StringIO()
+                with self.assertRaises(SystemExit) as stopped, contextlib.redirect_stderr(said):
+                    tool.main(command)
+                code, said = stopped.exception.code, said.getvalue()
+            self.assertEqual(code, 2, value)
+            self.assertIn(f"argument --older-than-days: invalid float value: '{value}'", said)
+            self.assertEqual(snapshot(self.store_root), before, value)
 
     def test_timings_critical_path(self):
         units = [

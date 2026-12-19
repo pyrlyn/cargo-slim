@@ -16,6 +16,7 @@ import argparse
 from collections import Counter
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -53,6 +54,8 @@ def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
             event = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(event, dict):
+            continue
         if since is None or event.get("ts", 0) >= since:
             events.append(event)
     return events
@@ -61,9 +64,11 @@ def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
 def iter_entries(store: cache.Store):
     for path in sorted((store.root / "entries").glob("*/*/*.json")):
         try:
-            yield path, json.loads(path.read_text())
+            entry = json.loads(path.read_text())
         except (OSError, ValueError):
-            yield path, None
+            entry = None
+        # Anything but an object is as unusable as a file that does not parse.
+        yield path, entry if isinstance(entry, dict) else None
 
 
 def regular_files(directory: Path):
@@ -373,6 +378,17 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
             os.close(lock_fd)
 
 
+def days(text: str) -> float:
+    """A number of days. NaN compares false with every age and would select every entry."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if math.isnan(value):
+        raise argparse.ArgumentTypeError(f"invalid float value: {text!r}")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--store", type=Path, help="store directory (default: CARGO_SLIM_STORE or per-user cache)")
@@ -386,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--cargo-timings", type=Path, help="HTML report from cargo --timings")
     sub.add_parser("verify")
     pruning = sub.add_parser("prune")
-    pruning.add_argument("--older-than-days", type=float)
+    pruning.add_argument("--older-than-days", type=days)
     pruning.add_argument("--crate")
     pruning.add_argument("--quarantine", action="store_true", help="also remove quarantined files")
     pruning.add_argument("--apply", action="store_true", help="delete the previewed selection")

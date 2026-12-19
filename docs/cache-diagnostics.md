@@ -1,3 +1,10 @@
+---
+title: "Cache diagnostics, integrity and benchmarking (issue #5)"
+tags:
+  - cargo-slim
+  - reference
+---
+
 # Cache diagnostics, integrity and benchmarking (issue #5)
 
 Reference: [Forge built-in tools](https://github.com/0xtlt/forge#built-in-tools)
@@ -177,4 +184,4 @@ At the end it runs the tests and the debug map check (objects listed and
 unresolved), plus `slim_store.py verify`. Raw runs, medians, min/max,
 environment, toolchain and harness commit go into the JSON report.
 
-Results: [stock-vs-slim-2026-12-06.md](stock-vs-slim-2026-12-06.md).
+Results: [[stock-vs-slim-2026-12-06]].

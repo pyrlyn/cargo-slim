@@ -1,9 +1,16 @@
+---
+title: "Native stock Tokio: matched restore comparisons (2026-12-03)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Native stock Tokio: matched restore comparisons (2026-12-03)
 
 A single pinned native build (Tokio 0dfdc6ac, Rust/Cargo 1.100.0,
 LLVM 23.1.5, Apple Silicon, full debug level 2, incremental enabled,
 three sync test targets, one build job, offline/locked) created one
-verified archive. The previous [owned lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md)
+verified archive. The previous [[stock-tokio-owned-lifecycle-2026-12-03|owned lifecycle]]
 has the stock configuration and safety contract. The matched experiment
 used `--matched-repeats 2 --demonstrate-idle --max-bytes 3000000000`;
 the [raw validated output](stock-tokio-matched-restore-2026-12-03.json)

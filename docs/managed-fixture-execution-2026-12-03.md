@@ -1,3 +1,10 @@
+---
+title: "Factory-owned managed stock Cargo execution gate"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Factory-owned managed stock Cargo execution gate
 
 This is the next **fixture-only** gate after the managed-store read-only
