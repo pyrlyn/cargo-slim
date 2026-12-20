@@ -255,6 +255,20 @@ def render_bytes(data: bytes, roots: dict[str, str]) -> bytes:
     return data
 
 
+def unescape_dep_path(text: str) -> str:
+    """Undo rustc's Makefile escaping in dep-info: spaces and backslashes are escaped."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in " \\":
+            out.append(text[i + 1])
+            i += 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
 def parse_dep_info(text: str) -> tuple[list[str], dict[str, str | None]]:
     """Inputs and tracked environment variables from rustc's Makefile dep-info."""
     inputs: list[str] = []
@@ -265,11 +279,15 @@ def parse_dep_info(text: str) -> tuple[list[str], dict[str, str | None]]:
             name, sep, value = body.partition("=")
             env_deps[name] = value if sep else None
             continue
-        if not line or line.startswith("#"):
+        # A relative input such as "#hash.rs" also starts with "#"; only blank
+        # lines are skipped here, and rule lines are recognised by their colon.
+        if not line:
             continue
-        # "path:" lines (no prerequisites) list every input file once.
-        if line.endswith(":") and not line.endswith("\\:"):
-            inputs.append(line[:-1].replace("\\ ", " "))
+        # "path:" lines (no prerequisites) list every input file once. rustc
+        # does not escape colons, so a trailing "\\:" is a file name that
+        # ends with a backslash, not an escaped colon.
+        if line.endswith(":"):
+            inputs.append(unescape_dep_path(line[:-1]))
     return inputs, env_deps
 
 
