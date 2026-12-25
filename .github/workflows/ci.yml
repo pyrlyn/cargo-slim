@@ -2,11 +2,15 @@
 name: ci
 "on":
   workflow_dispatch: {}
-  pull_request: {}
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
   cancel-in-progress: true
 env:
   MISE_YES: "1"
@@ -17,8 +21,12 @@ env:
 jobs:
   ci-config:
     name: ci-config
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Check out the proposed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -34,16 +42,17 @@ jobs:
           cache_save_post: true
       - name: Check that the generated workflow is current
         run: mise exec -- python3 ci/generate.py --check
-  python-tests:
-    name: python-tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - macos-latest
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
+  python-syntax:
+    name: python-syntax
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Check out the proposed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -59,19 +68,47 @@ jobs:
           cache_save_post: true
       - name: Syntax-check the Python scripts
         run: mise exec -- python3 -m compileall -q scripts
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
+  python-tests-linux:
+    name: python-tests (ubuntu-latest)
+    needs:
+      - ci-config
+      - python-syntax
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and python
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: python
+          cache_key_prefix: mise-v1
+          cache_save_post: true
       - name: Run the unit tests
         run: mise exec -- python3 -m unittest discover -s tests -v
         if: ${{ hashFiles('tests/**/*.py') != '' }}
-  zig:
-    name: zig (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - macos-latest
+  zig-linux:
+    name: zig (ubuntu-latest)
+    needs:
+      - ci-config
+      - python-syntax
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
     steps:
       - name: Check out the proposed commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -91,3 +128,83 @@ jobs:
       - name: Run the Zig tests
         run: cd zig && mise exec -- zig build test
         if: ${{ hashFiles('zig/build.zig') != '' }}
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
+    timeout-minutes: 30
+  python-tests-macos:
+    name: python-tests (macos-latest)
+    needs:
+      - python-tests-linux
+      - zig-linux
+    permissions:
+      contents: read
+      actions: write
+    runs-on: macos-latest
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and python
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: python
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Run the unit tests
+        run: mise exec -- python3 -m unittest discover -s tests -v
+        if: ${{ hashFiles('tests/**/*.py') != '' }}
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
+    timeout-minutes: 30
+  zig-macos:
+    name: zig (macos-latest)
+    needs:
+      - python-tests-linux
+      - zig-linux
+    permissions:
+      contents: read
+      actions: write
+    runs-on: macos-latest
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and zig
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92
+        with:
+          version: 2026.12.1
+          install_args: zig
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Build the Zig port
+        run: cd zig && mise exec -- zig build
+        if: ${{ hashFiles('zig/build.zig') != '' }}
+      - name: Run the Zig tests
+        run: cd zig && mise exec -- zig build test
+        if: ${{ hashFiles('zig/build.zig') != '' }}
+      - name: Stop the run
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+        if: failure()
+    timeout-minutes: 30
+  manual-result:
+    name: manual result
+    if: always() && github.event_name == 'workflow_dispatch'
+    needs:
+      - ci-config
+      - python-syntax
+      - python-tests-linux
+      - zig-linux
+      - python-tests-macos
+      - zig-macos
+    permissions:
+      statuses: write
+    uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+    with:
+      needs: ${{ toJSON(needs) }}
