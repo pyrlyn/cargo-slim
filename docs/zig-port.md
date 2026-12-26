@@ -1,3 +1,10 @@
+---
+title: "Zig port of the Cargo Slim tooling"
+tags:
+  - cargo-slim
+  - spec
+---
+
 # Zig port of the Cargo Slim tooling
 
 Status: done (branch `zig-port`, based on `i5-diagnostics-bench`). Results
@@ -7,7 +14,7 @@ below; the Python scripts stay and remain the reference.
 
 The unit cache runs once per rustc invocation as Cargo's `RUSTC_WRAPPER`.
 On pinned Tokio the Python wrapper costs about 13% of a cold build
-([stock-vs-slim-2026-12-06.md](stock-vs-slim-2026-12-06.md)), most of it
+([[stock-vs-slim-2026-12-06]]), most of it
 interpreter start-up. A native binary removes that cost and drops the Python
 runtime requirement. The creator also asked for Linux reflink support, which
 lands in the port rather than in the Python code.
@@ -27,7 +34,7 @@ Ported (behaviour and on-disk formats unchanged):
 
 `cargo-slim-cc` (`zig/src/ccwrap.zig`, `zig/src/native.zig`) has no Python
 counterpart: the C object cache behind `cargo-slim --cc-cache` is Zig only
-([forge-parity.md](forge-parity.md)).
+([[forge-parity]]).
 
 Not ported: the earlier research harnesses (`bench_tokio_*`, `managed_*`,
 `scratch_*`, `artifact_inventory.py`, `probe_incremental.py`). They are
@@ -99,7 +106,7 @@ XFS (`mkfs.xfs -m reflink=1`), Btrfs and ext4.
   so the blocks are shared with the store, not copied.
 - `cargo-slim-bench report` renders byte-identical Markdown to
   `report_bench_cache.py` for [stock-vs-slim-2026-12-06.json](stock-vs-slim-2026-12-06.json).
-- Pinned Tokio, [zig-vs-python-2026-12-06.md](zig-vs-python-2026-12-06.md):
+- Pinned Tokio, [[zig-vs-python-2026-12-06]]:
   cold build CPU overhead +5.0% with the Zig wrapper versus +14.8% with
   Python; a second worktree takes 14.75 s CPU (Zig) versus 17.57 s (Python)
   and 31.07 s (stock). Wrapper start-up: 4.7 ms versus 31.9 ms.
@@ -120,7 +127,7 @@ Found on the way and fixed in both implementations:
   `-Dtarget=x86_64-linux-musl` but was not run.
 - Relocatable mode (`--relocate`) is Zig only; the Python wrapper ignores
   `CARGO_SLIM_RELOCATE` and keeps default-mode behavior. Its Mach-O debug-map
-  rewrite was checked on macOS arm64 only. See [forge-parity.md](forge-parity.md).
+  rewrite was checked on macOS arm64 only. See [[forge-parity]].
 - `cargo-slim-store report` and `prune --budget` are Zig only. Both wrappers
   write the `build` tag the report reads and share the lock a prune takes.
 - Transparent compression (`zig/src/compress.zig`) is macOS only and links

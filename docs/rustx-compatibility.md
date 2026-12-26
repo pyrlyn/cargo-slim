@@ -1,3 +1,10 @@
+---
+title: Rustx works with the standard Cargo Slim cache
+tags:
+  - cargo-slim
+  - research
+---
+
 # Rustx works with the standard Cargo Slim cache
 
 Rustx uses standard Cargo procedural macros and a build script for .rustx

@@ -1,6 +1,13 @@
+---
+title: "Actual Cargo and build-script lock after controller exit"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Actual Cargo and build-script lock after controller exit
 
-A narrow follow-up to the [combined factory lifecycle](managed-fixture-lifecycle-2026-12-03.md).
+A narrow follow-up to the [[managed-fixture-lifecycle-2026-12-03|combined factory lifecycle]].
 The previous gate observed the lock while a real Cargo process ran and
 a separate controlled Python child after controller exit. This experiment
 uses an actual stock Cargo process and actual Rust `build.rs` descendant.

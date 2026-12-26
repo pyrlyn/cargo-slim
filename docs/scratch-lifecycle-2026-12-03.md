@@ -1,3 +1,10 @@
+---
+title: "Owned scratch park/restore lifecycle — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Owned scratch park/restore lifecycle — 2026-12-03
 
 ## Scope and safety
@@ -183,7 +190,7 @@ not a live breakpoint/variable check.
 The earlier stock Tokio subset had a 136.35 MB verified full-artifact
 zstd archive but still materialized 433.45 MB active. This report demonstrates actual archive-only parking **on a tiny
 disposable fixture**. The subsequent
-[owned stock Tokio subset lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md)
+[[stock-tokio-owned-lifecycle-2026-12-03|owned stock Tokio subset lifecycle]]
 scaled that controlled release, but neither experiment transfers a
 removal authorization to a user's project. Active-working-set 200 MB
 remains unproven. Before any real opt-in cache lifecycle, prove process restart

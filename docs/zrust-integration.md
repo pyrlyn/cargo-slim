@@ -1,3 +1,10 @@
+---
+title: Using ZRust with Cargo Slim
+tags:
+  - cargo-slim
+  - guide
+---
+
 # Using ZRust with Cargo Slim
 
 Use the opt-in ZRust driver on a platform it supports (currently native ZRust

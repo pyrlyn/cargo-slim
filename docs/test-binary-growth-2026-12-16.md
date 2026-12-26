@@ -1,3 +1,10 @@
+---
+title: "Test-binary target growth over edit, recompile and run cycles (2026-12-16)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Test-binary target growth over edit, recompile and run cycles (2026-12-16)
 
 Question: when one crate's unit tests are linked into a single test binary and

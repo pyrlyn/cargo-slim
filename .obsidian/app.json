@@ -1,0 +1,9 @@
+{
+  "useMarkdownLinks": false,
+  "newLinkFormat": "shortest",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "docs",
+  "attachmentFolderPath": "docs/assets",
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": ["zig/.zig-cache/", "zig/zig-out/", "__pycache__/", ".venv/", ".pytest_cache/", ".mypy_cache/"]
+}

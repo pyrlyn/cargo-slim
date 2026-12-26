@@ -1,3 +1,10 @@
+---
+title: "Cross-checkout unit cache (issue #3)"
+tags:
+  - cargo-slim
+  - spec
+---
+
 # Cross-checkout unit cache (issue #3)
 
 Reference: [Forge architecture](https://github.com/0xtlt/forge/blob/main/docs/architecture.md)
@@ -118,5 +125,5 @@ vendored directory source with a build script, a proc macro and a feature:
   files or variables it does not declare is not tracked.
 - Only library units are reused; build scripts, proc macros, binaries and
   workspace members always compile (the latter incrementally, as stock).
-- Restores and inserts clone on APFS and copy elsewhere: [apfs-clone.md](apfs-clone.md).
+- Restores and inserts clone on APFS and copy elsewhere: [[apfs-clone]].
 - No eviction yet; diagnostics, verification and pruning are issue #5.

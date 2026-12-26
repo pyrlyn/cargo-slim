@@ -1,3 +1,10 @@
+---
+title: "Restore phase profile and adoption gates (2026-12-03)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Restore phase profile and adoption gates (2026-12-03)
 
 The previous stock Tokio three-suite experiment restored in 9.799 s (excluding
@@ -116,4 +123,4 @@ not a hard filesystem quota. Footprint-reporting walks grow with retained copies
 the timing phases and ABBA order help distinguish this effect from sync time,
 but a single machine run is still conditional on load and filesystem caches.
 The default unpaired lifecycle is unmodified. The native stock workload has
-now completed; see [matched results](stock-tokio-matched-restore-2026-12-03.md).
+now completed; see [[stock-tokio-matched-restore-2026-12-03|matched results]].

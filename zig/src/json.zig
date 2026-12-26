@@ -83,7 +83,8 @@ pub fn getInt(v: Value, key: []const u8) ?i64 {
     const x = get(v, key) orelse return null;
     return switch (x) {
         .integer => |i| i,
-        .float => |f| if (@floor(f) == f) @intFromFloat(f) else null,
+        // 2^63 and beyond, and the infinities, do not fit: not an integer here.
+        .float => |f| if (@floor(f) == f and @abs(f) < 0x1p63) @intFromFloat(f) else null,
         else => null,
     };
 }
@@ -271,6 +272,14 @@ pub fn pretty(gpa: Allocator, v: Value, width: usize) Allocator.Error![]u8 {
     var w = Writer.init(gpa);
     try w.value(v, .pretty, width, 0);
     return w.out.toOwnedSlice(gpa);
+}
+
+test "a float is an integer only when it fits one" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const v = try parse(arena.allocator(), "{\"a\":3.0,\"b\":1e300,\"c\":-1e300,\"d\":2.5,\"f\":9223372036854775808.0}");
+    try std.testing.expectEqual(@as(?i64, 3), getInt(v, "a"));
+    for ([_][]const u8{ "b", "c", "d", "f" }) |key| try std.testing.expectEqual(@as(?i64, null), getInt(v, key));
 }
 
 test "canonical matches Python json.dumps" {

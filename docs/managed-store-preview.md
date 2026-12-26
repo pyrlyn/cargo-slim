@@ -1,3 +1,10 @@
+---
+title: "Managed-store interface preview"
+tags:
+  - cargo-slim
+  - spec
+---
+
 # Managed-store interface preview
 
 This is an explicit **non-production** scaffold for freshly created empty
@@ -62,7 +69,7 @@ durability and all filesystem/ACL/xattr behavior. Keep the current read-only
 observer until independently verified production enrollment, command
 coordination, crash/recovery and exact-path/debug parity requirements are
 met. No existing user target is eligible. See
-[scratch restart evidence](scratch-restart-2026-12-03.md) and
+[[scratch-restart-2026-12-03|scratch restart evidence]] and
 [roadmap](roadmap.md).
 
 ## Managed Cargo build/run dry-run preview
@@ -101,12 +108,12 @@ procedural macros and `cargo run` can execute project code with the caller's
 privileges; this preview is not a sandbox. Do not enable actual managed
 execution for untrusted or noncooperating projects. Park/restore remain blocked.
 
-The [separate factory-owned execution gate](managed-fixture-execution-2026-12-03.md)
+The [[managed-fixture-execution-2026-12-03|separate factory-owned execution gate]]
 now runs one generated synthetic package with verified native binaries and
 independent locks. It deliberately does not extend this preview to execute
 anything in an initialized managed-store or user workspace.
 
-The separate [persistent generated-fixture-only build/test CLI](managed-fixture-store-2026-12-03.md)
+The separate [[managed-fixture-store-2026-12-03|persistent generated-fixture-only build/test CLI]]
 does execute the exact tool-generated dependency-free package. It uses a
 distinct capability kind and never activates execution for this empty
 preview, an existing user target or a real workspace.

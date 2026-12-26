@@ -1,3 +1,10 @@
+---
+title: "Native stock Tokio dynamic-linking comparison (2026-12-03)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Native stock Tokio dynamic-linking comparison (2026-12-03)
 
 One paired experiment, baseline then `-C prefer-dynamic`:
@@ -11,7 +18,7 @@ all 149 expected tests passed each time, 1,192 total across both variants.
 Actual verbose compiler flags and complete incremental output were witnessed.
 
 [Raw JSON](stock-tokio-dynamic-2026-12-03.json) contains observations.
-The [profile harness](stock-profile-sweep-2026-12-03.md) explains invocation.
+The [[stock-profile-sweep-2026-12-03|profile harness]] explains invocation.
 Only local active artifact union is measured, not compressed storage.
 
 | Mode | Clean MB | Revert MB | Revert allocated MB | Revert incremental MB |

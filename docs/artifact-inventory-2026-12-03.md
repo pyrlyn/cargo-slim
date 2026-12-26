@@ -1,3 +1,10 @@
+---
+title: "Read-only artifact reference and redundancy inventory — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Read-only artifact reference and redundancy inventory — 2026-12-03
 
 This is a diagnostic step toward the active working-set goal. An exact

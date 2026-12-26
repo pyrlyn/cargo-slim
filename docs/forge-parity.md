@@ -1,3 +1,10 @@
+---
+title: "Cargo Slim versus Forge: cache speed, disk and tooling"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Cargo Slim versus Forge: cache speed, disk and tooling
 
 The creator asked for Cargo Slim to beat [Forge](https://github.com/0xtlt/forge)
@@ -123,7 +130,7 @@ installed system-wide.
 Pinned Tokio (`--features full`, tests `sync_mutex`, `sync_semaphore`,
 `sync_mpsc`, `profile.test.debug=2`), rustc 1.100.1, Apple M3 Max, `-j 8`,
 3 repeats in alternating order, medians. Full report:
-[forge-vs-slim-2026-12-07.md](forge-vs-slim-2026-12-07.md), raw runs:
+[[forge-vs-slim-2026-12-07]], raw runs:
 [forge-vs-slim-2026-12-07.json](forge-vs-slim-2026-12-07.json).
 
 | Phase | stock | Forge 0.1.5 | Cargo Slim | Cargo Slim `--relocate` |

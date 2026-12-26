@@ -920,6 +920,8 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             html = value;
         } else if (is(name, "--older-than-days") and cmd_prune) {
             older = try parseFloat(gpa, "--older-than-days", value);
+            // NaN compares false with every age and would select every entry.
+            if (std.math.isNan(older.?)) return usageError(gpa, "argument --older-than-days: invalid float value: '{s}'", .{value});
         } else if (is(name, "--unused-for-days") and cmd_prune) {
             unused = try parseFloat(gpa, "--unused-for-days", value);
             if (!std.math.isFinite(unused.?) or unused.? <= 0)

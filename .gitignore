@@ -8,3 +8,7 @@ __pycache__/
 # Zig build output
 zig/.zig-cache/
 zig/zig-out/
+
+# Obsidian per-user state
+.obsidian/workspace*.json
+.obsidian/cache

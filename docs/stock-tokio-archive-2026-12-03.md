@@ -1,6 +1,13 @@
+---
+title: "Stock Tokio full-archive experiment"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Stock Tokio full-archive experiment
 
-This is a scratch-only extension of the [pinned stock Tokio subset baseline](stock-tokio-subset-2026-12-03.md).
+This is a scratch-only extension of the [[stock-tokio-subset-2026-12-03|pinned stock Tokio subset baseline]].
 It retains ordinary Rust/Cargo 1.100.0, native compiler defaults, full debug
 and incremental compilation. The three selected integration test executables
 are built and validated after each unchanged/edit/revert phase.
@@ -176,7 +183,7 @@ later builds, so a subsequent failure cannot erase those verified results.
 The corrected run above completed all four phases, including the
 full archive checkpoint and cross-session continuity evidence.
 Production compaction, locking, eviction, debugger parity and the
-active 200 MB goal remain open. Subsequent [owned stock subset lifecycle](stock-tokio-owned-lifecycle-2026-12-03.md)
+active 200 MB goal remain open. Subsequent [[stock-tokio-owned-lifecycle-2026-12-03|owned stock subset lifecycle]]
 measured actual archive-only state in disposable scratch. Continue
 read-only artifact deduplication/debugger reference inventory for
 active-size savings without claiming that idle size is the live

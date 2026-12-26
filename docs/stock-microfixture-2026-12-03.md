@@ -1,3 +1,10 @@
+---
+title: "Stock Cargo microfixture baseline — 2026-12-03"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Stock Cargo microfixture baseline — 2026-12-03
 
 This is the first independent **stock Rust/Cargo** measurement, not a

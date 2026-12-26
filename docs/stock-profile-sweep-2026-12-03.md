@@ -1,3 +1,10 @@
+---
+title: "Full-debug native stock Cargo profile sweep (2026-12-03)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Full-debug native stock Cargo profile sweep (2026-12-03)
 
 A two-member dependency-free fixture (32 non-inlined checksum functions)
@@ -100,5 +107,5 @@ nice -n 15 python3 scripts/bench_tokio_dynamic.py \
 A durable optional JSONL checkpoint records each successfully verified phase.
 No existing target or source working tree is touched; all writes and eventual
 cleanup are scoped to temporary scratch. The composed stock workload is now complete; see
-[paired measured results](stock-tokio-dynamic-2026-12-03.md).
+[[stock-tokio-dynamic-2026-12-03|paired measured results]].
 No recommendation to enable dynamic linking by default.

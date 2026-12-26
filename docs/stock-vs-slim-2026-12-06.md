@@ -1,3 +1,10 @@
+---
+title: "Stock Cargo vs Cargo Slim unit cache on pinned Tokio (2026-12-06)"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Stock Cargo vs Cargo Slim unit cache on pinned Tokio (2026-12-06)
 
 Command (same host, inputs read only, scratch removed per variant):
@@ -40,7 +47,7 @@ What this shows, and no more:
   incrementally, exactly as stock.
 - The clone/copy difference in wall time is within noise here. The large
   difference is in storage (below) and in restore cost alone
-  ([apfs-clone.md](apfs-clone.md): 0.28 s vs 0.79 s).
+  ([[apfs-clone]]: 0.28 s vs 0.79 s).
 
 ## Storage (clone-aware, after the second checkout)
 

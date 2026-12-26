@@ -1,8 +1,15 @@
+---
+title: "Combined factory-owned Cargo and archive lifecycle gate"
+tags:
+  - cargo-slim
+  - research
+---
+
 # Combined factory-owned Cargo and archive lifecycle gate
 
 This is the next isolated fixture milestone, **not** a managed-store
 execution or park command for user projects. It combines the verified
-[factory-only Cargo execution](managed-fixture-execution-2026-12-03.md)
+[[managed-fixture-execution-2026-12-03|factory-only Cargo execution]]
 with the scratch archive journal. Same generated dependency-free source,
 verified native toolchain, privately bound source/build/target/Cargo
 home, fixed offline/locked arguments and no ambient overrides. Every
