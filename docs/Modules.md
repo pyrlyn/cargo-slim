@@ -114,7 +114,7 @@ other's store entries and print the same JSON.
 
 | Path | Purpose |
 | --- | --- |
-| [ci/github.cue](../ci/github.cue), [ci/generate.py](../ci/generate.py) | Source and generator of `.github/workflows/ci.yml` and `ci-command.yml` |
-| [.github/workflows/release.yml](../.github/workflows/release.yml) | Manual release of the native binaries; written by hand |
+| [ci/cue/](../ci/cue), [ci/cue/gen.sh](../ci/cue/gen.sh) | Source and generator of `.github/workflows/*.yml` |
+| [.github/workflows/release.yml](../.github/workflows/release.yml) | Manual release of the native binaries |
 | [examples/](../examples) | Profile and Cargo config snippets for the D2 winner |
 | [fixtures/tokio-0dfdc6ac/Cargo.lock](../fixtures/tokio-0dfdc6ac/Cargo.lock) | Lockfile for the pinned Tokio benchmarks |
