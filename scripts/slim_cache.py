@@ -265,10 +265,14 @@ def parse_dep_info(text: str) -> tuple[list[str], dict[str, str | None]]:
             name, sep, value = body.partition("=")
             env_deps[name] = value if sep else None
             continue
-        if not line or line.startswith("#"):
+        # A relative input such as "#hash.rs" also starts with "#"; only blank
+        # lines are skipped here, and rule lines are recognised by their colon.
+        if not line:
             continue
-        # "path:" lines (no prerequisites) list every input file once.
-        if line.endswith(":") and not line.endswith("\\:"):
+        # "path:" lines (no prerequisites) list every input file once. rustc
+        # escapes only spaces, so a trailing "\:" is a file name that ends
+        # with a backslash, and other backslashes belong to the name.
+        if line.endswith(":"):
             inputs.append(line[:-1].replace("\\ ", " "))
     return inputs, env_deps
 

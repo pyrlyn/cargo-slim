@@ -448,9 +448,13 @@ pub fn parseDepInfo(gpa: Allocator, text: []const u8) Allocator.Error!DepInfo {
             } else try env_deps.append(gpa, .{ .name = parts[0], .value = parts[1] });
             continue;
         }
-        if (line.len == 0 or line[0] == '#') continue;
-        // "path:" lines (no prerequisites) list every input file once.
-        if (std.mem.endsWith(u8, line, ":") and !std.mem.endsWith(u8, line, "\\:")) {
+        // A relative input such as "#hash.rs" also starts with '#'; only blank
+        // lines are skipped here, and rule lines are recognised by their colon.
+        if (line.len == 0) continue;
+        // "path:" lines (no prerequisites) list every input file once. rustc
+        // escapes only spaces, so a trailing "\:" is a file name that ends with
+        // a backslash, and other backslashes belong to the name.
+        if (std.mem.endsWith(u8, line, ":")) {
             try inputs.append(gpa, try std.mem.replaceOwned(u8, gpa, line[0 .. line.len - 1], "\\ ", " "));
         }
     }
@@ -1954,6 +1958,20 @@ test "dep-info parsing" {
     try std.testing.expectEqualStrings("src/a b.rs", info.inputs[1]);
     try std.testing.expectEqualStrings("bar", info.env_deps[0].value.?);
     try std.testing.expect(info.env_deps[1].value == null);
+}
+
+test "dep-info keeps every input name as rustc writes it" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    // As written by rustc 1.100: only spaces are escaped; backslashes, colons
+    // and '#' are left as they are.
+    const text = "lib.d: lib.rs #hash.rs w.rs\\ p\\ q.rs t\\.rs d\\\\x.rs r:s.rs b\\\\ c.rs\n\n" ++
+        "lib.rs:\n#hash.rs:\nw.rs\\:\np\\ q.rs:\nt\\.rs:\nd\\\\x.rs:\nr:s.rs:\nb\\\\ c.rs:\n\n" ++
+        "# env-dep:FOO=1\n";
+    const info = try parseDepInfo(arena.allocator(), text);
+    const want = [_][]const u8{ "lib.rs", "#hash.rs", "w.rs\\", "p q.rs", "t\\.rs", "d\\\\x.rs", "r:s.rs", "b\\ c.rs" };
+    try std.testing.expectEqual(want.len, info.inputs.len);
+    for (want, info.inputs) |w, got| try std.testing.expectEqualStrings(w, got);
 }
 
 test "arg labels never include values" {

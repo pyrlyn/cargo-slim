@@ -116,6 +116,20 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(inputs, ["a.rs", "b c.rs"])
         self.assertEqual(env, {"FOO": "1", "BAR": None})
 
+    def test_dep_info_keeps_every_input_name_as_rustc_writes_it(self):
+        # As written by rustc 1.100: only spaces are escaped; backslashes,
+        # colons and '#' are left as they are. Dropping or misreading any of
+        # these inputs would let a later change restore a stale cached unit.
+        text = (
+            "lib.d: lib.rs #hash.rs w.rs\\ p\\ q.rs t\\.rs d\\\\x.rs r:s.rs b\\\\ c.rs\n\n"
+            "lib.rs:\n#hash.rs:\nw.rs\\:\np\\ q.rs:\nt\\.rs:\nd\\\\x.rs:\nr:s.rs:\nb\\\\ c.rs:\n\n"
+            "# env-dep:FOO=1\n"
+        )
+        inputs, env = cache.parse_dep_info(text)
+        self.assertEqual(inputs, ["lib.rs", "#hash.rs", "w.rs\\", "p q.rs", "t\\.rs",
+                                  "d\\\\x.rs", "r:s.rs", "b\\ c.rs"])
+        self.assertEqual(env, {"FOO": "1"})
+
     def test_template_round_trip_and_collision(self):
         roots = {"BUILD": "/w/a/target"}
         data = b'{"artifact":"/w/a/target/debug/x.rmeta"}'
