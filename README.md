@@ -4,7 +4,7 @@ Cargo Slim is an experimental local cache and disk-usage toolkit for Rust builds
 Start with **stock Cargo and rustc**: the wrapper can control debug information
 per invocation, and the opt-in local cache reuses completed compilation outputs.
 The separate D2 research patch requires patched Cargo and uses a hard-linked
-generation store. Neither path requires ZRust.
+generation store. Neither path requires ZRust. For the optional ZRust driver and its separate prepared-set cache, see [ZRust integration](docs/zrust-integration.md).
 
 ## Benchmarks on pinned Tokio
 

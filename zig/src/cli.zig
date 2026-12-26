@@ -10,7 +10,7 @@ const doctorModule = slim.doctor;
 const Allocator = std.mem.Allocator;
 
 const USAGE =
-    \\usage: cargo-slim [-h] [--cargo CARGO] [--debug {inherit,full,off,line-tables-only}]
+    \\usage: cargo-slim [-h] [--cargo CARGO | --zrust ZRUST] [--debug {inherit,full,off,line-tables-only}]
     \\                  [--cache {off,local}] [--store STORE] [--relocate] [--cc-cache]
     \\                  [--doctor]
     \\                  [-- ] cargo_args ...
@@ -20,6 +20,7 @@ const USAGE =
     \\
     \\options:
     \\  --cargo CARGO   Cargo executable (default: stock cargo on PATH)
+    \\  --zrust ZRUST   use the ZRust Cargo driver and its separate prepared sets
     \\  --debug MODE    inherit (default), full, off or line-tables-only
     \\  --cache MODE    local: reuse completed library units across checkouts (default: off)
     \\  --store STORE   cache store directory (default: per-user cache directory)
@@ -45,7 +46,7 @@ fn debugValue(mode: DebugMode) []const u8 {
 
 fn defaultProfile(command: []const u8) ?[]const u8 {
     const table = [_][2][]const u8{
-        .{ "build", "dev" }, .{ "check", "dev" }, .{ "run", "dev" }, .{ "rustc", "dev" },
+        .{ "build", "dev" }, .{ "check", "dev" },   .{ "run", "dev" }, .{ "rustc", "dev" },
         .{ "test", "test" }, .{ "bench", "bench" },
     };
     for (table) |row| if (std.mem.eql(u8, row[0], command)) return row[1];
@@ -175,8 +176,66 @@ fn matches(arg: []const u8, name: []const u8) bool {
     return std.mem.eql(u8, arg, name) or (std.mem.startsWith(u8, arg, name) and arg.len > name.len and arg[name.len] == '=');
 }
 
+/// The Cargo Slim unit cache cannot capture every ZRust sidecar. Delegate
+/// their identity and materialization to the ZRust driver instead.
+fn zrustCommand(gpa: Allocator, exe: []const u8, args: []const []const u8, debug: DebugMode, local: bool) ![]const []const u8 {
+    if (exe.len == 0 or args.len == 0) return usage(gpa, "--zrust requires an executable and a Cargo command", .{});
+    const prepare = std.mem.eql(u8, args[0], "prepare");
+    if (prepare and !local) return usage(gpa, "ZRust prepare needs --cache local", .{});
+    if (!prepare and defaultProfile(args[0]) == null) return usage(gpa, "unsupported ZRust Cargo command: {s}", .{args[0]});
+    if (!prepare and (std.mem.eql(u8, args[0], "check") or std.mem.eql(u8, args[0], "rustc")))
+        return usage(gpa, "ZRust runs build, run, test, bench or prepare", .{});
+    for (args[1..]) |arg| {
+        if (std.mem.eql(u8, arg, "--")) break;
+        if (matches(arg, "--target-dir") or matches(arg, "--build-dir") or matches(arg, "--config"))
+            return usage(gpa, "--zrust owns build paths; set CARGO_TARGET_DIR for the parent instead of {s}", .{arg});
+    }
+    const mapped = try gpa.dupe([]const u8, args);
+    if (prepare) mapped[0] = "build";
+    const cmd = try debugCommand(gpa, exe, mapped, debug);
+    return std.mem.concat(gpa, []const u8, &.{ &.{ exe, "cargo", args[0] }, cmd[2..] });
+}
+
+/// Normalize the existing prefix before handing a possibly new target to
+/// Cargo. On macOS /var and /private/var can name the same directory but
+/// ZRust matches Cargo's artifact paths against the physical namespace.
+fn futureAbsolute(gpa: Allocator, path: []const u8) ![]const u8 {
+    const full = try absolute(gpa, path);
+    var prefix = full;
+    while (true) {
+        if (sys.realpath(gpa, prefix)) |base| {
+            return std.fs.path.join(gpa, &.{ base, std.mem.trimStart(u8, full[prefix.len..], "/") });
+        } else |_| {}
+        const parent = sys.dirname(prefix);
+        if (parent.len >= prefix.len) return full;
+        prefix = parent;
+    }
+}
+
+fn zrustEnvironment(gpa: Allocator, env: *sys.Env, local: bool, store: ?[]const u8) !void {
+    for ([_][]const u8{ "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER" }) |name| {
+        if (env.get(name)) |v| if (v.len > 0) return usage(gpa, "{s} is already set; unset it to use --zrust", .{name});
+        try env.put(gpa, name, "");
+    }
+    // Keep optimized ZRust outputs separate as well: the driver's native
+    // fingerprint namespace applies only to its dev path.
+    const target = env.get("CARGO_TARGET_DIR") orelse "";
+    const parent = try futureAbsolute(gpa, if (target.len != 0) target else "target");
+    const target_dir = try std.fs.path.join(gpa, &.{ parent, "cargo-slim-zrust" });
+    try env.put(gpa, "CARGO_TARGET_DIR", target_dir);
+    try env.put(gpa, "CARGO_BUILD_BUILD_DIR", target_dir);
+    const sets = if (local) sets: {
+        const chosen = if (store) |s| s else try cache.defaultStore(gpa, env.*);
+        const base = try futureAbsolute(gpa, chosen);
+        break :sets try std.fs.path.join(gpa, &.{ base, "zrust-sets-v1" });
+    } else "";
+    try env.put(gpa, "ZRUST_CARGO_SETS", sets);
+}
+
 fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var cargo: []const u8 = "cargo";
+    var explicit_cargo = false;
+    var zrust: ?[]const u8 = null;
     var debug: DebugMode = .inherit;
     var local = false;
     var store: ?[]const u8 = null;
@@ -191,6 +250,9 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             return 0;
         } else if (matches(arg, "--cargo")) {
             cargo = optionValue(args, &i, "--cargo") orelse return usage(gpa, "argument --cargo: expected one argument", .{});
+            explicit_cargo = true;
+        } else if (matches(arg, "--zrust")) {
+            zrust = optionValue(args, &i, "--zrust") orelse return usage(gpa, "argument --zrust: expected one argument", .{});
         } else if (matches(arg, "--debug")) {
             const v = optionValue(args, &i, "--debug") orelse return usage(gpa, "argument --debug: expected one argument", .{});
             debug = std.meta.stringToEnum(DebugMode, v) orelse return usage(gpa, "argument --debug: invalid choice: '{s}'", .{v});
@@ -209,11 +271,19 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             return usage(gpa, "unrecognized arguments: {s}", .{arg});
         } else break;
     }
+    if (zrust != null and (explicit_cargo or relocate or cc_cache or doctor))
+        return usage(gpa, "--zrust cannot be combined with --cargo, --relocate, --cc-cache or --doctor", .{});
     if (doctor) return doctorModule.run(gpa, cargo, try siblingWrapper(gpa), if (store) |s| try absolute(gpa, s) else null);
     var forwarded = args[i..];
     if (forwarded.len > 0 and std.mem.eql(u8, forwarded[0], "--")) forwarded = forwarded[1..];
-    const command = try debugCommand(gpa, cargo, forwarded, debug);
     var env = try sys.Env.fromProcess(gpa);
+    if (zrust) |exe| {
+        const command = try zrustCommand(gpa, exe, forwarded, debug, local);
+        try zrustEnvironment(gpa, &env, local, store);
+        const child = try sys.spawn(gpa, command, .{ .env = env });
+        return child.wait();
+    }
+    const command = try debugCommand(gpa, cargo, forwarded, debug);
     try cacheEnvironment(gpa, &env, local, store, try siblingWrapper(gpa), relocate, cc_cache);
     const pending = if (local) pendingStores(gpa, &env) else null;
     const child = try sys.spawn(gpa, command, .{ .env = env });
@@ -299,7 +369,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     while (it.next()) |arg| list.append(gpa, arg) catch return 70;
     return run(gpa, list.items) catch |err| {
         if (err == error.Usage) {
-            const text = std.fmt.allocPrint(gpa, "{s}cargo-slim: error: {s}\n", .{ USAGE[0..std.mem.indexOf(u8, USAGE, "\n\n").? + 1], usage_message }) catch return 2;
+            const text = std.fmt.allocPrint(gpa, "{s}cargo-slim: error: {s}\n", .{ USAGE[0 .. std.mem.indexOf(u8, USAGE, "\n\n").? + 1], usage_message }) catch return 2;
             sys.writeAll(2, text) catch {};
             return 2;
         }
@@ -318,8 +388,22 @@ test "debug policy matches cargo_slim.py" {
     try std.testing.expectEqual(want.len, cmd.len);
     for (want, cmd) |w, g| try std.testing.expectEqualStrings(w, g);
     try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "build", "--release", "--profile", "x" }, .full));
-    try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "doc" }, .full));
+    try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{"doc"}, .full));
     try std.testing.expectError(error.Usage, debugCommand(a, "cargo", &.{ "build", "--profile=a.b" }, .full));
     const inherit = try debugCommand(a, "cargo", &.{"doc"}, .inherit);
     try std.testing.expectEqual(@as(usize, 2), inherit.len);
+}
+
+test "ZRust route uses prepared sets rather than a rustc wrapper" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const gpa = arena.allocator();
+    const args = try zrustCommand(gpa, "zrust", &.{ "prepare", "--external", "--locked" }, .off, true);
+    const want = [_][]const u8{ "zrust", "cargo", "prepare", "--external", "--locked", "--config", "profile.dev.debug=0" };
+    try std.testing.expectEqual(want.len, args.len);
+    for (want, args) |expected, actual| try std.testing.expectEqualStrings(expected, actual);
+    try std.testing.expectError(error.Usage, zrustCommand(gpa, "zrust", &.{"prepare"}, .inherit, false));
+    try std.testing.expectError(error.Usage, zrustCommand(gpa, "zrust", &.{ "build", "--target-dir=other" }, .inherit, true));
+    const app = try zrustCommand(gpa, "zrust", &.{ "run", "--", "--target-dir=app-arg" }, .inherit, false);
+    try std.testing.expectEqualStrings("--target-dir=app-arg", app[4]);
 }

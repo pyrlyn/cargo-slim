@@ -10,6 +10,8 @@ import re
 import subprocess
 import sys
 
+import slim_cache
+
 WRAPPER = Path(__file__).resolve().parent / "slim_rustc.py"
 
 DEBUG = {"full": "2", "off": "0", "line-tables-only": '"line-tables-only"'}
@@ -73,9 +75,43 @@ def cache_environment(env: dict[str, str], mode: str, store: str | None) -> dict
     return env
 
 
+def zrust_command(exe: str, args: list[str], mode: str, cache_mode: str) -> list[str]:
+    if not exe or not args:
+        raise ValueError("--zrust requires an executable and a Cargo command")
+    command = args[0]
+    if command not in {"build", "run", "test", "bench", "prepare"}:
+        raise ValueError("ZRust runs build, run, test, bench or prepare")
+    if command == "prepare" and cache_mode != "local":
+        raise ValueError("ZRust prepare needs --cache local")
+    marker = args.index("--") if "--" in args else len(args)
+    for arg in args[1:marker]:
+        if arg.split("=", 1)[0] in {"--target-dir", "--build-dir", "--config"}:
+            raise ValueError("--zrust owns build paths; set CARGO_TARGET_DIR for the parent")
+    mapped = [("build" if command == "prepare" else command), *args[1:]]
+    return [exe, "cargo", command, *debug_command(exe, mapped, mode)[2:]]
+
+
+def zrust_environment(env: dict[str, str], mode: str, store: str | None) -> dict[str, str]:
+    scoped = dict(env)
+    for name in ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"):
+        if env.get(name):
+            raise ValueError(f"{name} is already set; unset it to use --zrust")
+        scoped[name] = ""
+    target = Path(env.get("CARGO_TARGET_DIR") or "target").resolve() / "cargo-slim-zrust"
+    scoped["CARGO_TARGET_DIR"] = str(target)
+    scoped["CARGO_BUILD_BUILD_DIR"] = str(target)
+    scoped["ZRUST_CARGO_SETS"] = (
+        str(Path(store or env.get("CARGO_SLIM_STORE") or slim_cache.default_store()).resolve() / "zrust-sets-v1")
+        if mode == "local" else ""
+    )
+    return scoped
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cargo", default="cargo", help="Cargo executable (default: stock cargo on PATH)")
+    drivers = parser.add_mutually_exclusive_group()
+    drivers.add_argument("--cargo", default="cargo", help="Cargo executable (default: stock cargo on PATH)")
+    drivers.add_argument("--zrust", metavar="ZRUST", help="use the ZRust Cargo driver and its separate prepared sets")
     parser.add_argument("--debug", choices=("inherit", *DEBUG), default="inherit")
     parser.add_argument("--cache", choices=("off", "local"), default="off",
                         help="local: reuse completed library units across checkouts (default: off)")
@@ -86,8 +122,12 @@ def main() -> int:
     if forwarded[:1] == ["--"]:
         forwarded = forwarded[1:]
     try:
-        command = debug_command(args.cargo, forwarded, args.debug)
-        env = cache_environment(dict(os.environ), args.cache, args.store)
+        if args.zrust is not None:
+            command = zrust_command(args.zrust, forwarded, args.debug, args.cache)
+            env = zrust_environment(dict(os.environ), args.cache, args.store)
+        else:
+            command = debug_command(args.cargo, forwarded, args.debug)
+            env = cache_environment(dict(os.environ), args.cache, args.store)
     except ValueError as error:
         parser.error(str(error))
     return subprocess.call(command, env=env)
