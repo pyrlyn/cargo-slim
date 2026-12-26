@@ -29,6 +29,8 @@ cargo build --timings && python3 scripts/slim_store.py timings \
   --cargo-timings target/cargo-timings/cargo-timing-<stamp>.html
 python3 scripts/slim_store.py prune --older-than-days 30          # preview
 python3 scripts/slim_store.py prune --older-than-days 30 --apply  # delete
+python3 scripts/slim_store.py prune --unused-for-days 30          # preview unused Rust units
+python3 scripts/slim_store.py prune --unused-for-days 30 --apply  # delete unused Rust units
 ```
 
 - **stats**: entries, units, pinned entries, and objects as logical,
@@ -48,7 +50,7 @@ python3 scripts/slim_store.py prune --older-than-days 30 --apply  # delete
 - **timings**: wrapper time per unit (restore or rustc). With a Cargo timing
   report it also gives the critical path (the latest-finishing chain through
   Cargo's own unit graph) and the cache result of each unit on it.
-- **prune**: needs an explicit selection (`--older-than-days`, `--crate`,
+- **prune**: needs an explicit selection (`--older-than-days`, `--unused-for-days`, `--crate`,
   `--quarantine`). Without `--apply` it only previews. With `--apply` it
   takes an exclusive lock and removes the selected entries, then only blobs
   that no remaining entry references and that are older than 10 minutes (an
@@ -58,6 +60,15 @@ python3 scripts/slim_store.py prune --older-than-days 30 --apply  # delete
   falls back to rustc. Freed physical space is reported from APFS private
   size: deleting a blob that shares blocks with target outputs frees only its
   private blocks.
+
+`--unused-for-days N` selects only Cargo Slim Rust units whose newest
+recorded use (cache hit, manifest creation, or manifest update) is older
+than `N` days. It keeps pinned units, native C units, and blobs referenced
+by another unit. Missing or invalid usage history or unrecognized manifests
+stop the stale prune. The report includes `last_used` (Unix seconds).
+This is distinct from manifest age (`--older-than-days`) and disk budget
+(`--budget`); do not combine these selection modes. This selector does not
+prune ZRust prepared sets or live Cargo target directories.
 
 ## Disk report
 
