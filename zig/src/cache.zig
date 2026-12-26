@@ -430,22 +430,6 @@ pub const EnvDep = struct { name: []const u8, value: ?[]const u8 };
 
 pub const DepInfo = struct { inputs: [][]const u8, env_deps: []EnvDep };
 
-/// Undo rustc's Makefile escaping in dep-info: spaces and backslashes are escaped.
-fn unescapeDepPath(gpa: Allocator, text: []const u8) Allocator.Error![]const u8 {
-    var out: std.ArrayList(u8) = .empty;
-    var i: usize = 0;
-    while (i < text.len) {
-        if (text[i] == '\\' and i + 1 < text.len and (text[i + 1] == ' ' or text[i + 1] == '\\')) {
-            try out.append(gpa, text[i + 1]);
-            i += 2;
-        } else {
-            try out.append(gpa, text[i]);
-            i += 1;
-        }
-    }
-    return out.toOwnedSlice(gpa);
-}
-
 /// Inputs and tracked environment variables from rustc's Makefile dep-info.
 pub fn parseDepInfo(gpa: Allocator, text: []const u8) Allocator.Error!DepInfo {
     var inputs: std.ArrayList([]const u8) = .empty;
@@ -467,11 +451,11 @@ pub fn parseDepInfo(gpa: Allocator, text: []const u8) Allocator.Error!DepInfo {
         // A relative input such as "#hash.rs" also starts with '#'; only blank
         // lines are skipped here, and rule lines are recognised by their colon.
         if (line.len == 0) continue;
-        // "path:" lines (no prerequisites) list every input file once. rustc does
-        // not escape colons, so a trailing "\\:" is a file name ending in a
-        // backslash, not an escaped colon.
+        // "path:" lines (no prerequisites) list every input file once. rustc
+        // escapes only spaces, so a trailing "\:" is a file name that ends with
+        // a backslash, and other backslashes belong to the name.
         if (std.mem.endsWith(u8, line, ":")) {
-            try inputs.append(gpa, try unescapeDepPath(gpa, line[0 .. line.len - 1]));
+            try inputs.append(gpa, try std.mem.replaceOwned(u8, gpa, line[0 .. line.len - 1], "\\ ", " "));
         }
     }
     return .{ .inputs = try inputs.toOwnedSlice(gpa), .env_deps = try env_deps.toOwnedSlice(gpa) };
@@ -1976,16 +1960,16 @@ test "dep-info parsing" {
     try std.testing.expect(info.env_deps[1].value == null);
 }
 
-test "dep-info keeps escaped and hash-prefixed inputs" {
+test "dep-info keeps every input name as rustc writes it" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
-    // As written by rustc 1.100: backslashes are doubled, spaces escaped,
-    // colons and '#' left as they are.
-    const text = "./lib.d: lib.rs #hash.rs w.rs\\ p\\ q.rs t\\\\.rs r:s.rs\n\n" ++
-        "lib.rs:\n#hash.rs:\nw.rs\\\\:\np\\ q.rs:\nt\\\\.rs:\nr:s.rs:\n\n" ++
+    // As written by rustc 1.100: only spaces are escaped; backslashes, colons
+    // and '#' are left as they are.
+    const text = "lib.d: lib.rs #hash.rs w.rs\\ p\\ q.rs t\\.rs d\\\\x.rs r:s.rs b\\\\ c.rs\n\n" ++
+        "lib.rs:\n#hash.rs:\nw.rs\\:\np\\ q.rs:\nt\\.rs:\nd\\\\x.rs:\nr:s.rs:\nb\\\\ c.rs:\n\n" ++
         "# env-dep:FOO=1\n";
     const info = try parseDepInfo(arena.allocator(), text);
-    const want = [_][]const u8{ "lib.rs", "#hash.rs", "w.rs\\", "p q.rs", "t\\.rs", "r:s.rs" };
+    const want = [_][]const u8{ "lib.rs", "#hash.rs", "w.rs\\", "p q.rs", "t\\.rs", "d\\\\x.rs", "r:s.rs", "b\\ c.rs" };
     try std.testing.expectEqual(want.len, info.inputs.len);
     for (want, info.inputs) |w, got| try std.testing.expectEqualStrings(w, got);
 }
