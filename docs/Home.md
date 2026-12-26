@@ -25,6 +25,7 @@ Map of the vault. Root files: [README](../README.md), [roadmap](roadmap.md),
 - [[cache-diagnostics]]: store statistics, verification, explain, timings, prune, benchmark
 - [[zig-port]]: native port of the tooling, decisions and limits
 - [[forge-parity]]: relocatable mode, C object cache and the comparison with Forge
+- [[zrust-integration]]: optional ZRust driver and its separate prepared sets
 - [[managed-store-preview]]: managed-store interface preview and safety contract
 - [[technical-decision-2026-12-03]]: decision record and backlog for the stock Cargo track
 
@@ -37,6 +38,7 @@ Unit cache:
 - [[forge-vs-slim-2026-12-07]]: generated benchmark tables for the Forge comparison
 - [[lsp-cache-2026-12-15]]: rust-analyzer with and without the unit cache
 - [[test-binary-growth-2026-12-16]]: target growth of one test binary under D2 and stock
+- [[rustx-compatibility]]: the unit cache under Rustx macros and build scripts
 
 Stock Cargo baselines:
 

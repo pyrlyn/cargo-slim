@@ -17,7 +17,7 @@ Paths are relative to the repository root. How the parts fit together is in [[Ar
 | [slim-d2.patch](../patches/slim-d2.patch) | rust-lang/cargo `rust-1.100.0` |
 
 Both change `src/compiler/fingerprint/mod.rs` only. They remain under Cargo's license
-(Apache-2.0 OR MIT); the rest of the repository is GPL-3.0.
+(Apache-2.0 OR MIT); the rest of the repository is GPL-3.0-or-later.
 
 ## scripts/: unit cache and tools
 
@@ -25,12 +25,14 @@ Python, standard library only. Entry points are run as `python3 scripts/<name>.p
 
 | Script | Purpose | Depends on |
 | --- | --- | --- |
-| [cargo_slim.py](../scripts/cargo_slim.py) | Launcher: per-run debug policy and `--cache local` | starts `slim_rustc.py` as `RUSTC_WRAPPER` |
+| [cargo_slim.py](../scripts/cargo_slim.py) | Launcher: per-run debug policy, `--cache local` and the optional `--zrust` driver | `slim_cache`; starts `slim_rustc.py` as `RUSTC_WRAPPER` |
 | [slim_rustc.py](../scripts/slim_rustc.py) | Cargo `RUSTC_WRAPPER` | `slim_cache` |
 | [slim_cache.py](../scripts/slim_cache.py) | Content-addressed store of completed rustc library units: argument parsing, keys, insert, restore | `slim_clone` |
 | [slim_clone.py](../scripts/slim_clone.py) | APFS `clonefile` materialization with a copy fallback; clone-aware size measurement | none |
 | [slim_store.py](../scripts/slim_store.py) | `stats`, `verify`, `explain`, `timings`, `prune` on a store | `slim_cache`, `slim_clone` |
 | [build_patched_cargo.py](../scripts/build_patched_cargo.py) | Clone, patch and build the D2 Cargo | none |
+| [release-version.py](../scripts/release-version.py) | Next version from the list of Git tags; used by the release workflow | none |
+| [test_zrust_integration.py](../scripts/test_zrust_integration.py) | Unit tests of the `--zrust` command line and environment ([[zrust-integration]]); not under `tests/`, so run it by itself | `cargo_slim` |
 
 ## scripts/: benchmarks
 
@@ -60,6 +62,7 @@ helpers.
 | Script | Purpose | Report |
 | --- | --- | --- |
 | [probe_incremental.py](../scripts/probe_incremental.py) | Read-only compression probe of finished incremental caches | [[incremental-probe-2026-12-03]] |
+| [probe_rustx_cache.py](../scripts/probe_rustx_cache.py) | Opt-in check of the unit cache on a Rustx checkout | [[rustx-compatibility]] |
 | [artifact_inventory.py](../scripts/artifact_inventory.py) | Read-only inventory of artifact roots, hard links, debug maps and redundancy | [[artifact-inventory-2026-12-03]] |
 | [scratch_lifecycle.py](../scripts/scratch_lifecycle.py) | Park and restore transaction prototype on an owned temporary root | [[scratch-lifecycle-2026-12-03]] |
 | [scratch_restart.py](../scripts/scratch_restart.py) | Recovery by an independent process | [[scratch-restart-2026-12-03]] |
@@ -111,6 +114,7 @@ other's store entries and print the same JSON.
 
 | Path | Purpose |
 | --- | --- |
-| [ci/github.cue](../ci/github.cue), [ci/generate.py](../ci/generate.py) | Source and generator of `.github/workflows/ci.yml` |
+| [ci/github.cue](../ci/github.cue), [ci/generate.py](../ci/generate.py) | Source and generator of `.github/workflows/ci.yml` and `ci-command.yml` |
+| [.github/workflows/release.yml](../.github/workflows/release.yml) | Manual release of the native binaries; written by hand |
 | [examples/](../examples) | Profile and Cargo config snippets for the D2 winner |
 | [fixtures/tokio-0dfdc6ac/Cargo.lock](../fixtures/tokio-0dfdc6ac/Cargo.lock) | Lockfile for the pinned Tokio benchmarks |

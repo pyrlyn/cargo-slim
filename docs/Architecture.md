@@ -41,7 +41,8 @@ flowchart LR
 **Launcher** (`scripts/cargo_slim.py`, `zig/src/cli.zig`). Forwards its arguments to Cargo. For
 `--debug full|off|line-tables-only` it adds one `--config profile.<name>.debug=...` for the
 profile the command selects. For `--cache local` it sets `RUSTC_WRAPPER` and refuses to replace
-one that is already set.
+one that is already set. With `--zrust` it starts the ZRust Cargo driver instead, with its own target
+directory and prepared sets and without this wrapper ([[zrust-integration]]).
 
 **rustc wrapper** (`scripts/slim_rustc.py`, `zig/src/wrapper.zig`, logic in `slim_cache.py` and
 `zig/src/cache.zig`). Cargo keeps its own fingerprints, scheduling and freshness decisions. The

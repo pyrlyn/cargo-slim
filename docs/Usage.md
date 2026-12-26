@@ -15,18 +15,19 @@ walkthrough, including the research harnesses.
 ## Launcher
 
 ```
-cargo-slim [-h] [--cargo CARGO] [--debug {inherit,full,off,line-tables-only}]
+cargo-slim [-h] [--cargo CARGO | --zrust ZRUST] [--debug {inherit,full,off,line-tables-only}]
            [--cache {off,local}] [--store STORE] [--relocate] [--cc-cache]
            [--doctor]
            [-- ] cargo_args ...
 ```
 
-`python3 scripts/cargo_slim.py` accepts `--cargo`, `--debug`, `--cache` and `--store`;
+`python3 scripts/cargo_slim.py` accepts `--cargo`, `--zrust`, `--debug`, `--cache` and `--store`;
 `--relocate`, `--cc-cache` and `--doctor` exist only in the native `cargo-slim`.
 
 | Option | Meaning |
 | --- | --- |
 | `--cargo CARGO` | Cargo executable; default is `cargo` on `PATH` |
+| `--zrust ZRUST` | Use the ZRust Cargo driver and its separate prepared sets instead of `--cargo` ([[zrust-integration]]) |
 | `--debug MODE` | `inherit` (default) passes the command through. `full` is `debug=2`, `off` is `debug=0`, `line-tables-only` keeps line tables only; each is passed as a `--config` for the selected profile |
 | `--cache local` | Reuse completed library units across checkouts; default `off` |
 | `--store STORE` | Store directory; default is the per-user cache directory |
@@ -68,7 +69,7 @@ cargo-slim-store [-h] [--store STORE] {stats,explain,timings,verify,prune,du,rep
 | `verify` | Read-only integrity check; exit status 1 if anything is wrong |
 | `explain [--since T] [--crate NAME]` | Why units missed, by key dimension |
 | `timings [--since T] [--cargo-timings HTML]` | Per-unit cache timing; critical path from `cargo build --timings` |
-| `prune [--older-than-days N] [--crate NAME] [--quarantine] [--apply]` | Preview removal of selected entries; nothing changes without `--apply` |
+| `prune [--older-than-days N \| --unused-for-days N] [--crate NAME] [--quarantine] [--apply]` | Preview removal of selected entries; nothing changes without `--apply`. `--older-than-days` goes by creation, `--unused-for-days` by the last recorded use |
 | `prune --budget SIZE [--quarantine] [--json] [--apply]` | Preview bringing the store down to `SIZE` (`500MB`, `5GB`, `2GiB`) |
 | `du [PATH ...]` | Disk use of the store and target directories, counting clones once |
 | `report [--json] PROJECT ...` | Space of the named projects and of the store, cache use per project, time saved per unit |

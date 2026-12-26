@@ -9,12 +9,12 @@ tags:
 
 ## Toolchains
 
-| Tool | Version | Source |
-| --- | --- | --- |
-| Python | 3.14 | [mise.toml](../mise.toml) |
-| Zig | 0.17.1 | [mise.toml](../mise.toml), `minimum_zig_version` in [build.zig.zon](../zig/build.zig.zon) |
-| CUE | 0.18.0 | [mise.toml](../mise.toml) |
-| Rust | `nightly-2026-11-24` | [rust-toolchain.toml](../rust-toolchain.toml); used to build the nightly D2 Cargo |
+The versions are pinned in these files:
+
+| Tool | Pinned in |
+| --- | --- |
+| Python, Zig, CUE | [mise.toml](../mise.toml); Zig also as `minimum_zig_version` in [build.zig.zon](../zig/build.zig.zon) |
+| Rust nightly for the nightly D2 Cargo | [rust-toolchain.toml](../rust-toolchain.toml) |
 
 The Python scripts use the standard library only. The benchmarks and the opt-in tests use Rust
 toolchains that are already installed (the reports use 1.100.0); nothing installs one.
@@ -65,18 +65,27 @@ CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_ZIG_BIN=zig/zig-out/bin python3 -m unitte
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on pull requests and on manual
-dispatch. It is generated from [ci/github.cue](../ci/github.cue) by
-[ci/generate.py](../ci/generate.py) and is not edited by hand.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs once when a pull request is opened,
+reopened or marked ready for review (drafts and later pushes start nothing), on a comment handled
+by [ci-command.yml](../.github/workflows/ci-command.yml), and on manual dispatch. Both files are
+generated from [ci/github.cue](../ci/github.cue) by [ci/generate.py](../ci/generate.py) and are not
+edited by hand. A failed job stops the rest.
 
-| Job | Runs on | Commands |
+| Order | Jobs | Commands |
 | --- | --- | --- |
-| `ci-config` | Ubuntu | `python3 ci/generate.py --check` (fails when the workflow is stale) |
-| `python-tests` | Ubuntu, macOS | `python3 -m compileall -q scripts`, `python3 -m unittest discover -s tests -v` |
-| `zig` | Ubuntu, macOS | `zig build`, `zig build test` in `zig/` |
+| 1 | `ci-config`, `python-syntax` | `python3 ci/generate.py --check` (fails when a workflow is stale), `python3 -m compileall -q scripts` |
+| 2 | `python-tests` and `zig` on Ubuntu | `python3 -m unittest discover -s tests -v`; `zig build`, `zig build test` in `zig/` |
+| 3 | `python-tests` and `zig` on macOS | the same |
 
 Tools are installed with mise, and every command runs through `mise exec --`. CI does not set
 the opt-in variables above, so the real-toolchain suites are skipped there.
 
-After changing `ci/github.cue`, regenerate the workflow with `python3 ci/generate.py` and commit
-both files.
+After changing `ci/github.cue`, regenerate the workflows with `python3 ci/generate.py` and commit
+all of them.
+
+## Release
+
+[release.yml](../.github/workflows/release.yml) is started by hand on the default branch. It takes
+the next version from the Git tags ([release-version.py](../scripts/release-version.py)), builds,
+tests and packages the native binaries, checks the archives, and publishes a GitHub release only
+when `publish` is ticked.

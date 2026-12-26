@@ -51,7 +51,8 @@ aarch64 Linux ([[zig-port#Results]]). Open work is listed in the [roadmap](roadm
 - The D2 research, its benches and the discarded alternatives came from
   [pyrlyn/tools#18](https://github.com/pyrlyn/tools/pull/18) and
   [pyrlyn/tools#17](https://github.com/pyrlyn/tools/pull/17).
-- Nothing here depends on another pyrlyn repository at build time. Some optional tests and
+- Nothing here depends on another pyrlyn repository at build time. The launcher can use the
+  ZRust Cargo driver instead of Cargo when asked ([[zrust-integration]]). Some optional tests and
   reports run the unit cache under ZRust ([[lsp-cache-2026-12-15]]); they are skipped unless a
   ZRust binary is named.
 - [Forge](https://github.com/0xtlt/forge) is an external reference the unit cache is compared
