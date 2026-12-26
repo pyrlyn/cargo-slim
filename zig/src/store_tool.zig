@@ -33,7 +33,7 @@ const USAGE =
     \\  explain  [--since T] [--crate NAME]  why units missed, by key dimension (names only, never values)
     \\  timings  [--since T] [--cargo-timings HTML]
     \\                                       per-unit cache timing; critical path from `cargo build --timings`
-    \\  prune    [--older-than-days N] [--crate NAME] [--quarantine] [--apply]
+    \\  prune    [--older-than-days N | --unused-for-days N] [--crate NAME] [--quarantine] [--apply]
     \\                                       preview removal of selected entries; nothing changes without --apply
     \\  prune    --budget SIZE [--quarantine] [--json] [--apply]
     \\                                       preview bringing the store down to SIZE (500MB, 5GB, 2GiB): units
@@ -661,7 +661,82 @@ pub fn removeInside(ctx: Ctx, paths: []const []const u8) !void {
     }
 }
 
-fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine: bool, apply: bool) !Value {
+const UsageIndex = std.StringHashMapUnmanaged(f64);
+
+fn validHex(s: []const u8, len: usize) bool {
+    if (s.len != len) return false;
+    for (s) |c| if (!std.ascii.isDigit(c) and (c < 'a' or c > 'f')) return false;
+    return true;
+}
+
+fn noteUse(gpa: Allocator, used: *UsageIndex, key: []const u8, ts: f64) !void {
+    const slot = try used.getOrPut(gpa, key);
+    slot.value_ptr.* = if (slot.found_existing) @max(slot.value_ptr.*, ts) else ts;
+}
+
+fn staleUsage(ctx: Ctx) !UsageIndex {
+    const gpa = ctx.gpa;
+    const path = try ctx.store.path(&.{ "log", "events.jsonl" });
+    const meta = sys.lstat(path) catch return fatal(gpa, "cannot read usage history; no stale units selected", .{});
+    const dir = sys.lstat(sys.dirname(path)) catch return fatal(gpa, "cannot read usage history; no stale units selected", .{});
+    if (!meta.isReg() or !dir.isDir()) return fatal(gpa, "cannot read usage history; no stale units selected", .{});
+    const text = sys.readFile(gpa, path) catch return fatal(gpa, "cannot read usage history; no stale units selected", .{});
+    if (std.mem.trim(u8, text, " \t\r\n").len == 0) return fatal(gpa, "empty usage history; no stale units selected", .{});
+    var used: UsageIndex = .empty;
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    while (lines.next()) |line| {
+        if (std.mem.trim(u8, line, " \t\r").len == 0) continue;
+        const event = json.parse(gpa, line) catch return fatal(gpa, "invalid usage history; no stale units selected", .{});
+        if (event != .object) return fatal(gpa, "invalid usage history; no stale units selected", .{});
+        if (!std.mem.eql(u8, json.getStr(event, "result") orelse "", "hit")) continue;
+        const l1 = json.getStr(event, "l1") orelse "";
+        const ts = json.getNum(event, "ts") orelse 0;
+        if (!validHex(l1, 16) or !std.math.isFinite(ts) or ts <= 0)
+            return fatal(gpa, "invalid hit in usage history; no stale units selected", .{});
+        const variant = json.getStr(event, "variant") orelse "";
+        // Old or unrecognized hits conservatively protect every matching key.
+        const key = if (validHex(variant, 32)) try std.fmt.allocPrint(gpa, "{s}/{s}", .{ l1, variant }) else l1;
+        try noteUse(gpa, &used, key, ts);
+    }
+    return used;
+}
+
+fn knownPruneEntry(ctx: Ctx, entry: Entry) bool {
+    const v = entry.value orelse return false;
+    const schema = json.get(v, "schema") orelse return false;
+    if (!json.equal(schema, json.int(cache.SCHEMA))) return false;
+    const path = sys.realpath(ctx.gpa, entry.path) catch return false;
+    const root = sys.realpath(ctx.gpa, ctx.store.root) catch return false;
+    const expected = std.fs.path.join(ctx.gpa, &.{ root, ctx.rel(entry.path) }) catch return false;
+    if (!std.mem.eql(u8, path, expected)) return false;
+    const meta = sys.lstat(entry.path) catch return false;
+    if (!meta.isReg()) return false;
+    const l1 = json.getStr(v, "l1") orelse return false;
+    if (!validHex(l1, 64) or !std.mem.eql(u8, l1, sys.basename(sys.dirname(entry.path)))) return false;
+    const outputs = json.get(v, "outputs") orelse return false;
+    if (outputs != .array) return false;
+    for (outputs.array.items) |o| if (!validHex(json.getStr(o, "sha256") orelse "", 64)) return false;
+    for ([_][]const u8{ "stdout", "stderr" }) |name| if (json.get(v, name)) |stream| {
+        if (stream != .null and (stream != .string or (stream.string.len > 0 and !validHex(stream.string, 64)))) return false;
+    };
+    return true;
+}
+
+fn staleLastUse(ctx: Ctx, entry: Entry, used: UsageIndex) !?f64 {
+    const v = entry.value.?;
+    // Native C entries are kept until their write/use protocol is covered.
+    if (json.get(v, "compile_ms") != null or json.truthy(json.get(v, "pinned"))) return null;
+    const created = json.getNum(v, "created") orelse return null;
+    if (!std.math.isFinite(created) or created <= 0) return null;
+    const variant = std.fs.path.stem(entry.path);
+    if (!validHex(variant, 32)) return null;
+    const prefix = json.getStr(v, "l1").?[0..16];
+    const key = try std.fmt.allocPrint(ctx.gpa, "{s}/{s}", .{ prefix, variant });
+    const meta = sys.lstat(entry.path) catch return null;
+    return @max(created, meta.mtime(), used.get(prefix) orelse 0, used.get(key) orelse 0);
+}
+
+fn prune(ctx: Ctx, older_than_days: ?f64, unused_for_days: ?f64, crate_filter: ?[]const u8, quarantine: bool, apply: bool) !Value {
     const gpa = ctx.gpa;
     const root = try sys.realpath(gpa, ctx.store.root);
     var lock_fd: ?c_int = null;
@@ -671,10 +746,20 @@ fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine:
     }
     const entries = try iterEntries(ctx);
     const now = sys.now();
+    var used: UsageIndex = .empty;
+    if (unused_for_days != null) {
+        for (entries) |entry| if (!knownPruneEntry(ctx, entry))
+            return fatal(gpa, "unrecognized manifest; no stale units selected", .{});
+        used = try staleUsage(ctx);
+    }
     var chosen: std.ArrayList(Entry) = .empty;
-    if (older_than_days != null or crate_filter != null) for (entries) |entry| {
+    if (older_than_days != null or unused_for_days != null or crate_filter != null) for (entries) |entry| {
         const v = entry.value orelse continue;
         if (older_than_days) |days| if (now - (json.getNum(v, "created") orelse now) < days * 86400) continue;
+        if (unused_for_days) |days| {
+            const last = try staleLastUse(ctx, entry, used) orelse continue;
+            if (now - last < @max(days * 86400, GRACE_S)) continue;
+        }
         if (crate_filter) |want| if (!std.mem.eql(u8, json.getStr(v, "crate") orelse "\x00", want)) continue;
         try chosen.append(gpa, entry);
     };
@@ -715,6 +800,9 @@ fn prune(ctx: Ctx, older_than_days: ?f64, crate_filter: ?[]const u8, quarantine:
         var item = json.object();
         try json.put(gpa, &item, "unit", json.str(try std.mem.concat(gpa, u8, &.{ json.getStr(v, "crate") orelse "", json.getStr(v, "extra") orelse "" })));
         try json.put(gpa, &item, "created", json.get(v, "created") orelse .null);
+        if (unused_for_days != null) if (try staleLastUse(ctx, entry, used)) |ts| {
+            try json.put(gpa, &item, "last_used", json.float(ts));
+        };
         try json.put(gpa, &item, "file", json.str(ctx.rel(entry.path)));
         try json.push(&listed, item);
     }
@@ -793,6 +881,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     var crate_filter: ?[]const u8 = null;
     var html: ?[]const u8 = null;
     var older: ?f64 = null;
+    var unused: ?f64 = null;
     var quarantine = false;
     var apply = false;
     var as_json = false;
@@ -805,7 +894,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
         const name = if (eq) |e| arg[0..e] else arg;
         const takes_value = std.mem.eql(u8, name, "--since") or std.mem.eql(u8, name, "--crate") or
             std.mem.eql(u8, name, "--cargo-timings") or std.mem.eql(u8, name, "--older-than-days") or
-            std.mem.eql(u8, name, "--budget");
+            std.mem.eql(u8, name, "--unused-for-days") or std.mem.eql(u8, name, "--budget");
         var value: []const u8 = "";
         if (takes_value) {
             if (eq) |e| value = arg[e + 1 ..] else {
@@ -831,6 +920,10 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             html = value;
         } else if (is(name, "--older-than-days") and cmd_prune) {
             older = try parseFloat(gpa, "--older-than-days", value);
+        } else if (is(name, "--unused-for-days") and cmd_prune) {
+            unused = try parseFloat(gpa, "--unused-for-days", value);
+            if (!std.math.isFinite(unused.?) or unused.? <= 0)
+                return usageError(gpa, "--unused-for-days requires a finite positive number", .{});
         } else if (is(name, "--budget") and cmd_prune) {
             limit = budget.parseSize(value) orelse return usageError(gpa, "argument --budget: invalid size: '{s}' (such as 500MB, 5GB, 2GiB)", .{value});
         } else if (is(arg, "--quarantine") and cmd_prune) {
@@ -847,10 +940,12 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     if (crate_filter) |cf| if (cf.len == 0) {
         crate_filter = null;
     };
-    if (std.mem.eql(u8, command, "prune") and older == null and crate_filter == null and !quarantine and limit == null)
-        return usageError(gpa, "prune needs an explicit selection: --older-than-days, --crate, --quarantine or --budget", .{});
+    if (std.mem.eql(u8, command, "prune") and older == null and unused == null and crate_filter == null and !quarantine and limit == null)
+        return usageError(gpa, "prune needs an explicit selection: --older-than-days, --unused-for-days, --crate, --quarantine or --budget", .{});
     // A budget chooses by age and cost itself; two selections would leave
     // unclear which one a deleted unit fell to.
+    if (unused != null and (older != null or limit != null))
+        return usageError(gpa, "--unused-for-days does not combine with --older-than-days or --budget", .{});
     if (limit != null and (older != null or crate_filter != null))
         return usageError(gpa, "--budget does not combine with --older-than-days or --crate", .{});
     const env = try sys.Env.fromProcess(gpa);
@@ -885,7 +980,7 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
     else if (std.mem.eql(u8, command, "du"))
         try du(ctx, paths.items)
     else
-        try prune(ctx, older, crate_filter, quarantine, apply);
+        try prune(ctx, older, unused, crate_filter, quarantine, apply);
     const text = try json.pretty(gpa, result, 2);
     try sys.writeAll(1, text);
     try sys.writeAll(1, "\n");
