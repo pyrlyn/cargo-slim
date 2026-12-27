@@ -67,21 +67,21 @@ CARGO_SLIM_RUN_STOCK_TEST=1 CARGO_SLIM_ZIG_BIN=zig/zig-out/bin python3 -m unitte
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs once when a pull request is opened,
 reopened or marked ready for review (drafts and later pushes start nothing), on a comment handled
-by [ci-command.yml](../.github/workflows/ci-command.yml), and on manual dispatch. Both files are
-generated from [ci/github.cue](../ci/github.cue) by [ci/generate.py](../ci/generate.py) and are not
-edited by hand. A failed job stops the rest.
+by [ci-command.yml](../.github/workflows/ci-command.yml), and on manual dispatch. All workflow
+files are generated from [ci/cue](../ci/cue) by [gen.sh](../ci/cue/gen.sh), with the shared rules of
+[pyrlyn/ci](https://github.com/pyrlyn/ci), and are not edited by hand. A failed job stops the rest.
 
 | Order | Jobs | Commands |
 | --- | --- | --- |
-| 1 | `ci-config`, `python-syntax` | `python3 ci/generate.py --check` (fails when a workflow is stale), `python3 -m compileall -q scripts` |
+| 1 | `ci-config`, `python-syntax` | `bash ci/cue/gen.sh check` (fails when a workflow is stale), `python3 -m compileall -q scripts` |
 | 2 | `python-tests` and `zig` on Ubuntu | `python3 -m unittest discover -s tests -v`; `zig build`, `zig build test` in `zig/` |
 | 3 | `python-tests` and `zig` on macOS | the same |
 
 Tools are installed with mise, and every command runs through `mise exec --`. CI does not set
 the opt-in variables above, so the real-toolchain suites are skipped there.
 
-After changing `ci/github.cue`, regenerate the workflows with `python3 ci/generate.py` and commit
-all of them.
+After changing `ci/cue`, regenerate the workflows with `bash ci/cue/gen.sh` and commit all of them.
+`bash ci/cue/gen.sh update` takes the newest pyrlyn/ci first.
 
 ## Release
 
