@@ -130,6 +130,30 @@ class StoreToolTest(cache_tests.Fixture):
         for command in (["explain"], ["timings"], ["prune", "--crate", "dep"]):
             self.assertEqual(self.run_tool(*command)[0], 0, command)
 
+    def test_object_without_the_usual_fields_is_not_fatal(self):
+        # A damaged entry can still be a JSON object; cargo-slim-store reads its missing or
+        # mistyped fields as empty, and the Python tool used to stop with KeyError or TypeError.
+        decision = self.populate()
+        entry_dir = self.store_root / "entries" / "ab" / ("ab" + "0" * 62)
+        entry_dir.mkdir(parents=True)
+        (entry_dir / ("0" * 32 + ".json")).write_text(json.dumps(
+            {"crate": "dep", "created": "yesterday", "dims": [], "outputs": [1, {"sha256": 7}]}))
+        with open(self.store_root / "log" / "events.jsonl", "a") as log:
+            log.write(json.dumps({"result": "miss", "crate": "dep", "dims": {"args": []}}) + "\n")
+        self.event(decision, "miss", "no-entry")
+        code, report = self.run_tool("stats")
+        self.assertEqual((code, report["entries"], report["unreadable_entries"]), (0, 2, 0))
+        code, report = self.run_tool("explain")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(report["events"]), 2)
+        self.assertEqual(self.run_tool("timings")[0], 0)
+        before = snapshot(self.store_root)
+        for command in (["prune", "--crate", "dep"], ["prune", "--older-than-days", "0"]):
+            code, plan = self.run_tool(*command)
+            self.assertEqual(code, 0, command)
+            self.assertEqual(len(plan["entries"]), 2, command)
+        self.assertEqual(snapshot(self.store_root), before)
+
     def test_explain_names_changed_dimensions_without_values(self):
         self.populate()
         env = dict(self.env, RUSTFLAGS="-C secret-ish-value", CARGO_PKG_NAME="dep")
