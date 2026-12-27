@@ -67,3 +67,7 @@ Managed fixture gates:
 - [[managed-fixture-store-2026-12-03]]
 
 The `*.json` files beside the reports in [docs/](.) are the raw results they were written from.
+
+## Review notes
+
+- [[2026-12-27-review-notes]]: findings of the Dec 27 review that are not bugs
