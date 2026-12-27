@@ -71,6 +71,50 @@ def iter_entries(store: cache.Store):
         yield path, entry if isinstance(entry, dict) else None
 
 
+def _text(record: dict, key: str) -> str:
+    """A string field of a stored record, or "" when it is missing or not a string.
+
+    Entries and log lines come from disk; a damaged one must not crash a read-only command
+    (cargo-slim-store reads them the same way)."""
+    value = record.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _number(record: dict, key: str, default: float) -> float:
+    value = record.get(key)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else default
+
+
+def _entry_digests(entry: dict) -> set[str]:
+    """Blob digests an entry refers to, skipping malformed output records."""
+    outputs = entry.get("outputs")
+    found = {o["sha256"] for o in outputs if isinstance(o, dict) and isinstance(o.get("sha256"), str)} \
+        if isinstance(outputs, list) else set()
+    found |= {entry[k] for k in ("stdout", "stderr") if isinstance(entry.get(k), str) and entry[k]}
+    return found
+
+
+def _stored_dims(entry: dict) -> dict:
+    """cache.short_dims of the entry's dims, with every missing or malformed part empty."""
+    dims = entry.get("dims")
+    dims = dims if isinstance(dims, dict) else {}
+
+    def mapping(name: str, width: int) -> dict:
+        found = dims.get(name)
+        if not isinstance(found, dict):
+            return {}
+        return {k: (v if isinstance(v, str) else "")[:width] for k, v in found.items()}
+
+    args = dims.get("args")
+    return {
+        "toolchain": _text(dims, "toolchain")[:16],
+        "args": [(a if isinstance(a, str) else "")[:12] for a in args] if isinstance(args, list) else [],
+        "cwd": _text(dims, "cwd")[:16],
+        "env": mapping("env", 12),
+        "externs": mapping("externs", 24),
+    }
+
+
 def regular_files(directory: Path):
     """Regular files below directory, never following symlinks."""
     for parent, dirs, names in os.walk(directory, followlinks=False):
@@ -90,14 +134,14 @@ def stats(store: cache.Store, since: float | None) -> dict:
     events = read_events(store, since)
     by_result = Counter(e.get("result") for e in events)
     by_reason = Counter(f"{e.get('result')}:{e.get('reason')}" for e in events)
-    entry_index = {(e["l1"][:16], p.stem): e for p, e in entries if e}
-    saved_ms = sum(entry_index.get((e.get("l1"), e.get("variant")), {}).get("rustc_ms", 0)
+    entry_index = {(_text(e, "l1")[:16], p.stem): e for p, e in entries if e}
+    saved_ms = sum(_number(entry_index.get((e.get("l1"), e.get("variant")), {}), "rustc_ms", 0)
                    for e in events if e.get("result") == "hit")
     hits = [e for e in events if e.get("result") == "hit"]
     return {
         "store": str(store.root),
         "entries": len(entries), "unreadable_entries": sum(1 for _, e in entries if e is None),
-        "units": len({(e["crate"], e["extra"]) for _, e in entries if e}),
+        "units": len({(_text(e, "crate"), _text(e, "extra")) for _, e in entries if e}),
         "pinned_entries": sum(1 for _, e in entries if e and e.get("pinned")),
         "objects": {"files": len(objects), **{k: v for k, v in clone.space([store.root / "objects"]).items()
                                             if k != "files"}},
@@ -187,7 +231,7 @@ def verify(store: cache.Store) -> dict:
 # ------------------------------------------------------------------ explain
 
 def diff_dims(event: dict, entry: dict) -> dict:
-    current, stored = event.get("dims") or {}, cache.short_dims(entry["dims"])
+    current, stored = event.get("dims") or {}, _stored_dims(entry)
     labels = event.get("arg_labels") or []
     out: dict = {}
     if current.get("toolchain") != stored["toolchain"]:
@@ -216,15 +260,16 @@ def explain(store: cache.Store, crate: str | None, since: float | None) -> dict:
     by_unit: dict[str, list[dict]] = {}
     for _, entry in iter_entries(store):
         if entry:
-            by_unit.setdefault(entry["crate"] + entry["extra"], []).append(entry)
+            by_unit.setdefault(_text(entry, "crate") + _text(entry, "extra"), []).append(entry)
     report = []
     events = [e for e in read_events(store, since) if e.get("result") in ("miss", "pass")
               and e.get("crate") and (crate is None or e.get("crate") == crate)]
     for event in events:
-        item = {"unit": event.get("unit"), "result": event["result"], "reason": event["reason"]}
+        item = {"unit": event.get("unit"), "result": event["result"], "reason": event.get("reason")}
         if event["result"] == "miss" and event.get("dims"):
-            candidates = [e for e in by_unit.get(event["unit"], []) if e["created"] < event["ts"]
-                          or e["l1"][:16] != event.get("l1")]
+            ts = _number(event, "ts", 0)
+            candidates = [e for e in by_unit.get(_text(event, "unit"), []) if _number(e, "created", 0) < ts
+                          or _text(e, "l1")[:16] != event.get("l1")]
             if not candidates:
                 item["detail"] = "no earlier entry for this unit: first compile with these inputs"
             else:
@@ -232,7 +277,8 @@ def explain(store: cache.Store, crate: str | None, since: float | None) -> dict:
                 diff = diff_dims(event, closest)
                 item["closest_entry_differs_in"] = diff or {"key": "same key; see reason (inputs or path)"}
         report.append(item)
-    return {"events": report, "reasons": dict(sorted(Counter(r["reason"] for r in report).items()))}
+    # str(): a log line without a reason counts as "None", as in cargo-slim-store.
+    return {"events": report, "reasons": dict(sorted(Counter(str(r["reason"]) for r in report).items()))}
 
 
 # ------------------------------------------------------------------ timings
@@ -265,10 +311,10 @@ def critical_path(units: list[dict]) -> list[dict]:
 
 def timings(store: cache.Store, html_path: Path | None, since: float | None) -> dict:
     events = [e for e in read_events(store, since) if e.get("crate")]
-    units = sorted(({"unit": e["unit"], "package": e.get("package"), "version": e.get("version"),
-                     "result": e["result"], "reason": e["reason"], "wall_ms": e.get("wall_ms"),
+    units = sorted(({"unit": e.get("unit"), "package": e.get("package"), "version": e.get("version"),
+                     "result": e.get("result"), "reason": e.get("reason"), "wall_ms": e.get("wall_ms"),
                      "rustc_ms": e.get("rustc_ms")} for e in events),
-                   key=lambda u: (-(u["wall_ms"] or 0), u["unit"]))
+                   key=lambda u: (-_number(u, "wall_ms", 0), str(u["unit"] or "")))
     report: dict = {"wrapper_units": units}
     if html_path:
         cargo = cargo_units(html_path.read_text())
@@ -282,7 +328,7 @@ def timings(store: cache.Store, html_path: Path | None, since: float | None) -> 
             path.append({"package": unit["name"], "version": unit["version"],
                          "target": unit.get("target", "").strip() or "lib", "mode": unit.get("mode"),
                          "start_s": unit["start"], "duration_s": unit["duration"],
-                         "cache": sorted({f"{e['result']}:{e['reason']}" for e in matches})})
+                         "cache": sorted({f"{e.get('result')}:{e.get('reason')}" for e in matches})})
         report["critical_path"] = path
         report["critical_path_s"] = round(sum(u["duration_s"] for u in path), 3)
         report["build_s"] = round(max((u["start"] + u["duration"] for u in cargo), default=0), 3)
@@ -390,7 +436,7 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
             for path, entry in entries:
                 if entry is None or (crate is not None and entry.get("crate") != crate):
                     continue
-                if older_than_days is not None and now - entry.get("created", now) < older_than_days * 86400:
+                if older_than_days is not None and now - _number(entry, "created", now) < older_than_days * 86400:
                     continue
                 if unused_for_days is not None:
                     last = _last_used(path, entry, used)
@@ -405,10 +451,9 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
                 continue
             if entry is None:
                 continue  # Unreadable entries keep nothing alive but are not removed here.
-            keep_refs.update(o.get("sha256") for o in entry.get("outputs", []))
-            keep_refs.update(entry.get(k) for k in ("stdout", "stderr") if entry.get(k))
-        candidates = {o["sha256"] for _, e in chosen for o in e.get("outputs", [])}
-        candidates |= {e.get(k) for _, e in chosen for k in ("stdout", "stderr") if e.get(k)}
+            keep_refs |= _entry_digests(entry)
+        # Only a real digest names a blob path; anything else is a damaged record.
+        candidates = {d for _, e in chosen for d in _entry_digests(e) if HEX64.match(d)}
         now = time.time()
         blobs = []
         for digest in sorted(candidates - keep_refs):
@@ -424,7 +469,7 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
                        if stat.S_ISREG(i.st_mode)] if quarantine else []
         plan = {
             "apply": apply,
-            "entries": [{"unit": e["crate"] + e["extra"], "created": e.get("created"),
+            "entries": [{"unit": _text(e, "crate") + _text(e, "extra"), "created": e.get("created"),
                          "file": str(p.relative_to(store.root)),
                          **({"last_used": idle[p]} if p in idle else {})} for p, e in chosen],
             "blobs": len(blobs),
