@@ -1,3 +1,6 @@
+> [!WARNING]
+> **In development.** This project has no stable release yet.
+
 # cargo-slim
 
 Cargo Slim is an experimental local cache and disk-usage toolkit for Rust builds.
