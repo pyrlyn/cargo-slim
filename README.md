@@ -1,7 +1,7 @@
 > [!WARNING]
 > **In development.** This project has no stable release yet.
 
-# cargo-slim
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> cargo-slim</h1>
 
 Cargo Slim is an experimental local cache and disk-usage toolkit for Rust builds.
 Start with **stock Cargo and rustc**: the wrapper can control debug information
