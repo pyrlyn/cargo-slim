@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="cargo-slim logo" width="96" height="96">
+  </picture>
+</p>
+
 # cargo-slim
 
 Cargo Slim is an experimental local cache and disk-usage toolkit for Rust builds.
