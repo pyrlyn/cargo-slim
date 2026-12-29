@@ -12,6 +12,7 @@ Map of the vault. Root files: [README](../README.md), [roadmap](roadmap.md),
 
 ## Start here
 
+- [[Status|Installation and release status]]: availability of the source and the two wrapper paths.
 - [[Overview]]: what the project is and what works today
 - [[Architecture]]: the two tracks, the unit cache and the store
 - [[Modules]]: every script, Zig source file, patch and test suite
