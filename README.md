@@ -9,6 +9,13 @@ per invocation, and the opt-in local cache reuses completed compilation outputs.
 The separate D2 research patch requires patched Cargo and uses a hard-linked
 generation store. Neither path requires ZRust. For the optional ZRust driver and its separate prepared-set cache, see [ZRust integration](docs/zrust-integration.md).
 
+## Get Cargo Slim
+
+The project is available as [source on GitHub](https://github.com/pyrlyn/cargo-slim). There is no
+published installer or verified binary release. Start with the Python wrapper from the source checkout
+(Python standard library only), or build the optional Zig binaries. See the [quick start below](#quick-start-with-stock-cargo)
+and [installation status](docs/Status.md).
+
 ## Benchmarks on pinned Tokio
 
 [Stock Cargo 1.100.0 unit-cache comparison](docs/stock-vs-slim-2026-12-06.md):
