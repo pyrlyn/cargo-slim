@@ -204,12 +204,13 @@ only the selected profile's debug field, not the options above.
   Do not publish/store credentials, private source or build-script secrets
   outside the owner's local cache.
 - [x] [Native Zig port](zig-port.md) of the wrapper, CLI, store tool and harness,
-  sharing the same store; Linux reflink (`FICLONE`) on XFS and Btrfs.
-  Linux clone-aware physical-size accounting remains open.
+  sharing the same store; Linux reflink (`FICLONE`) on XFS and Btrfs and
+  clone-aware physical-size accounting (`FS_IOC_FIEMAP`).
 - [x] [Relocatable mode and Forge comparison](forge-parity.md): workspace,
   incremental and linked units reused across checkouts (Zig, opt-in), Mach-O
   debug maps rewritten per checkout, `--doctor`, `cargo-slim-store du`.
-  Linux (ELF) relocatable mode and an incremental-state cache remain open.
+  Linux (ELF) relocatable mode works on aarch64 and x86_64. An
+  incremental-state cache remains open.
 
 ## P5 — Safe, explicit cleanup and linking
 

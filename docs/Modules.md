@@ -91,7 +91,7 @@ Files of the `slim` module:
 | File | Purpose |
 | --- | --- |
 | [cache.zig](../zig/src/cache.zig) | Unit store: keys, insert, restore; port of `slim_cache.py` |
-| [clone.zig](../zig/src/clone.zig) | `fclonefileat` on macOS, `ioctl(FICLONE)` on Linux, verified copy elsewhere |
+| [clone.zig](../zig/src/clone.zig) | `fclonefileat` on macOS, `ioctl(FICLONE)` on Linux, verified copy elsewhere; sizes that count shared blocks once |
 | [compress.zig](../zig/src/compress.zig) | APFS transparent compression of store blobs (macOS) |
 | [native.zig](../zig/src/native.zig) | Cache of C and C++ objects compiled by build scripts |
 | [macho.zig](../zig/src/macho.zig) | Rewrites paths in a Mach-O's symbol strings and re-signs it |
