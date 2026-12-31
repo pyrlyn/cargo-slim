@@ -72,12 +72,12 @@ const Num = struct {
     fn add(n: *Num, v: ?Value) void {
         const x = v orelse return;
         switch (x) {
-            .integer => |i| n.int += i,
+            // A damaged log line can hold any number: saturate, never overflow.
+            .integer => |i| n.int +|= i,
             .float => |f| {
                 n.is_float = true;
                 n.flt += f;
             },
-            .bool => |b| n.int += @intFromBool(b),
             else => {},
         }
     }
@@ -193,7 +193,7 @@ const Counter = std.StringArrayHashMapUnmanaged(i64);
 fn bump(gpa: Allocator, counter: *Counter, key: []const u8, n: i64) !void {
     const slot = try counter.getOrPut(gpa, key);
     if (!slot.found_existing) slot.value_ptr.* = 0;
-    slot.value_ptr.* += n;
+    slot.value_ptr.* +|= n;
 }
 
 fn counterValue(gpa: Allocator, counter: Counter) Allocator.Error!Value {
@@ -237,7 +237,10 @@ fn stats(ctx: Ctx, since: ?f64) !Value {
         try bump(gpa, &by_reason, try std.fmt.allocPrint(gpa, "{s}:{s}", .{ try pyStr(gpa, json.get(e, "result")), try pyStr(gpa, json.get(e, "reason")) }), 1);
         if (json.get(e, "methods")) |m| if (m == .object) {
             var it = m.object.iterator();
-            while (it.next()) |kv| try bump(gpa, &methods, kv.key_ptr.*, json.getInt(m, kv.key_ptr.*) orelse 0);
+            while (it.next()) |kv| {
+                const count = json.getInt(m, kv.key_ptr.*) orelse 0;
+                if (count > 0) try bump(gpa, &methods, kv.key_ptr.*, count);
+            }
         };
         const is_hit = if (json.getStr(e, "result")) |r| std.mem.eql(u8, r, "hit") else false;
         if (!is_hit) continue;
@@ -920,8 +923,10 @@ fn run(gpa: Allocator, args: []const []const u8) !u8 {
             html = value;
         } else if (is(name, "--older-than-days") and cmd_prune) {
             older = try parseFloat(gpa, "--older-than-days", value);
-            // NaN compares false with every age and would select every entry.
+            // NaN and negative ages would select every entry, infinity none.
             if (std.math.isNan(older.?)) return usageError(gpa, "argument --older-than-days: invalid float value: '{s}'", .{value});
+            if (!std.math.isFinite(older.?) or older.? < 0)
+                return usageError(gpa, "argument --older-than-days: requires a finite number of zero or more: '{s}'", .{value});
         } else if (is(name, "--unused-for-days") and cmd_prune) {
             unused = try parseFloat(gpa, "--unused-for-days", value);
             if (!std.math.isFinite(unused.?) or unused.? <= 0)

@@ -58,7 +58,8 @@ python3 scripts/slim_store.py prune --unused-for-days 30 --apply  # delete unuse
   report it also gives the critical path (the latest-finishing chain through
   Cargo's own unit graph) and the cache result of each unit on it.
 - **prune**: needs an explicit selection (`--older-than-days`, `--unused-for-days`, `--crate`,
-  `--quarantine`). Without `--apply` it only previews. With `--apply` it
+  `--quarantine`). An age for `--older-than-days` must be a finite number of zero or more: a
+  negative one would select every entry. Without `--apply` it only previews. With `--apply` it
   takes an exclusive lock and removes the selected entries, then only blobs
   that no remaining entry references and that are older than 10 minutes (an
   insert writes blobs before its entry). Every path must resolve inside the

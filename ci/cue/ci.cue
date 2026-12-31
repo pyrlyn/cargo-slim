@@ -66,7 +66,7 @@ _zig: {
 	"timeout-minutes": 30
 	permissions:       pipeline.#StopPermissions
 	// The Zig port arrives on a later branch of the stack; the steps are skipped until zig/ exists.
-	steps: list.Concat([(_setup & {#tools: ["zig"]}).steps, [
+	steps: list.Concat([(_setup & {#tools: ["zig", "python"]}).steps, [
 		{
 			name: "Build the Zig port"
 			"if": "${{ \(_hasZig) }}"
@@ -76,6 +76,13 @@ _zig: {
 			name: "Run the Zig tests"
 			"if": "${{ \(_hasZig) }}"
 			run:  "cd zig && mise exec -- zig build test"
+		},
+		// The python-tests jobs run the same suite against scripts/slim_store.py.
+		{
+			name: "Run the store tool tests against cargo-slim-store"
+			"if": "${{ \(_hasZig) && \(_hasTests) }}"
+			env: CARGO_SLIM_TEST_STORE_TOOL: "${{ github.workspace }}/zig/zig-out/bin/cargo-slim-store"
+			run: "mise exec -- python3 -m unittest -v tests.test_slim_store"
 		},
 		pipeline.#StopRun & {name: "Stop the run"},
 	]])

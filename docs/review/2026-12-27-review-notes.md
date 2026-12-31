@@ -10,6 +10,11 @@ tags:
 Findings of the Dec 27 review that are not bugs. The bugs found in the same review are fixed in
 the pull request "fix: read damaged store entries without crashing slim_store.py".
 
+> [!NOTE]
+> All three findings are resolved: both tools refuse a negative or infinite `--older-than-days`,
+> `stats` reads log lines with wrong types, and the `zig` CI jobs run `tests/test_slim_store.py`
+> against `cargo-slim-store`. The notes below describe the state of Dec 27.
+
 ## The Python and Zig store tools are compared only by hand
 
 `tests/test_slim_store.py:32` runs the store-tool tests against another implementation when

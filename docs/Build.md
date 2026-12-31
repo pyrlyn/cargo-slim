@@ -74,11 +74,12 @@ files are generated from [ci/cue](../ci/cue) by [gen.sh](../ci/cue/gen.sh), with
 | Order | Jobs | Commands |
 | --- | --- | --- |
 | 1 | `ci-config`, `python-syntax` | `bash ci/cue/gen.sh check` (fails when a workflow is stale), `python3 -m compileall -q scripts` |
-| 2 | `python-tests` and `zig` on Ubuntu | `python3 -m unittest discover -s tests -v`; `zig build`, `zig build test` in `zig/` |
+| 2 | `python-tests` and `zig` on Ubuntu | `python3 -m unittest discover -s tests -v`; `zig build`, `zig build test` in `zig/`, then `tests/test_slim_store.py` against the built `cargo-slim-store` |
 | 3 | `python-tests` and `zig` on macOS | the same |
 
-Tools are installed with mise, and every command runs through `mise exec --`. CI does not set
-the opt-in variables above, so the real-toolchain suites are skipped there.
+Tools are installed with mise, and every command runs through `mise exec --`. Of the
+opt-in variables above, CI sets only `CARGO_SLIM_TEST_STORE_TOOL`, in the `zig` jobs, so the
+real-toolchain suites are skipped there.
 
 After changing `ci/cue`, regenerate the workflows with `bash ci/cue/gen.sh` and commit all of them.
 `bash ci/cue/gen.sh update` takes the newest pyrlyn/ci first.
