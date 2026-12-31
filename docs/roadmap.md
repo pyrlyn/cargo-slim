@@ -4,6 +4,73 @@ The [consolidated technical decision and prioritized next backlog](technical-dec
 is the current stopping point and decision guide. This longer roadmap retains
 experiment history and broader candidate ideas.
 
+## Remaining work as of 2026-12-31
+
+The unit cache, copy-on-write materialization, diagnostics and the Zig port are in place and used
+from a source checkout; nothing has been released. This section collects what is still open. The
+detail stays in the sections below and in the
+[technical decision](technical-decision-2026-12-03.md).
+
+### P1: blocks the next release or keeps main red
+
+- [ ] **Publish the first release.** Users can install the native tools without building them. Done
+  when `release.yml` has run with `publish` ticked; the release holds macOS arm64 and Linux x86_64
+  archives that pass its own checks; [[Status]] and the README name the download. Source: [[Build]],
+  [release.yml](../.github/workflows/release.yml).
+- [ ] **Choose the outcome to build next.** The decision note puts this first: idle archives
+  (recommended there) or a smaller active working set. The larger tasks below depend on it. Done
+  when the choice is recorded in the technical decision; the tasks that fall away are removed from
+  this roadmap. Depends on: a decision of the maintainers. Source:
+  [P0 of the technical decision](technical-decision-2026-12-03.md).
+
+### P2: planned scope
+
+- [ ] **Reject ages that empty the store, and test both store tools.**
+  `prune --older-than-days -1 --apply` selects every entry in both tools, and the Python and Zig
+  tools can drift apart because CI tests only one. Done when `--older-than-days` takes only finite
+  numbers of zero or more in both tools; a log line with a wrong type no longer stops `stats`; a CI
+  job runs `tests/test_slim_store.py` against the Zig tool. Source:
+  [[2026-12-27-review-notes|review notes]].
+- [ ] **Run the pinned benchmark sweep and check debuggers.** Results so far come from one workload
+  on one busy machine. Done when the fixtures and environment of section P0 are pinned; at least
+  three alternating runs report time, CPU, peak memory and peak disk; each debug mode is measured,
+  with breakpoints, stepping and backtraces checked in LLDB and GDB. Depends on: an idle machine; a
+  choice of the representative application. Source: sections P0 and P1 below.
+- [ ] **Close the Linux gaps and cache incremental state.** On Linux the store cannot report shared
+  bytes, and on every system the first edit after a restore compiles the crate from scratch. Done
+  when clone-aware size accounting works on Linux; the relocatable mode is confirmed on Linux
+  x86_64, or its limits are written down; an incremental-state cache exists, or the reason against
+  it is recorded. Source: section P4 below, [[forge-parity#Limits|Forge comparison, limits]].
+- [ ] **Managed idle archives, gates 1 to 3.** Real workspaces can be parked and restored safely;
+  today only generated fixtures can. Done when gate 1: builds run in an isolated, owned workspace
+  with orphaned children handled; gate 2: park and restore survive a crash, a full disk and
+  corruption; gate 3: results on a real workspace justify a wider opt-in. Depends on: the choice of
+  the outcome. Source: [P1 of the technical decision](technical-decision-2026-12-03.md), section P3
+  below.
+
+### P3: polish
+
+- [ ] **Classify what is safe to delete, and compare linkers.** A read-only report names stale
+  artifacts with a reason; linker choices rest on measurements. Done when the inventory lists
+  candidates by unit, debug references and last use; any pruning is opt-in with a preview; linkers
+  are compared with debug and ABI parity. Source: section P5 below.
+
+### In progress
+
+No open pull requests.
+
+### Open on paper, done in the code
+
+- [#3](https://github.com/pyrlyn/cargo-slim/issues/3),
+  [#4](https://github.com/pyrlyn/cargo-slim/issues/4) and
+  [#5](https://github.com/pyrlyn/cargo-slim/issues/5): the Forge reference tasks landed in
+  [#6](https://github.com/pyrlyn/cargo-slim/issues/6),
+  [#7](https://github.com/pyrlyn/cargo-slim/issues/7) and
+  [#8](https://github.com/pyrlyn/cargo-slim/issues/8), and the sections below mark them as done.
+  [#8](https://github.com/pyrlyn/cargo-slim/issues/8) left
+  [#5](https://github.com/pyrlyn/cargo-slim/issues/5) open for a native wrapper, more unit kinds and
+  Linux; the first two exist now, and the rest is listed above.
+
 ## Purpose and constraints
 
 Make ordinary Rust projects faster to build and smaller on disk. The primary path must
