@@ -18,6 +18,7 @@ Map of the vault. Root files: [README](../README.md), [roadmap](roadmap.md),
 - [[Modules]]: every script, Zig source file, patch and test suite
 - [[Build]]: toolchains, building, tests and CI
 - [[Usage]]: commands, flags and environment variables
+- [[roadmap#Remaining work as of 2026-12-31|Remaining work]]: what is still open, by priority
 
 ## Design notes
 
