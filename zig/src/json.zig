@@ -70,11 +70,11 @@ pub fn getNum(v: Value, key: []const u8) ?f64 {
     return asNum(x);
 }
 
+/// A number; a bool is none, as in the Python tools.
 pub fn asNum(x: Value) ?f64 {
     return switch (x) {
         .integer => |i| @floatFromInt(i),
         .float => |f| f,
-        .bool => |b| if (b) 1 else 0,
         else => null,
     };
 }
@@ -105,7 +105,7 @@ pub fn truthy(x: ?Value) bool {
 
 /// Structural equality with Python semantics (1 == 1.0).
 pub fn equal(a: Value, b: Value) bool {
-    if (asNum(a)) |x| if (asNum(b)) |y| if (a != .bool and b != .bool) return x == y;
+    if (asNum(a)) |x| if (asNum(b)) |y| return x == y;
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
     return switch (a) {
         .null => true,

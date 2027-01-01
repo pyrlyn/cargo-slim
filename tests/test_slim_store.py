@@ -154,6 +154,30 @@ class StoreToolTest(cache_tests.Fixture):
             self.assertEqual(len(plan["entries"]), 2, command)
         self.assertEqual(snapshot(self.store_root), before)
 
+    def test_log_line_with_a_wrong_type_is_not_fatal(self):
+        decision = self.populate()
+        self.event(decision, "hit", "match", bytes=10, wall_ms=3.0, methods={"clone": 3})
+        lines = [{"result": "hit", "reason": "match", key: value} for key, value in (
+            ("ts", "now"), ("ts", True), ("bytes", "10"), ("bytes", None), ("bytes", True), ("wall_ms", [3.0]), ("wall_ms", {}),
+            ("methods", ["clone"]), ("methods", "clone"), ("methods", {"clone": "3", "copy": None, "link": -1}),
+            ("l1", ["a"]), ("variant", {"a": 1}))]
+        lines += [{"result": None}, {"result": ["hit"], "reason": {"b": 1, "a": 2}}, {"result": True, "reason": 1}, {}]
+        with open(self.store_root / "log" / "events.jsonl", "a") as log:
+            log.writelines(json.dumps(line) + "\n" for line in lines)
+        code, report = self.run_tool("stats")
+        self.assertEqual(code, 0)
+        events = report["events"]
+        self.assertEqual((events["restored_bytes"], events["restore_wall_ms"], events["methods"]), (10, 3.0, {"clone": 3}))
+        self.assertEqual(events["by_result"], {"hit": 13, "None": 2, '["hit"]': 1, "True": 1})
+        self.assertEqual(events["by_reason"], {
+            "hit:match": 13, "None:None": 2, '["hit"]:{"a":2,"b":1}': 1, "True:1": 1})
+        # A time that is not a number is no time: --since leaves the line out.
+        for command in ("stats", "explain", "timings"):
+            code, report = self.run_tool(command, "--since", "1")
+            self.assertEqual(code, 0, command)
+            if command == "stats":
+                self.assertEqual(report["events"]["by_result"], {"hit": 1})
+
     def test_explain_names_changed_dimensions_without_values(self):
         self.populate()
         env = dict(self.env, RUSTFLAGS="-C secret-ish-value", CARGO_PKG_NAME="dep")
@@ -252,10 +276,13 @@ class StoreToolTest(cache_tests.Fixture):
         self.assertGreater(applied["blobs"], 0)
         self.assertEqual(list((self.store_root / "entries").rglob("*.json")), [])
 
-    def test_prune_refuses_an_age_that_is_not_a_number(self):
+    def test_prune_refuses_an_age_that_is_not_a_finite_number_of_zero_or_more(self):
         self.populate()
         before = snapshot(self.store_root)
-        for value in ("nan", "-nan", "soon"):
+        malformed, out_of_range = "invalid float value", "requires a finite number of zero or more"
+        for value, why in (("nan", malformed), ("-nan", malformed), ("soon", malformed),
+                           ("-1", out_of_range), ("-0.5", out_of_range), ("inf", out_of_range), ("-inf", out_of_range),
+                           ("1e999", out_of_range)):
             command = ["--store", str(self.store_root), "prune", f"--older-than-days={value}", "--apply"]
             if STORE_TOOL:
                 refused = subprocess.run([STORE_TOOL, *command], capture_output=True, text=True, timeout=120)
@@ -266,7 +293,7 @@ class StoreToolTest(cache_tests.Fixture):
                     tool.main(command)
                 code, said = stopped.exception.code, said.getvalue()
             self.assertEqual(code, 2, value)
-            self.assertIn(f"argument --older-than-days: invalid float value: '{value}'", said)
+            self.assertIn(f"argument --older-than-days: {why}: '{value}'", said)
             self.assertEqual(snapshot(self.store_root), before, value)
 
     def test_timings_critical_path(self):

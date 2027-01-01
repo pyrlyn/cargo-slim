@@ -112,11 +112,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Install mise 2026.12.1 and zig
+      - name: Install mise 2026.12.1 and zig, python
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: "2026.12.1"
-          install_args: zig
+          install_args: zig python
           cache_key_prefix: mise-v1
           cache_save_post: true
       - name: Build the Zig port
@@ -125,6 +125,11 @@ jobs:
       - name: Run the Zig tests
         if: ${{ hashFiles('zig/build.zig') != '' }}
         run: cd zig && mise exec -- zig build test
+      - name: Run the store tool tests against cargo-slim-store
+        if: ${{ hashFiles('zig/build.zig') != '' && hashFiles('tests/**/*.py') != '' }}
+        env:
+          CARGO_SLIM_TEST_STORE_TOOL: ${{ github.workspace }}/zig/zig-out/bin/cargo-slim-store
+        run: mise exec -- python3 -m unittest -v tests.test_slim_store
       - name: Stop the run
         if: failure()
         uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
@@ -173,11 +178,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Install mise 2026.12.1 and zig
+      - name: Install mise 2026.12.1 and zig, python
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: "2026.12.1"
-          install_args: zig
+          install_args: zig python
           cache_key_prefix: mise-v1
           cache_save_post: true
       - name: Build the Zig port
@@ -186,6 +191,11 @@ jobs:
       - name: Run the Zig tests
         if: ${{ hashFiles('zig/build.zig') != '' }}
         run: cd zig && mise exec -- zig build test
+      - name: Run the store tool tests against cargo-slim-store
+        if: ${{ hashFiles('zig/build.zig') != '' && hashFiles('tests/**/*.py') != '' }}
+        env:
+          CARGO_SLIM_TEST_STORE_TOOL: ${{ github.workspace }}/zig/zig-out/bin/cargo-slim-store
+        run: mise exec -- python3 -m unittest -v tests.test_slim_store
       - name: Stop the run
         if: failure()
         uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106

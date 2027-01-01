@@ -52,11 +52,11 @@ def read_events(store: cache.Store, since: float | None = None) -> list[dict]:
     for line in path.read_text(errors="replace").splitlines():
         try:
             event = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(event, dict):
             continue
-        if since is None or event.get("ts", 0) >= since:
+        if since is None or _number(event, "ts", 0) >= since:
             events.append(event)
     return events
 
@@ -83,6 +83,27 @@ def _text(record: dict, key: str) -> str:
 def _number(record: dict, key: str, default: float) -> float:
     value = record.get(key)
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else default
+
+
+def _label(value) -> str:
+    """The name a result or reason is counted under, whatever type the log line gave it."""
+    if isinstance(value, str):
+        return value
+    if value is None or isinstance(value, bool):
+        return str(value)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def _methods(events: list[dict]) -> dict[str, int]:
+    """Files restored per method; counts that are not positive whole numbers say nothing."""
+    found: Counter = Counter()
+    for event in events:
+        methods = event.get("methods")
+        for name in methods if isinstance(methods, dict) else ():
+            count = _number(methods, name, 0)
+            if count > 0 and math.isfinite(count) and count == int(count):
+                found[name] += int(count)
+    return dict(sorted(found.items()))
 
 
 def _entry_digests(entry: dict) -> set[str]:
@@ -132,10 +153,10 @@ def stats(store: cache.Store, since: float | None) -> dict:
     quarantine = list(regular_files(store.root / "quarantine"))
     tmp = list(regular_files(store.root / "tmp"))
     events = read_events(store, since)
-    by_result = Counter(e.get("result") for e in events)
-    by_reason = Counter(f"{e.get('result')}:{e.get('reason')}" for e in events)
+    by_result = Counter(_label(e.get("result")) for e in events)
+    by_reason = Counter(f"{_label(e.get('result'))}:{_label(e.get('reason'))}" for e in events)
     entry_index = {(_text(e, "l1")[:16], p.stem): e for p, e in entries if e}
-    saved_ms = sum(_number(entry_index.get((e.get("l1"), e.get("variant")), {}), "rustc_ms", 0)
+    saved_ms = sum(_number(entry_index.get((_text(e, "l1"), _text(e, "variant")), {}), "rustc_ms", 0)
                    for e in events if e.get("result") == "hit")
     hits = [e for e in events if e.get("result") == "hit"]
     return {
@@ -152,11 +173,10 @@ def stats(store: cache.Store, since: float | None) -> dict:
         "events": {
             "total": len(events), "by_result": dict(sorted(by_result.items())),
             "by_reason": dict(sorted(by_reason.items())),
-            "restored_bytes": sum(e.get("bytes", 0) for e in hits),
-            "restore_wall_ms": round(sum(e.get("wall_ms", 0) for e in hits), 1),
+            "restored_bytes": sum(_number(e, "bytes", 0) for e in hits),
+            "restore_wall_ms": round(sum(_number(e, "wall_ms", 0) for e in hits), 1),
             "original_rustc_ms_of_hits": round(saved_ms, 1),
-            "methods": dict(sorted(Counter(m for e in events for m, n in (e.get("methods") or {}).items()
-                                           for _ in range(n)).items())),
+            "methods": _methods(events),
         },
         "note": "objects.physical_bytes is clone-aware: blocks shared with target outputs count once "
                 "for the store. Target directories are not included here.",
@@ -498,13 +518,15 @@ def prune(store: cache.Store, older_than_days: float | None, crate: str | None,
 
 
 def days(text: str) -> float:
-    """A number of days. NaN compares false with every age and would select every entry."""
+    """An age in days. NaN and negative ages would select every entry, infinity none."""
     try:
         value = float(text)
     except ValueError:
         value = math.nan
     if math.isnan(value):
         raise argparse.ArgumentTypeError(f"invalid float value: {text!r}")
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"requires a finite number of zero or more: {text!r}")
     return value
 
 
