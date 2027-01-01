@@ -139,7 +139,8 @@ class CrossCheckoutCacheTest(unittest.TestCase):
         self.assertEqual(outputs(second / "target"), outputs(stock / "target"))
         self.assertEqual(self.run_app(second), "mid 1 42 false")
         self.assertTrue(any((second / "target" / "debug" / "incremental").iterdir()))
-        if shutil.which("dsymutil"):
+        # Debug maps are a Mach-O matter; LLVM ships dsymutil on Linux too, where it refuses an ELF file.
+        if sys.platform == "darwin" and shutil.which("dsymutil"):
             binary = second / "target" / "debug" / "app"
             debug_map = subprocess.run(["dsymutil", "--dump-debug-map", str(binary)],
                                        capture_output=True, text=True, check=True).stdout

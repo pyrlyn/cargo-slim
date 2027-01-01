@@ -5,6 +5,7 @@ volume (APFS); everything else exercises the portable copy path.
 """
 from concurrent.futures import ThreadPoolExecutor
 import errno
+import fcntl
 import hashlib
 import importlib.util
 import io
@@ -91,6 +92,57 @@ class MaterializeTest(unittest.TestCase):
         copied = self.root / "copy"
         clone.copy_file(self.source, copied)
         self.assertEqual(clone.private_size(copied), copied.stat().st_blocks * 512)
+
+    @unittest.skipUnless(sys.platform == "linux", "FIEMAP is Linux only")
+    def test_linux_shared_extents_are_counted_once(self):
+        os.sync()  # Extents exist once the data is on disk.
+        blocks = self.source.stat().st_blocks * 512
+        if clone.private_size(self.source) is None:
+            self.skipTest("file system without FIEMAP")
+        self.assertEqual(clone.private_size(self.source), blocks)
+        self.assertEqual(clone.space([self.root])["physical_bytes"], blocks)
+        dest = self.root / "clone"
+        with open(self.source, "rb") as source, open(dest, "xb") as out:
+            try:
+                fcntl.ioctl(out, 0x40049409, source.fileno())  # FICLONE
+            except OSError:
+                self.skipTest("file system without reflink")
+        self.assertEqual((clone.private_size(self.source), clone.private_size(dest)), (0, 0))
+        report = clone.space([self.root])
+        self.assertTrue(report["private_sizes_known"])
+        self.assertEqual((report["allocated_bytes"], report["physical_bytes"]), (2 * blocks, blocks))
+        # A write to one block gives the clone its own copy of that block only.
+        with open(dest, "r+b") as handle:
+            handle.write(b"y" * 4096)
+            handle.flush()
+            os.fsync(handle.fileno())
+        self.assertGreaterEqual(clone.private_size(dest), 4096)
+        physical = clone.space([self.root])["physical_bytes"]
+        self.assertTrue(blocks + 4096 <= physical < 1.5 * blocks, physical)
+
+    @unittest.skipUnless(sys.platform == "linux", "FIEMAP is Linux only")
+    def test_fiemap_answers_are_read_to_the_last_extent(self):
+        shared, last = clone.FIEMAP_EXTENT_SHARED, clone.FIEMAP_EXTENT_LAST
+        # More extents than one answer holds: every second one is shared.
+        extents = [(i * 4096, 10 ** 6 + i * 8192, 4096, shared if i % 2 else 0) for i in range(clone.FIEMAP_BATCH + 3)]
+        extents[-1] = (*extents[-1][:3], last)
+
+        def answer(_fd, _request, buffer):
+            start = clone.FIEMAP_HEADER.unpack_from(buffer)[0]
+            batch = [e for e in extents if e[0] >= start][:clone.FIEMAP_BATCH]
+            clone.FIEMAP_HEADER.pack_into(buffer, 0, start, 0, 0, len(batch), clone.FIEMAP_BATCH, 0)
+            for i, extent in enumerate(batch):
+                clone.FIEMAP_EXTENT.pack_into(buffer, clone.FIEMAP_HEADER.size + i * clone.FIEMAP_EXTENT.size, *extent)
+            return 0
+
+        with mock.patch.object(fcntl, "ioctl", answer):
+            found = clone.shared_ranges(self.source)
+            self.assertEqual(found, [(p, p + n) for _, p, n, flags in extents if flags == shared])
+            # A compressed extent gives the length of its data, not of the disk it takes.
+            extents[1] = (*extents[1][:3], shared | clone.FIEMAP_EXTENT_ENCODED)
+            self.assertIsNone(clone.shared_ranges(self.source))
+        # The original, its clone after a write to the first block, and a neighbour.
+        self.assertEqual(clone.covered([(4096, 12288), (8192, 12288), (4096, 12288), (12288, 16384)]), 12288)
 
     def test_unsupported_or_cross_volume_falls_back_to_copy(self):
         for code in (errno.ENOTSUP, errno.EXDEV):

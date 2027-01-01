@@ -6,8 +6,9 @@ in the other. Anywhere else (other filesystems, another volume, other OSes)
 the bytes are copied. Hard links are never used: a writable hard link to a
 store blob would let a build mutate the shared artifact.
 
-Physical space is measured with APFS's clone-aware private size, not file
-lengths or ``st_blocks`` (which count shared blocks once per file).
+Physical space is measured with APFS's clone-aware private size or, on Linux,
+the shared extents FIEMAP names, not file lengths or ``st_blocks`` (which
+count shared blocks once per file).
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import errno
 import hashlib
 import os
 from pathlib import Path
+import struct
 import sys
 
 MODE_ENV = "CARGO_SLIM_MATERIALIZE"  # "auto" (default) or "copy"
@@ -179,8 +181,69 @@ FSOPT_NOFOLLOW = 0x00000001
 FSOPT_ATTR_CMN_EXTENDED = 0x00000020
 
 
+FS_IOC_FIEMAP = 0xC020660B  # _IOWR('f', 11, struct fiemap)
+FIEMAP_EXTENT_LAST, FIEMAP_EXTENT_UNKNOWN = 0x0001, 0x0002
+FIEMAP_EXTENT_ENCODED, FIEMAP_EXTENT_SHARED = 0x0008, 0x2000
+FIEMAP_HEADER, FIEMAP_EXTENT = struct.Struct("=QQIIII"), struct.Struct("=QQQ16xI12x")
+FIEMAP_BATCH = 64
+
+
+def shared_ranges(path: Path) -> list[tuple[int, int]] | None:
+    """Linux: (start, end) on the device of each extent of path other files refer to as well.
+
+    None where the file system does not say (no FIEMAP, such as tmpfs) or gives the length of the
+    data instead of the disk (compression). Data still in memory has no extent yet and counts as
+    private; asking for a sync would make a read-only command write out a whole build."""
+    import fcntl
+
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    found = []
+    start = 0
+    try:
+        while True:
+            buffer = bytearray(FIEMAP_HEADER.size + FIEMAP_BATCH * FIEMAP_EXTENT.size)
+            FIEMAP_HEADER.pack_into(buffer, 0, start, 2 ** 64 - 1 - start, 0, 0, FIEMAP_BATCH, 0)
+            try:
+                fcntl.ioctl(fd, FS_IOC_FIEMAP, buffer)
+            except OSError:
+                return None
+            mapped = FIEMAP_HEADER.unpack_from(buffer)[3]
+            if not mapped:
+                return found
+            for index in range(mapped):
+                logical, physical, length, flags = FIEMAP_EXTENT.unpack_from(
+                    buffer, FIEMAP_HEADER.size + index * FIEMAP_EXTENT.size)
+                if flags & FIEMAP_EXTENT_SHARED:
+                    if flags & (FIEMAP_EXTENT_UNKNOWN | FIEMAP_EXTENT_ENCODED):
+                        return None
+                    found.append((physical, physical + length))
+            if flags & FIEMAP_EXTENT_LAST:
+                return found
+            start = logical + length
+    finally:
+        os.close(fd)
+
+
+def covered(ranges: list[tuple[int, int]]) -> int:
+    """Bytes in the ranges of one device, however many files refer to them."""
+    total = end = 0
+    for first, last in sorted(ranges):
+        if last > end:
+            total += last - max(first, end)
+            end = last
+    return total
+
+
 def private_size(path: Path) -> int | None:
-    """Bytes allocated only to this file (APFS), or None where unknown."""
+    """Bytes allocated only to this file (APFS, or Linux with FIEMAP), or None where unknown."""
+    if sys.platform == "linux":
+        ranges = shared_ranges(path)
+        if ranges is None:
+            return None
+        return max(0, path.lstat().st_blocks * 512 - sum(last - first for first, last in ranges))
     if sys.platform != "darwin":
         return None
     import ctypes
@@ -205,15 +268,17 @@ def private_size(path: Path) -> int | None:
 def space(roots: list[Path]) -> dict:
     """Logical, per-file allocated and clone-aware physical bytes.
 
-    Physical = private bytes of every file + each shared extent once. Files
-    with identical content that share blocks are clones of one another, so
-    a shared extent is counted once per content group. This is an estimate
-    where unrelated partially-modified clones exist; ``private_sizes_known`` says
-    whether every file reported its private size.
+    Physical = private bytes of every file + each shared extent once. Linux
+    names the shared extents, so each is counted exactly once. APFS gives
+    only their size: files with identical content that share blocks are
+    clones of one another, so a shared extent is counted once per content
+    group, an estimate where unrelated partially-modified clones exist.
+    ``private_sizes_known`` says whether every file reported its private size.
     """
     seen: set[tuple[int, int]] = set()
     logical = allocated = private_total = 0
     shared: dict[tuple[int, str], int] = {}
+    ranges: dict[int, list[tuple[int, int]]] = {}
     exact = True
     files = 0
     for root in roots:
@@ -233,7 +298,15 @@ def space(roots: list[Path]) -> dict:
                 logical += info.st_size
                 blocks = info.st_blocks * 512
                 allocated += blocks
-                private = private_size(path)
+                if sys.platform == "linux":
+                    found = shared_ranges(path)
+                    if found is not None:
+                        ranges.setdefault(info.st_dev, []).extend(found)
+                        private_total += max(0, blocks - sum(last - first for first, last in found))
+                        continue
+                    private = None
+                else:
+                    private = private_size(path)
                 if private is None:
                     exact = False
                     private_total += blocks
@@ -244,4 +317,4 @@ def space(roots: list[Path]) -> dict:
                     key = (info.st_size, digest)
                     shared[key] = max(shared.get(key, 0), blocks - private)
     return {"files": files, "logical_bytes": logical, "allocated_bytes": allocated,
-            "physical_bytes": private_total + sum(shared.values()), "private_sizes_known": exact}
+            "physical_bytes": private_total + sum(shared.values()) + sum(map(covered, ranges.values())), "private_sizes_known": exact}
