@@ -88,6 +88,46 @@ _zig: {
 	]])
 }
 
+// The suites that build with an unpatched Cargo and the cache, in Python and in Zig. The hosted runner
+// has rustup; the toolchains are pinned here because the tests build outside the repository.
+_stockCargo: {
+	#os:               string
+	name:              "stock-cargo (\(#os))"
+	"runs-on":         #os
+	"timeout-minutes": 30
+	permissions:       pipeline.#StopPermissions
+	env: {
+		CARGO_SLIM_RUN_STOCK_TEST:     "1"
+		CARGO_SLIM_TEST_TOOLCHAIN:     "1.99.1"
+		CARGO_SLIM_TEST_OLD_TOOLCHAIN: "1.99.0"
+		CARGO_SLIM_TEST_TARGET:        "wasm32-unknown-unknown"
+		CARGO_SLIM_ZIG_BIN:            "zig/zig-out/bin"
+	}
+	steps: list.Concat([(_setup & {#tools: ["python", "zig"]}).steps, [
+		{
+			name: "Install the Rust toolchains"
+			run: """
+				rustup toolchain install "$CARGO_SLIM_TEST_TOOLCHAIN" --profile minimal --target "$CARGO_SLIM_TEST_TARGET"
+				rustup toolchain install "$CARGO_SLIM_TEST_OLD_TOOLCHAIN" --profile minimal
+				"""
+		},
+		{
+			name: "Build the Zig port"
+			run:  "cd zig && mise exec -- zig build -Drelease"
+		},
+		{
+			name: "Test the Python wrapper, and both wrappers on one store"
+			run:  "mise exec -- python3 -m unittest -v tests.test_slim_cache_stock tests.test_zig_port"
+		},
+		{
+			name: "Test the native wrapper"
+			env: CARGO_SLIM_TEST_CLI: "${{ github.workspace }}/zig/zig-out/bin/cargo-slim"
+			run: "mise exec -- python3 -m unittest -v tests.test_slim_cache_stock tests.test_relocate"
+		},
+		pipeline.#StopRun & {name: "Stop the run"},
+	]])
+}
+
 _hasTests: "hashFiles('tests/**/*.py') != ''"
 _hasZig:   "hashFiles('zig/build.zig') != ''"
 
@@ -126,6 +166,7 @@ workflows: ci: {
 		}
 		"python-tests-linux": _pythonTests & {#os: "ubuntu-latest", needs: _checks}
 		"zig-linux":          _zig & {#os: "ubuntu-latest", needs: _checks}
+		"stock-cargo-linux":  _stockCargo & {#os: "ubuntu-latest", needs: _checks}
 		"python-tests-macos": _pythonTests & {#os: "macos-latest", needs: _linux}
 		"zig-macos":          _zig & {#os: "macos-latest", needs: _linux}
 		"manual-result":      pipeline.#ManualResult & {needs: list.Concat([_checks, _linux, _macos])}
@@ -133,5 +174,5 @@ workflows: ci: {
 }
 
 _checks: ["ci-config", "python-syntax"]
-_linux:  ["python-tests-linux", "zig-linux"]
+_linux:  ["python-tests-linux", "zig-linux", "stock-cargo-linux"]
 _macos:  ["python-tests-macos", "zig-macos"]

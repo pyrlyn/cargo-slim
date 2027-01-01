@@ -45,7 +45,9 @@ Level 1 (looked up before compiling):
 
 - toolchain: `rustc -vV`, sysroot path and the sysroot library listing;
 - every argument, the working directory and the environment, with the
-  build root (the nearest `CACHEDIR.TAG` above `--out-dir`) and
+  build root (the nearest `CACHEDIR.TAG` above `--out-dir`; with `--target`
+  Cargo marks the directory of the target too, and the root is the one above
+  it, where the host dependencies lie) and
   `CARGO_TARGET_DIR` replaced by placeholders. Only volatile terminal and
   jobserver variables are ignored (`VOLATILE_ENV`); everything else counts;
 - every `--extern` by content digest. A proc-macro dylib embeds its build

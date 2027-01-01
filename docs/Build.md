@@ -53,6 +53,7 @@ Without extra variables this runs the suites that need no compiler. Opt-in suite
 | `CARGO_SLIM_RUN_STOCK_TEST=1` | Run the suites that invoke a real Cargo and rustc |
 | `CARGO_SLIM_TEST_TOOLCHAIN` | Installed toolchain to use, for example `1.100.0` |
 | `CARGO_SLIM_TEST_OLD_TOOLCHAIN` | A second installed toolchain, for the toolchain-change test |
+| `CARGO_SLIM_TEST_TARGET` | A target whose standard library is installed, for example `wasm32-unknown-unknown`, for the target-change test |
 | `CARGO_SLIM_ZIG_BIN=zig/zig-out/bin` | Run the Zig-only suites (`test_zig_port`, `test_budget`, `test_report`, `test_cc_cache`, `test_build_inputs`) |
 | `CARGO_SLIM_TEST_CLI`, `CARGO_SLIM_TEST_STORE_TOOL` | Run the stock and store suites against another implementation of the launcher or the store tool |
 | `CARGO_SLIM_TEST_REFLINK=1` | Require a real clone in the clone tests |
@@ -75,11 +76,12 @@ files are generated from [ci/cue](../ci/cue) by [gen.sh](../ci/cue/gen.sh), with
 | --- | --- | --- |
 | 1 | `ci-config`, `python-syntax` | `bash ci/cue/gen.sh check` (fails when a workflow is stale), `python3 -m compileall -q scripts` |
 | 2 | `python-tests` and `zig` on Ubuntu | `python3 -m unittest discover -s tests -v`; `zig build`, `zig build test` in `zig/`, then `tests/test_slim_store.py` against the built `cargo-slim-store` |
+| 2 | `stock-cargo` on Ubuntu | `tests/test_slim_cache_stock.py` against the Python and the Zig wrapper, `tests/test_zig_port.py` and `tests/test_relocate.py`, with two pinned Rust toolchains |
 | 3 | `python-tests` and `zig` on macOS | the same |
 
-Tools are installed with mise, and every command runs through `mise exec --`. Of the
-opt-in variables above, CI sets only `CARGO_SLIM_TEST_STORE_TOOL`, in the `zig` jobs, so the
-real-toolchain suites are skipped there.
+Tools are installed with mise, and every command runs through `mise exec --`. The other
+real-toolchain suites (`test_stock_cargo`, `test_budget`, `test_report`, `test_cc_cache` and
+`test_build_inputs`) are skipped there: run them by hand.
 
 After changing `ci/cue`, regenerate the workflows with `bash ci/cue/gen.sh` and commit all of them.
 `bash ci/cue/gen.sh update` takes the newest pyrlyn/ci first.

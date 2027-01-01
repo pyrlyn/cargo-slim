@@ -131,6 +131,7 @@ pub const Invocation = struct {
     extra: []const u8 = "",
     input: []const u8 = "",
     out_dir: ?[]const u8 = null,
+    target: []const u8 = "",
     crate_types: std.ArrayList([]const u8) = .empty,
     emits: std.ArrayList([]const u8) = .empty,
     externs: std.ArrayList(Extern) = .empty,
@@ -197,6 +198,8 @@ pub fn parse(gpa: Allocator, argv: []const []const u8) Error!*Invocation {
             inv.crate_name = v;
         } else if (std.mem.eql(u8, n, "--out-dir")) {
             inv.out_dir = v;
+        } else if (std.mem.eql(u8, n, "--target")) {
+            inv.target = v;
         } else if (std.mem.eql(u8, n, "--crate-type")) {
             try appendSplit(gpa, &inv.crate_types, v);
         } else if (std.mem.eql(u8, n, "--emit")) {
@@ -338,14 +341,26 @@ fn longerFirst(_: void, a: ?Root, b: ?Root) bool {
 
 const Root = struct { name: []const u8, path: []const u8, token: []const u8 };
 
-/// Cargo marks both target-dir and build-dir roots with CACHEDIR.TAG.
-fn buildRoot(gpa: Allocator, out_dir: []const u8) Error![]const u8 {
-    var dir: ?[]const u8 = out_dir;
+/// Cargo marks both target-dir and build-dir roots with CACHEDIR.TAG. With
+/// `--target` it also marks the directory of that target below them. The
+/// unit's host dependencies lie beside that directory, so the root is the
+/// one above it.
+fn buildRoot(gpa: Allocator, inv: *const Invocation) Error![]const u8 {
+    const spec = std.fs.path.basename(inv.target);
+    const target = if (std.mem.endsWith(u8, spec, ".json")) spec[0 .. spec.len - ".json".len] else spec;
+    var dir: ?[]const u8 = inv.out_dir.?;
     while (dir) |d| : (dir = std.fs.path.dirname(d)) {
-        const tag = try std.fs.path.join(gpa, &.{ d, "CACHEDIR.TAG" });
-        if (sys.isFile(tag)) return d;
+        if (!try isMarked(gpa, d)) continue;
+        if (std.mem.eql(u8, std.fs.path.basename(d), target)) {
+            if (std.fs.path.dirname(d)) |above| if (try isMarked(gpa, above)) return above;
+        }
+        return d;
     }
     return ineligible("unknown-build-root");
+}
+
+fn isMarked(gpa: Allocator, dir: []const u8) Allocator.Error!bool {
+    return sys.isFile(try std.fs.path.join(gpa, &.{ dir, "CACHEDIR.TAG" }));
 }
 
 /// The workspace root to remap for this unit, if relocatable mode applies:
@@ -374,7 +389,7 @@ pub fn relocatedArgv(gpa: Allocator, argv: []const []const u8, cwd: []const u8) 
 }
 
 pub fn localRoots(gpa: Allocator, inv: *const Invocation, env: sys.Env, cwd: []const u8) Error!Roots {
-    var roots = Roots{ .build = try buildRoot(gpa, inv.out_dir.?), .workspace = workspaceRoot(inv, cwd) };
+    var roots = Roots{ .build = try buildRoot(gpa, inv), .workspace = workspaceRoot(inv, cwd) };
     if (env.get("CARGO_TARGET_DIR")) |target| {
         if (target.len > 0 and std.fs.path.isAbsolute(target) and !std.mem.eql(u8, target, roots.build)) {
             roots.target = std.mem.trimEnd(u8, target, "/");
