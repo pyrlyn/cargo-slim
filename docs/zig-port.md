@@ -120,11 +120,12 @@ Found on the way and fixed in both implementations:
 ## Limitations
 
 - Physical-size accounting (`clone.space`, the benchmark's clone-aware
-  column) uses APFS private size and is macOS only; on Linux it reports
-  allocated blocks per file, which counts shared reflink extents twice.
+  column, `cargo-slim-store du` and `report`) uses APFS private size on macOS
+  and FIEMAP on Linux. Its limits are in [[cache-diagnostics#Safe limits]].
 - The Python wrapper still copies on Linux; reflink is in the Zig port only.
-- Linux is checked on aarch64 only; x86_64 builds with
-  `-Dtarget=x86_64-linux-musl` but was not run.
+- On Linux x86_64 (Ubuntu 24.04, rustc 1.99.1, 2026-12-31) the relocate,
+  cross-implementation, report, C cache and stock suites pass on ext4 and on
+  XFS with reflink. No benchmark was run there.
 - Relocatable mode (`--relocate`) is Zig only; the Python wrapper ignores
   `CARGO_SLIM_RELOCATE` and keeps default-mode behavior. Its Mach-O debug-map
   rewrite was checked on macOS arm64 only. See [[forge-parity]].

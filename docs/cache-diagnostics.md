@@ -170,8 +170,13 @@ clones of a blob, deleting the blob frees little.
 - One user per store (mode 0700, owner checked); no cross-user sharing.
 - No eviction runs automatically; the store grows until pruned.
 - `verify` hashes every blob: cost grows with store size.
-- Physical bytes rely on APFS private size. Elsewhere `private_sizes_known` is
-  false and physical equals allocated (no clone savings claimed).
+- Physical bytes rely on APFS private size or, on Linux, on the shared extents
+  `FS_IOC_FIEMAP` names (ext4, XFS; checked with reflinks on XFS). Linux counts each
+  shared extent exactly once. Data that is not on disk yet has no extent and counts
+  as private. Where the file system does not say (tmpfs, compressed Btrfs extents),
+  `private_sizes_known` is false and physical equals allocated (no clone savings
+  claimed). A store and targets on different Btrfs subvolumes count as different
+  devices, so blocks shared between them count once in each.
 
 ## Benchmark harness
 

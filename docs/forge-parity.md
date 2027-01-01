@@ -254,8 +254,9 @@ medians) the same workload, without Forge. Raw runs:
 | C compiles answered from the cache in the second checkout | - | 0 of 24 | 24 of 24 |
 
 The compiler is not started ahead of the key there, so a cold build pays
-the preprocessor in time as well (0.5 s). Disk is not compared: the
-physical-size column counts reflinked extents once per file on Linux.
+the preprocessor in time as well (0.5 s). Disk is not compared: when
+this was measured, the physical-size column counted reflinked extents once
+per file on Linux. It now counts them once ([[cache-diagnostics#Safe limits]]).
 `tests/test_cc_cache.py` passes there on XFS, Btrfs and ext4 with GCC as
 `cc`, and on XFS and ext4 with clang as `cc`.
 
@@ -297,7 +298,8 @@ https://github.com/ccache/ccache, read 2026-12-07.
   On Linux a linked unit needs no rewrite: with the workspace root
   remapped, the binaries, build scripts and proc macros of the test
   workspace hold no checkout path and are restored as they are in a second
-  checkout (XFS, Btrfs and ext4, rustc 1.93.1).
+  checkout (aarch64: XFS, Btrfs and ext4, rustc 1.93.1; x86_64: XFS and
+  ext4, rustc 1.99.1).
 - Incremental state is not cached: a hit restores the unit's outputs, and
   the next edit of that crate compiles it from scratch in that checkout.
 - Every restored macOS executable pays the system's first-launch check

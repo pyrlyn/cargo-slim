@@ -184,8 +184,107 @@ const AttrList = extern struct {
 
 extern "c" fn getattrlist(path: [*:0]const u8, attrs: *const AttrList, buf: *anyopaque, size: usize, options: u32) c_int;
 
-/// Bytes allocated only to this file (APFS), or null where unknown.
+// _IOWR('f', 11, struct fiemap)
+const FS_IOC_FIEMAP: u32 = 0xC020660B;
+const FIEMAP_EXTENT_LAST: u32 = 0x0001;
+const FIEMAP_EXTENT_UNKNOWN: u32 = 0x0002;
+const FIEMAP_EXTENT_ENCODED: u32 = 0x0008;
+const FIEMAP_EXTENT_SHARED: u32 = 0x2000;
+
+const FiemapExtent = extern struct {
+    logical: u64,
+    physical: u64,
+    length: u64,
+    reserved64: [2]u64,
+    flags: u32,
+    reserved: [3]u32,
+};
+
+const Fiemap = extern struct {
+    start: u64,
+    length: u64,
+    flags: u32,
+    mapped_extents: u32,
+    extent_count: u32,
+    reserved: u32,
+    extents: [64]FiemapExtent,
+};
+
+/// Bytes on a device that more than one file refers to.
+pub const Range = struct {
+    dev: u64,
+    start: u64,
+    end: u64,
+
+    fn lt(_: void, x: Range, y: Range) bool {
+        if (x.dev != y.dev) return x.dev < y.dev;
+        return x.start < y.start;
+    }
+};
+
+pub const Ranges = struct {
+    list: std.ArrayList(Range) = .empty,
+
+    /// Bytes covered, however many files refer to them. Sorts the list.
+    fn covered(r: Ranges) u64 {
+        std.mem.sort(Range, r.list.items, {}, Range.lt);
+        var total: u64 = 0;
+        var dev: ?u64 = null;
+        var end: u64 = 0;
+        for (r.list.items) |range| {
+            if (dev == null or dev.? != range.dev) end = 0;
+            dev = range.dev;
+            if (range.end <= end) continue;
+            total += range.end - @max(range.start, end);
+            end = range.end;
+        }
+        return total;
+    }
+};
+
+/// Linux: the bytes of `path` in extents other files refer to as well, added
+/// to `out`. Null where the file system does not say (no FIEMAP, such as
+/// tmpfs) or gives the length of the data instead of the disk (compression).
+/// Data still in memory has no extent yet and counts as private; asking for
+/// a sync would make a read-only command write out a whole build.
+fn sharedBytes(gpa: Allocator, path: []const u8, dev: u64, out: ?*Ranges) Allocator.Error!?u64 {
+    const fd = sys.openRead(path, true) catch return null;
+    defer sys.close(fd);
+    var map: Fiemap = undefined;
+    var total: u64 = 0;
+    var start: u64 = 0;
+    const kept = if (out) |ranges| ranges.list.items.len else 0;
+    while (true) {
+        map = std.mem.zeroes(Fiemap);
+        map.start = start;
+        map.length = std.math.maxInt(u64) - start;
+        map.extent_count = map.extents.len;
+        const known = c.ioctl(fd, @bitCast(FS_IOC_FIEMAP), &map) == 0;
+        for (map.extents[0..if (known) map.mapped_extents else 0]) |extent| {
+            if (extent.flags & FIEMAP_EXTENT_SHARED == 0) continue;
+            if (extent.flags & (FIEMAP_EXTENT_UNKNOWN | FIEMAP_EXTENT_ENCODED) != 0) break;
+            total += extent.length;
+            if (out) |ranges| try ranges.list.append(gpa, .{ .dev = dev, .start = extent.physical, .end = extent.physical + extent.length });
+        } else if (known) {
+            if (map.mapped_extents == 0) return total;
+            const last = map.extents[map.mapped_extents - 1];
+            if (last.flags & FIEMAP_EXTENT_LAST != 0) return total;
+            start = last.logical + last.length;
+            continue;
+        }
+        if (out) |ranges| ranges.list.shrinkRetainingCapacity(kept);
+        return null;
+    }
+}
+
+/// Bytes allocated only to this file (APFS private size, Linux FIEMAP), or
+/// null where unknown.
 pub fn privateSize(path: []const u8) ?i64 {
+    if (sys.is_linux) {
+        const info = sys.lstat(path) catch return null;
+        const shared = (sharedBytes(undefined, path, info.dev, null) catch return null) orelse return null;
+        return @intCast(info.blocks * 512 -| shared);
+    }
     if (!sys.is_darwin) return null;
     var pbuf: sys.Path = undefined;
     const p = sys.z(path, &pbuf) catch return null;
@@ -208,16 +307,19 @@ const SharedKey = struct { size: u64, digest: [64]u8 };
 
 /// Logical, per-file allocated and clone-aware physical bytes.
 ///
-/// Physical = private bytes of every file + each shared extent once. Files
-/// with identical content that share blocks are clones of one another, so a
-/// shared extent is counted once per content group. This is an estimate
-/// where unrelated partially-modified clones exist; `private_sizes_known`
-/// says whether every file reported its private size.
+/// Physical = private bytes of every file + each shared extent once. Linux
+/// names the shared extents, so each is counted exactly once. APFS gives
+/// only their size: files with identical content that share blocks are
+/// clones of one another, so a shared extent is counted once per content
+/// group, an estimate where unrelated partially-modified clones exist.
+/// `private_sizes_known` says whether every file reported its private size.
 pub fn space(gpa: Allocator, roots: []const []const u8) Error!Space {
     var seen: std.AutoHashMapUnmanaged([2]u64, void) = .empty;
     defer seen.deinit(gpa);
     var shared: std.AutoHashMapUnmanaged(SharedKey, u64) = .empty;
     defer shared.deinit(gpa);
+    var ranges: Ranges = .{};
+    defer ranges.list.deinit(gpa);
     var result: Space = .{};
     var private_total: u64 = 0;
     for (roots) |root| {
@@ -234,7 +336,11 @@ pub fn space(gpa: Allocator, roots: []const []const u8) Error!Space {
             result.logical_bytes += info.size;
             const blocks = info.blocks * 512;
             result.allocated_bytes += blocks;
-            const private = privateSize(item.path) orelse {
+            if (sys.is_linux) if (try sharedBytes(gpa, item.path, info.dev, &ranges)) |bytes| {
+                private_total += blocks -| bytes;
+                continue;
+            };
+            const private = (if (sys.is_linux) null else privateSize(item.path)) orelse {
                 result.private_sizes_known = false;
                 private_total += blocks;
                 continue;
@@ -251,22 +357,28 @@ pub fn space(gpa: Allocator, roots: []const []const u8) Error!Space {
     var it = shared.valueIterator();
     var shared_total: u64 = 0;
     while (it.next()) |v| shared_total += v.*;
-    result.physical_bytes = private_total + shared_total;
+    result.physical_bytes = private_total + shared_total + ranges.covered();
     return result;
 }
 
 pub const Extents = struct {
     /// Bytes only this file holds. Null where the file system does not say:
-    /// outside APFS, and for a compressed file, whose private size APFS
-    /// reports as 0 whether or not it has clones.
+    /// without FIEMAP on Linux, and for a compressed file, whose private size
+    /// APFS reports as 0 whether or not it has clones.
     private: ?u64 = null,
     /// Equal for files whose whole content is shared (APFS clone id).
     clone_id: ?u64 = null,
+    /// The shared extents are in `Usage.ranges` (Linux); no clone id is needed.
+    listed: bool = false,
 };
 
 const ATTR_CMNEXT_CLONEID: u32 = 0x00000100;
 
-pub fn extents(path: []const u8, info: sys.Stat) Extents {
+fn extents(gpa: Allocator, path: []const u8, info: sys.Stat, ranges: *Ranges) Allocator.Error!Extents {
+    if (sys.is_linux) {
+        const shared = try sharedBytes(gpa, path, info.dev, ranges) orelse return .{};
+        return .{ .private = info.blocks * 512 -| shared, .listed = true };
+    }
     if (!sys.is_darwin) return .{};
     var pbuf: sys.Path = undefined;
     const p = sys.z(path, &pbuf) catch return .{};
@@ -298,6 +410,7 @@ pub const Usage = struct {
     sharing_known: bool = true,
     inodes: std.AutoHashMapUnmanaged([2]u64, Inode) = .empty,
     shared: std.AutoHashMapUnmanaged([2]u64, u64) = .empty,
+    ranges: Ranges = .{},
 
     const Inode = struct { seen: u64, nlink: u64, private: ?u64 };
 
@@ -340,7 +453,7 @@ pub const Usage = struct {
             slot.value_ptr.seen += 1;
             return;
         }
-        const ext = extents(path, info);
+        const ext = try extents(gpa, path, info, &u.ranges);
         slot.value_ptr.* = .{ .seen = 1, .nlink = info.nlink, .private = ext.private };
         const blocks = info.blocks * 512;
         u.files += 1;
@@ -350,7 +463,7 @@ pub const Usage = struct {
         // A compressed file's private size is unknown: all of it may be shared.
         const private = ext.private orelse 0;
         u.private_total += private;
-        if (blocks <= private) return;
+        if (blocks <= private or ext.listed) return;
         const id = ext.clone_id orelse {
             u.sharing_known = false;
             return;
@@ -365,13 +478,13 @@ pub const Usage = struct {
         var total = u.private_total;
         var it = u.shared.valueIterator();
         while (it.next()) |v| total += v.*;
-        return total;
+        return total + u.ranges.covered();
     }
 
     /// What deleting all of it is sure to free: private blocks of files with
     /// no name elsewhere. Null where the file system tells nothing.
     pub fn freedAtLeast(u: Usage) ?u64 {
-        if (!sys.is_darwin or !u.sharing_known) return null;
+        if (!u.sharing_known) return null;
         var total: u64 = 0;
         var it = u.inodes.valueIterator();
         while (it.next()) |inode| {
@@ -467,6 +580,64 @@ test "verified copy and clone, mismatch removes destination" {
     force_copy = false;
     sys.unlinkIfExists(src);
     try sys.rmdir(dir);
+}
+
+test "a shared range is counted once, whichever files hold parts of it" {
+    var ranges: Ranges = .{};
+    defer ranges.list.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(u64, 0), ranges.covered());
+    try ranges.list.appendSlice(std.testing.allocator, &.{
+        .{ .dev = 1, .start = 4096, .end = 12288 }, // The untouched original.
+        .{ .dev = 1, .start = 8192, .end = 12288 }, // Its clone, after a write to the first block.
+        .{ .dev = 1, .start = 4096, .end = 12288 },
+        .{ .dev = 1, .start = 12288, .end = 16384 },
+        .{ .dev = 2, .start = 0, .end = 4096 }, // The same place on another device.
+    });
+    try std.testing.expectEqual(@as(u64, 12288 + 4096), ranges.covered());
+}
+
+test "Linux: clones share their extents until one is written" {
+    if (!sys.is_linux) return error.SkipZigTest;
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const root: []const u8 = if (c.getenv("CARGO_SLIM_TEST_DIR")) |d| std.mem.span(d) else "/tmp";
+    const dir = try std.fmt.allocPrint(a, "{s}/cargo-slim-shared-test-{d}", .{ root, sys.getpid() });
+    defer sys.removeTree(a, dir) catch {};
+    try sys.mkdirAll(dir, 0o700);
+    const size = 1 << 20;
+    const source = try std.fs.path.join(a, &.{ dir, "source" });
+    const new = try sys.createExcl(source, 0o600);
+    defer sys.close(new);
+    try sys.writeAll(new, &@as([size]u8, @splat('x')));
+    try sys.fsync(new);
+    if (privateSize(source) == null) return error.SkipZigTest; // No FIEMAP here.
+    try std.testing.expectEqual(@as(?i64, size), privateSize(source));
+    const dest = try std.fs.path.join(a, &.{ dir, "clone" });
+    const fd = try sys.openRead(source, true);
+    defer sys.close(fd);
+    if (!try cloneFd(fd, dest)) { // No reflink here.
+        try std.testing.expect(c.getenv("CARGO_SLIM_TEST_REFLINK") == null);
+        return error.SkipZigTest;
+    }
+    try std.testing.expectEqual(@as(?i64, 0), privateSize(source));
+    var whole: Usage = .{};
+    try whole.addTree(a, dir);
+    try std.testing.expectEqual(@as(?u64, size), whole.physical());
+    try std.testing.expectEqual(@as(u64, 2 * size), whole.allocated_bytes);
+    // A write to one block gives the clone its own copy of that block only.
+    var path_buf: sys.Path = undefined;
+    const out = c.open(try sys.z(dest, &path_buf), .{ .ACCMODE = .WRONLY });
+    try std.testing.expect(out >= 0);
+    defer sys.close(out);
+    try sys.writeAll(out, &@as([4096]u8, @splat('y')));
+    try sys.fsync(out);
+    var part: Usage = .{};
+    try part.addTree(a, dir);
+    const both = try space(a, &.{dir});
+    try std.testing.expect(both.private_sizes_known);
+    try std.testing.expectEqual(both.physical_bytes, part.physical().?);
+    try std.testing.expect(both.physical_bytes >= size + 4096 and both.physical_bytes < size + size / 2);
 }
 
 test "usage counts hard links once and does not follow symlinks" {
