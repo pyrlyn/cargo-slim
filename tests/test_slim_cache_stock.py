@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WRAPPER = ROOT / "scripts" / "cargo_slim.py"
 TOOLCHAIN = os.environ.get("CARGO_SLIM_TEST_TOOLCHAIN")
 OLD_TOOLCHAIN = os.environ.get("CARGO_SLIM_TEST_OLD_TOOLCHAIN")
+TARGET = os.environ.get("CARGO_SLIM_TEST_TARGET")
 # CARGO_SLIM_TEST_CLI runs the same tests against another implementation of
 # cargo_slim.py, such as the Zig `cargo-slim` executable.
 LAUNCH = [os.environ["CARGO_SLIM_TEST_CLI"]] if os.environ.get("CARGO_SLIM_TEST_CLI") else [sys.executable, str(WRAPPER)]
@@ -61,12 +62,21 @@ def write_tree(root: Path, files: dict) -> None:
 
 
 def outputs(target: Path) -> dict[str, bytes]:
-    """Vendored units' artifacts, keyed by path below the target root."""
+    """Vendored units' artifacts, keyed by path below the target root.
+
+    Cargo keeps them in ``debug/build/<package>``, or in ``debug/deps`` before
+    it changed the layout of the build directory. None at all is an error:
+    two empty results would compare as equal.
+    """
     found = {}
-    for path in (target / "debug" / "build").rglob("*"):
+    for path in (target / "debug").rglob("*"):
         rel = path.relative_to(target)
-        if path.is_file() and rel.parts[2] in CRATES and path.suffix in (".rlib", ".rmeta", ".o"):
+        unit = rel.parts[2] if rel.parts[1] == "build" and len(rel.parts) > 3 else path.name.removeprefix("lib").split("-")[0]
+        if rel.parts[1] in ("build", "deps") and unit in CRATES and path.is_file() \
+                and path.suffix in (".rlib", ".rmeta", ".o"):
             found[str(rel)] = path.read_bytes()
+    if not found:
+        raise AssertionError("no artifacts of the vendored crates in the target directory")
     return found
 
 
@@ -139,7 +149,8 @@ class CrossCheckoutCacheTest(unittest.TestCase):
         self.assertEqual(outputs(second / "target"), outputs(stock / "target"))
         self.assertEqual(self.run_app(second), "mid 1 42 false")
         self.assertTrue(any((second / "target" / "debug" / "incremental").iterdir()))
-        if shutil.which("dsymutil"):
+        # Debug maps are a Mach-O matter; LLVM ships dsymutil on Linux too, where it refuses an ELF file.
+        if sys.platform == "darwin" and shutil.which("dsymutil"):
             binary = second / "target" / "debug" / "app"
             debug_map = subprocess.run(["dsymutil", "--dump-debug-map", str(binary)],
                                        capture_output=True, text=True, check=True).stdout
@@ -197,6 +208,24 @@ class CrossCheckoutCacheTest(unittest.TestCase):
         results = self.results(self.events())
         self.assertEqual(results["leaf"], ("miss", "no-entry"))
         self.assertEqual(results["mid"], ("miss", "no-entry"))
+
+    @unittest.skipUnless(TARGET, "set CARGO_SLIM_TEST_TARGET to a target whose standard library is installed")
+    def test_target_change_never_hits(self):
+        stock, first, second = self.checkout("stock"), self.checkout("first"), self.checkout("second")
+        cross = ("build", "--target", TARGET)
+        self.cargo(stock, *cross, slim=False)
+        self.cargo(first, "build")
+        self.events()
+        self.cargo(first, *cross)
+        results = self.results(self.events())
+        self.assertEqual(results["leaf"], ("miss", "no-entry"))
+        self.assertEqual(results["mid"], ("miss", "no-entry"))
+        # The units of both targets stay in the store, and each build gets its own.
+        self.cargo(second, *cross)
+        self.assertEqual(self.results(self.events())["mid"], ("hit", "match"))
+        self.assertEqual(outputs(second / "target" / TARGET), outputs(stock / "target" / TARGET))
+        self.assertEqual(self.run_app(second), "mid 1 42 false")
+        self.assertEqual(self.results(self.events())["mid"], ("hit", "match"))
 
     def test_corrupted_store_falls_back_to_rustc(self):
         self.cargo(self.checkout("first"), "build")

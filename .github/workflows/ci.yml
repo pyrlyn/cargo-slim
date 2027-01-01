@@ -133,11 +133,56 @@ jobs:
       - name: Stop the run
         if: failure()
         uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+  stock-cargo-linux:
+    name: stock-cargo (ubuntu-latest)
+    needs:
+      - ci-config
+      - python-syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    env:
+      CARGO_SLIM_RUN_STOCK_TEST: "1"
+      CARGO_SLIM_TEST_TOOLCHAIN: 1.99.1
+      CARGO_SLIM_TEST_OLD_TOOLCHAIN: 1.99.0
+      CARGO_SLIM_TEST_TARGET: wasm32-unknown-unknown
+      CARGO_SLIM_ZIG_BIN: zig/zig-out/bin
+    steps:
+      - name: Check out the proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install mise 2026.12.1 and python, zig
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: "2026.12.1"
+          install_args: python zig
+          cache_key_prefix: mise-v1
+          cache_save_post: true
+      - name: Install the Rust toolchains
+        run: |-
+          rustup toolchain install "$CARGO_SLIM_TEST_TOOLCHAIN" --profile minimal --target "$CARGO_SLIM_TEST_TARGET"
+          rustup toolchain install "$CARGO_SLIM_TEST_OLD_TOOLCHAIN" --profile minimal
+      - name: Build the Zig port
+        run: cd zig && mise exec -- zig build -Drelease
+      - name: Test the Python wrapper, and both wrappers on one store
+        run: mise exec -- python3 -m unittest -v tests.test_slim_cache_stock tests.test_zig_port
+      - name: Test the native wrapper
+        env:
+          CARGO_SLIM_TEST_CLI: ${{ github.workspace }}/zig/zig-out/bin/cargo-slim
+        run: mise exec -- python3 -m unittest -v tests.test_slim_cache_stock tests.test_relocate
+      - name: Stop the run
+        if: failure()
+        uses: pyrlyn/ci/.github/actions/stop-run@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
   python-tests-macos:
     name: python-tests (macos-latest)
     needs:
       - python-tests-linux
       - zig-linux
+      - stock-cargo-linux
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -167,6 +212,7 @@ jobs:
     needs:
       - python-tests-linux
       - zig-linux
+      - stock-cargo-linux
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -206,6 +252,7 @@ jobs:
       - python-syntax
       - python-tests-linux
       - zig-linux
+      - stock-cargo-linux
       - python-tests-macos
       - zig-macos
     if: always() && github.event_name == 'workflow_dispatch'

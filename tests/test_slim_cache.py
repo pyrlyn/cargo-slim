@@ -172,6 +172,20 @@ class StoreTest(Fixture):
         self.assertIn(str(other_out), (other_out / "dep-0123.d").read_text())
         self.assertNotIn(str(self.out), (other_out / "dep-0123.d").read_text())
 
+    def test_units_for_another_target_share_the_root_of_the_host_units(self):
+        cross = self.root / "target" / "wasm32-unknown-unknown"
+        out = cross / "debug" / "deps"
+        out.mkdir(parents=True)
+        (cross / "CACHEDIR.TAG").write_text("x")
+        for target, root in (("wasm32-unknown-unknown", self.root / "target"),
+                             ("/specs/wasm32-unknown-unknown.json", self.root / "target"),
+                             # A target directory of its own inside another one.
+                             ("x86_64-unknown-linux-gnu", cross)):
+            with self.subTest(target=target):
+                inv = cache.parse(unit_args(self.root, "--target", target))
+                inv.out_dir = out
+                self.assertEqual(cache.build_root(inv), root)
+
     def test_embedded_build_root_pins_entry(self):
         decision = self.decide()
         started = time.time_ns() - 1_000_000_000

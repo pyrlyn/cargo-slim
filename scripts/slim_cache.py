@@ -104,6 +104,7 @@ class Invocation:
         self.rustc, self.args = rustc, args
         self.crate_name = self.extra = self.input = ""
         self.out_dir: Path | None = None
+        self.target = ""
         self.crate_types: list[str] = []
         self.emits: list[str] = []
         self.externs: list[tuple[str, str]] = []
@@ -152,6 +153,8 @@ def parse(argv: list[str]) -> Invocation:
             inv.crate_name = value
         elif name == "--out-dir":
             inv.out_dir = Path(value)
+        elif name == "--target":
+            inv.target = value
         elif name == "--crate-type":
             inv.crate_types.extend(value.split(","))
         elif name == "--emit":
@@ -211,16 +214,24 @@ def expected_outputs(inv: Invocation) -> dict[str, str]:
     return names
 
 
-def build_root(out_dir: Path) -> Path:
-    """Cargo marks both target-dir and build-dir roots with CACHEDIR.TAG."""
-    for parent in (out_dir, *out_dir.parents):
+def build_root(inv: Invocation) -> Path:
+    """Cargo marks both target-dir and build-dir roots with CACHEDIR.TAG.
+
+    With ``--target`` it also marks the directory of that target below them.
+    The unit's host dependencies lie beside that directory, so the root is
+    the one above it.
+    """
+    for parent in (inv.out_dir, *inv.out_dir.parents):
         if (parent / "CACHEDIR.TAG").is_file():
+            above = parent.parent
+            if parent.name == Path(inv.target.removesuffix(".json")).name and (above / "CACHEDIR.TAG").is_file():
+                return above
             return parent
     raise Ineligible("unknown-build-root")
 
 
 def local_roots(inv: Invocation, env: dict[str, str]) -> dict[str, str]:
-    roots = {"BUILD": str(build_root(inv.out_dir))}
+    roots = {"BUILD": str(build_root(inv))}
     target = env.get("CARGO_TARGET_DIR")
     if target and os.path.isabs(target) and target != roots["BUILD"]:
         roots["TARGET"] = target.rstrip("/")
